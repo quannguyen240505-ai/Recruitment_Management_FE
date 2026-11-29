@@ -1,0 +1,212 @@
+<main class="application-detail-page">
+
+    <!-- Tiêu đề -->
+    <header class="page-header">
+        <div>
+            <h1>Chi tiết hồ sơ ứng tuyển</h1>
+            <p>
+                Xem thông tin và theo dõi trạng thái
+                hồ sơ đã gửi đến nhà tuyển dụng.
+            </p>
+        </div>
+
+        <button type="button" class="btn-refresh" (click)="refresh()" [disabled]="loading()">
+            Làm mới
+        </button>
+    </header>
+
+    <!-- Điều hướng -->
+    <nav class="breadcrumb" aria-label="Điều hướng">
+        <a routerLink="/dashboard">
+            Dashboard
+        </a>
+
+        <span>/</span>
+
+        <a routerLink="/candidate/applications">
+            Lịch sử ứng tuyển
+        </a>
+
+        <span>/</span>
+
+        <span>Chi tiết hồ sơ</span>
+    </nav>
+
+    <!-- Đang tải dữ liệu -->
+    @if (loading()) {
+    <section class="state-container" role="status">
+        <div class="loading-spinner"></div>
+
+        <p>Đang tải thông tin hồ sơ...</p>
+    </section>
+    }
+
+    <!-- API trả về lỗi -->
+    @else if (error()) {
+    <section class="state-container error-state" role="alert">
+
+        <h2>Không thể tải hồ sơ</h2>
+
+        <p>{{ error() }}</p>
+
+        <div class="state-actions">
+            <button type="button" class="btn-primary" (click)="refresh()">
+                Thử lại
+            </button>
+
+            <a routerLink="/candidate/applications" class="btn-secondary">
+                Quay lại danh sách
+            </a>
+        </div>
+    </section>
+    }
+
+    <!-- Hiển thị chi tiết hồ sơ -->
+    @else if (application(); as item) {
+
+    <div class="detail-layout">
+
+        <!-- Thông tin công việc -->
+        <section class="detail-card">
+
+            <div class="card-header">
+                <div>
+                    <p class="section-label">
+                        THÔNG TIN ỨNG TUYỂN
+                    </p>
+
+                    <h2>{{ item.jobTitle }}</h2>
+
+                    <p class="company-name">
+                        {{ item.companyName }}
+                    </p>
+                </div>
+
+                <span class="status-badge" [class]="getStatusClass(item.status)">
+                    {{ getStatusLabel(item.status) }}
+                </span>
+            </div>
+
+            <div class="info-grid">
+
+                <div class="info-item">
+                    <span class="info-label">
+                        Mã hồ sơ ứng tuyển
+                    </span>
+
+                    <strong>
+                        {{ item.applicationId }}
+                    </strong>
+                </div>
+
+                <div class="info-item">
+                    <span class="info-label">
+                        Ngày ứng tuyển
+                    </span>
+
+                    <strong>
+                        {{
+                        item.appliedAtUtc
+                        | date:'dd/MM/yyyy HH:mm'
+                        }}
+                    </strong>
+                </div>
+
+                <div class="info-item">
+                    <span class="info-label">
+                        Trạng thái hồ sơ
+                    </span>
+
+                    <strong>
+                        {{ getStatusLabel(item.status) }}
+                    </strong>
+                </div>
+
+                <div class="info-item">
+                    <span class="info-label">
+                        Mã công việc
+                    </span>
+
+                    <strong>
+                        {{ item.jobId }}
+                    </strong>
+                </div>
+
+            </div>
+
+            <div class="card-actions">
+                <a [routerLink]="['/jobs', item.jobId]" class="btn-primary">
+                    Xem công việc
+                </a>
+            </div>
+
+        </section>
+
+        <!-- Thông tin CV -->
+        <section class="detail-card">
+
+            <div class="section-heading">
+                <h2>CV đã sử dụng</h2>
+
+                <p>
+                    Thông tin CV được gửi kèm
+                    khi ứng tuyển công việc này.
+                </p>
+            </div>
+
+            <div class="cv-box">
+                <div class="cv-icon" aria-hidden="true">
+                    CV
+                </div>
+
+                <div class="cv-info">
+                    <strong>Mã CV</strong>
+                    <span>{{ item.cvId }}</span>
+                </div>
+            </div>
+
+            <p class="helper-text">
+                Đây là mã định danh của CV đã nộp.
+                Chức năng xem hoặc tải nội dung CV
+                sẽ được tích hợp khi API CV sẵn sàng.
+            </p>
+
+        </section>
+
+        <!-- Thư ứng tuyển -->
+        <section class="detail-card">
+
+            <div class="section-heading">
+                <h2>Thư ứng tuyển</h2>
+
+                <p>
+                    Nội dung Cover Letter được gửi
+                    cùng hồ sơ ứng tuyển.
+                </p>
+            </div>
+
+            @if (item.coverLetter) {
+            <div class="cover-letter">
+                {{ item.coverLetter }}
+            </div>
+            }
+            @else {
+            <div class="empty-cover-letter">
+                Bạn không đính kèm thư ứng tuyển
+                cho công việc này.
+            </div>
+            }
+
+        </section>
+
+        <!-- Điều hướng cuối trang -->
+        <div class="bottom-actions">
+            <a routerLink="/candidate/applications" class="btn-secondary">
+                Quay lại lịch sử ứng tuyển
+            </a>
+        </div>
+
+    </div>
+    }
+
+</main>

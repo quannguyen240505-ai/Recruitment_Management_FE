@@ -1,0 +1,142 @@
+<main class="applications-page">
+
+    <!-- Tiêu đề trang -->
+    <header class="page-header">
+        <div>
+            <h1>Lịch sử ứng tuyển</h1>
+            <p>
+                Theo dõi các công việc bạn đã ứng tuyển
+                và trạng thái xử lý hồ sơ.
+            </p>
+        </div>
+
+        <button type="button" class="btn-refresh" (click)="refresh()" [disabled]="loading()">
+            Làm mới
+        </button>
+    </header>
+
+    <!-- Điều hướng -->
+    <nav class="page-navigation" aria-label="Điều hướng">
+        <a routerLink="/dashboard">Dashboard</a>
+        <span>/</span>
+        <span>Lịch sử ứng tuyển</span>
+    </nav>
+
+    <!-- Trạng thái đang tải -->
+    @if (loading()) {
+    <section class="state-container" role="status">
+        <div class="loading-spinner"></div>
+        <p>Đang tải lịch sử ứng tuyển...</p>
+    </section>
+    }
+
+    <!-- Trạng thái lỗi -->
+    @else if (error()) {
+    <section class="state-container error-state" role="alert">
+        <h2>Không thể tải dữ liệu</h2>
+        <p>{{ error() }}</p>
+
+        <button type="button" class="btn-primary" (click)="refresh()">
+            Thử lại
+        </button>
+    </section>
+    }
+
+    <!-- Chưa có hồ sơ -->
+    @else if (applications().length === 0) {
+    <section class="state-container empty-state">
+        <h2>Bạn chưa có hồ sơ ứng tuyển</h2>
+
+        <p>
+            Hãy tìm kiếm công việc phù hợp và ứng tuyển
+            để theo dõi tiến trình tại đây.
+        </p>
+
+        <a routerLink="/jobs/search" class="btn-primary">
+            Tìm kiếm việc làm
+        </a>
+    </section>
+    }
+
+    <!-- Danh sách ứng tuyển -->
+    @else {
+    <section class="applications-content">
+
+        <div class="list-header">
+            <h2>Hồ sơ đã ứng tuyển</h2>
+            <span class="total-count">
+                Tổng cộng: {{ totalCount() }} hồ sơ
+            </span>
+        </div>
+
+        <div class="applications-list">
+
+            @for (
+            application of applications();
+            track application.applicationId
+            ) {
+            <article class="application-card">
+
+                <div class="application-info">
+                    <h3>{{ application.jobTitle }}</h3>
+
+                    <p class="company-name">
+                        {{ application.companyName }}
+                    </p>
+
+                    <div class="application-meta">
+                        <span>
+                            Ngày ứng tuyển:
+                            {{ application.appliedAtUtc | date:'dd/MM/yyyy HH:mm' }}
+                        </span>
+
+                        <span>
+                            Mã hồ sơ:
+                            {{ application.applicationId }}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="application-actions">
+
+                    <span class="status-badge" [class]="getStatusClass(application.status)">
+                        {{ getStatusLabel(application.status) }}
+                    </span>
+
+                    <a class="btn-detail" [routerLink]="[
+                  '/candidate/applications',
+                  application.applicationId
+                ]">
+                        Xem chi tiết
+                    </a>
+
+                </div>
+
+            </article>
+            }
+
+        </div>
+
+        <!-- Phân trang -->
+        @if (totalPages() > 1) {
+        <nav class="pagination" aria-label="Phân trang hồ sơ">
+
+            <button type="button" (click)="goToPage(page() - 1)" [disabled]="page() <= 1 || loading()">
+                Trang trước
+            </button>
+
+            <span class="page-info">
+                Trang {{ page() }} / {{ totalPages() }}
+            </span>
+
+            <button type="button" (click)="goToPage(page() + 1)" [disabled]="page() >= totalPages() || loading()">
+                Trang sau
+            </button>
+
+        </nav>
+        }
+
+    </section>
+    }
+
+</main>
