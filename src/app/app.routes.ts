@@ -73,7 +73,7 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'login'
+    loadComponent: () => import('./features/home/home/home').then(m => m.Home)
   },
 
   // SCRUM-154: Unknown URL redirects to Dashboard.
