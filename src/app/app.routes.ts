@@ -31,8 +31,8 @@ export const routes: Routes = [
     path: 'dashboard',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/dashboard/dashboard/dashboard')
-        .then(m => m.Dashboard)
+      import('./features/home/home/home')
+        .then(m => m.Home)
   },
 
   // SCRUM-154: Recruiter - Create Job

@@ -94,7 +94,7 @@ describe('Login', () => {
     });
 
     // TEST 3: Login success
-    it('should login and navigate to dashboard', () => {
+    it('should login and navigate to home', () => {
         authMock.login.mockReturnValue(of(response));
 
         component.loginForm.setValue({
@@ -110,7 +110,7 @@ describe('Login', () => {
         });
 
         expect(router.navigate)
-            .toHaveBeenCalledWith(['/dashboard']);
+            .toHaveBeenCalledWith(['/']);
     });
 
     // TEST 4: Invalid credentials
@@ -143,7 +143,7 @@ describe('Login', () => {
             .toHaveBeenCalledWith('google-id-token');
 
         expect(router.navigate)
-            .toHaveBeenCalledWith(['/dashboard']);
+            .toHaveBeenCalledWith(['/']);
 
         expect(component.isGoogleLoading).toBe(false);
     });
@@ -233,7 +233,7 @@ describe('Login', () => {
         expect(component.isGoogleLoading).toBe(false);
 
         expect(router.navigate)
-            .toHaveBeenCalledWith(['/dashboard']);
+            .toHaveBeenCalledWith(['/']);
     });
 
     it('should render login error after async HTTP 401', async () => {
@@ -288,7 +288,7 @@ describe('Login', () => {
         expect(component.isGoogleLoading).toBe(false);
 
         expect(router.navigate)
-            .toHaveBeenCalledWith(['/dashboard']);
+            .toHaveBeenCalledWith(['/']);
     });
 
 

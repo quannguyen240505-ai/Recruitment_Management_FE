@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, Subscription } from 'rxjs';
 
 import {
@@ -30,6 +30,8 @@ import {
 })
 export class SearchJobs {
   private readonly jobService = inject(JobService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly auth = inject(Auth);
@@ -61,7 +63,27 @@ export class SearchJobs {
   );
 
   constructor() {
+    const params = this.route.snapshot.queryParamMap;
+    this.filters.keyword = (params.get('keyword') ?? '').trim();
+    this.filters.location = (params.get('location') ?? '').trim();
+    this.appliedFilters = {
+      ...(this.filters.keyword ? { keyword: this.filters.keyword } : {}),
+      ...(this.filters.location ? { location: this.filters.location } : {})
+    };
     this.loadJobs();
+  }
+
+  private syncSearchUrl(): void {
+    // Keep URL parameters in sync without changing the existing filter API flow.
+    if (this.route.routeConfig?.path !== 'jobs/search') return;
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        keyword: this.filters.keyword.trim() || null,
+        location: this.filters.location.trim() || null
+      },
+      queryParamsHandling: 'merge', replaceUrl: true
+    });
   }
 
   search(): void {
@@ -83,6 +105,7 @@ export class SearchJobs {
     };
 
     this.page.set(0);
+    this.syncSearchUrl();
     this.loadJobs();
   }
 
@@ -97,6 +120,7 @@ export class SearchJobs {
 
     this.appliedFilters = {};
     this.page.set(0);
+    this.syncSearchUrl();
     this.loadJobs();
   }
 
