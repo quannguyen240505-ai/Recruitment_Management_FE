@@ -44,6 +44,14 @@ export const routes: Routes = [
       import('./features/candidate/cv-management/cv-management')
         .then(m => m.CvManagement)
   },
+  // SCRUM-174: Candidate - Favorite Jobs
+  {
+    path: 'candidate/favorites',
+    canActivate: [candidateGuard],
+    loadComponent: () =>
+      import('./features/candidate/favorite-jobs/favorite-jobs')
+        .then(m => m.FavoriteJobs)
+  },
   // SCRUM-154: Recruiter - Create Job
   {
     path: 'recruiter/jobs/create',
