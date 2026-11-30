@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth-guard';
 import { roleGuard } from './core/guards/role-guard';
+import { candidateGuard } from './core/guards/candidate-guard';
 
 export const routes: Routes = [
   // Authentication
@@ -35,6 +36,14 @@ export const routes: Routes = [
         .then(m => m.Dashboard)
   },
 
+  // SCRUM-170: Candidate - CV Management
+  {
+    path: 'candidate/cvs',
+    canActivate: [candidateGuard],
+    loadComponent: () =>
+      import('./features/candidate/cv-management/cv-management')
+        .then(m => m.CvManagement)
+  },
   // SCRUM-154: Recruiter - Create Job
   {
     path: 'recruiter/jobs/create',

@@ -14,6 +14,10 @@
             Đổi mật khẩu
         </a>
 
+        @if (isCandidate) {
+        <br />
+        <a routerLink="/candidate/cvs">Quản lý CV</a>
+        }
         @if (isRecruiter) {
         <br />
 

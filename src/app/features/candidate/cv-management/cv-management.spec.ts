@@ -1,0 +1,126 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of, Subject, throwError } from 'rxjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CandidateCv } from '../../../core/models/cv.models';
+import { CvService } from '../../../core/services/cv';
+import { CvManagement } from './cv-management';
+
+describe('CvManagement - SCRUM-170', () => {
+  let fixture: ComponentFixture<CvManagement>;
+  let component: CvManagement;
+  const api = {
+    list: vi.fn(), upload: vi.fn(), download: vi.fn(), replace: vi.fn(), remove: vi.fn()
+  };
+  const cv: CandidateCv = {
+    cvId: 'cv-001', originalFileName: 'old.pdf', contentType: 'application/pdf',
+    fileSizeBytes: 500, uploadedAtUtc: '2026-11-25T12:00:00Z'
+  };
+
+  beforeEach(async () => {
+    vi.resetAllMocks();
+    api.list.mockReturnValue(of([]));
+    await TestBed.configureTestingModule({
+      imports: [CvManagement],
+      providers: [provideRouter([]), { provide: CvService, useValue: api }]
+    }).compileComponents();
+    fixture = TestBed.createComponent(CvManagement);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  function selectFile(file: File): void {
+    const input = { files: { item: () => file }, value: file.name } as unknown as HTMLInputElement;
+    component.chooseFile({ target: input } as unknown as Event);
+  }
+
+  it('creates and loads CV list on initialization', () => {
+    expect(component).toBeTruthy();
+    expect(api.list).toHaveBeenCalledOnce();
+  });
+
+  it('renders an empty state', () => {
+    expect(fixture.nativeElement.textContent).toContain('Chưa có CV nào');
+  });
+
+  it('renders the list after refresh', () => {
+    api.list.mockReturnValue(of([cv]));
+    component.loadCvs();
+    fixture.detectChanges();
+    expect(component.cvs()).toEqual([cv]);
+    expect(fixture.nativeElement.textContent).toContain('old.pdf');
+  });
+
+  it('rejects .txt before sending an HTTP request', () => {
+    selectFile(new File(['x'], 'bad.txt', { type: 'text/plain' }));
+    expect(component.error()).toContain('PDF hoặc DOCX');
+    expect(component.selectedFile()).toBeNull();
+    expect(api.upload).not.toHaveBeenCalled();
+  });
+
+  it('rejects empty and oversized files locally', () => {
+    selectFile(new File([], 'empty.pdf'));
+    expect(component.error()).toContain('không rỗng');
+    const bytes = new Uint8Array(5 * 1024 * 1024 + 1);
+    selectFile(new File([bytes], 'huge.pdf'));
+    expect(component.error()).toContain('5 MB');
+  });
+
+  it('uploads valid PDF and refreshes the list', () => {
+    const file = new File(['%PDF-sample'], 'test.pdf', { type: 'application/pdf' });
+    api.upload.mockReturnValue(of(cv));
+    api.list.mockReturnValue(of([cv]));
+    selectFile(file);
+    component.upload();
+    expect(api.upload).toHaveBeenCalledWith(file);
+    expect(component.success()).toContain('thành công');
+    expect(component.selectedFile()).toBeNull();
+    expect(component.cvs()).toEqual([cv]);
+  });
+
+  it('handles API validation error and displays backend detail', () => {
+    const file = new File(['%PDF-sample'], 'test.pdf');
+    api.upload.mockReturnValue(throwError(() => new HttpErrorResponse({
+      status: 400, error: { detail: 'Nội dung tệp không phải PDF hợp lệ.' }
+    })));
+    selectFile(file);
+    component.upload();
+    expect(component.error()).toContain('PDF hợp lệ');
+  });
+
+  it('shows loading and ignores stale list response', () => {
+    const pending = new Subject<CandidateCv[]>();
+    api.list.mockReturnValueOnce(pending.asObservable()).mockReturnValueOnce(of([cv]));
+    component.loadCvs();
+    expect(component.loading()).toBe(true);
+    component.loadCvs();
+    expect(component.loading()).toBe(false);
+    pending.next([]);
+    expect(component.cvs()).toEqual([cv]);
+  });
+
+  it('handles network error when listing', () => {
+    api.list.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+    component.loadCvs();
+    expect(component.error()).toContain('Không kết nối');
+  });
+
+  it('requests confirmation and deletes then refreshes', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    api.remove.mockReturnValue(of(undefined));
+    api.list.mockReturnValue(of([]));
+    component.remove(cv);
+    expect(confirm).toHaveBeenCalled();
+    expect(api.remove).toHaveBeenCalledWith('cv-001');
+    expect(component.success()).toContain('Đã xóa');
+    confirm.mockRestore();
+  });
+
+  it('does not delete when user cancels', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    component.remove(cv);
+    expect(api.remove).not.toHaveBeenCalled();
+    confirm.mockRestore();
+  });
+});
