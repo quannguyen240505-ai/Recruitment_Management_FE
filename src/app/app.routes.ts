@@ -1,8 +1,16 @@
+import { candidateGuard } from './core/guards/candidate-guard';
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth-guard';
 import { roleGuard } from './core/guards/role-guard';
 
 export const routes: Routes = [
+  // SCRUM-162: Candidate profile
+  {
+    path: 'candidate/profile',
+    canActivate: [candidateGuard],
+    loadComponent: () => import('./features/candidate/profile/profile').then(m => m.Profile)
+  },
+
   // Authentication
   {
     path: 'login',

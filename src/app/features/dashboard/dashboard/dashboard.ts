@@ -21,6 +21,10 @@ export class Dashboard {
       this.auth.getCurrentRole() === 'RECRUITER';
   }
 
+  get isCandidate(): boolean {
+    return this.auth.hasAccessToken() && this.auth.getCurrentRole() === 'CANDIDATE';
+  }
+
   logout(): void {
     this.auth.logout();
     void this.router.navigate(['/login']);

@@ -14,7 +14,11 @@
             Đổi mật khẩu
         </a>
 
-        @if (isRecruiter) {
+        @if (isCandidate) {
+        <br />
+        <a routerLink="/candidate/profile">Hồ sơ cá nhân</a>
+        }
+@if (isRecruiter) {
         <br />
 
         <a routerLink="/recruiter/jobs">
