@@ -1,0 +1,263 @@
+:host {
+    display: block;
+    color: #172033;
+    font-family: Arial, sans-serif;
+}
+
+.applications-page {
+    min-height: 100vh;
+    background: #f5f7fb;
+}
+
+.page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 5%;
+    background: white;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #172033;
+    text-decoration: none;
+    font-size: 20px;
+}
+
+.brand-logo {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    background: #2563eb;
+    color: white;
+    border-radius: 9px;
+    font-weight: 700;
+}
+
+.page-content {
+    max-width: 1200px;
+    margin: auto;
+    padding: 30px 24px;
+}
+
+.back-link,
+.detail-link {
+    color: #2563eb;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 24px 0;
+    gap: 16px;
+}
+
+.eyebrow {
+    color: #2563eb;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+h1 {
+    margin: 8px 0;
+    font-size: 30px;
+}
+
+.page-heading p {
+    color: #64748b;
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.summary-card,
+.applications-card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 22px;
+}
+
+.summary-card span {
+    display: block;
+    color: #64748b;
+    font-size: 14px;
+}
+
+.summary-card strong {
+    display: block;
+    font-size: 30px;
+    margin-top: 10px;
+}
+
+.filters {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.field {
+    flex: 1;
+    min-width: 180px;
+}
+
+label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+input,
+select,
+button {
+    box-sizing: border-box;
+    padding: 11px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: white;
+    font: inherit;
+}
+
+.field input,
+.field select {
+    width: 100%;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.primary-button {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: white;
+    font-weight: 600;
+}
+
+.secondary-button {
+    color: #334155;
+    font-weight: 600;
+}
+
+.table-wrapper {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    white-space: nowrap;
+}
+
+th,
+td {
+    padding: 16px 12px;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 14px;
+}
+
+th {
+    color: #475569;
+    background: #f8fafc;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 20px;
+    background: #e2e8f0;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+[data-status="APPLIED"] {
+    color: #1d4ed8;
+    background: #dbeafe;
+}
+
+[data-status="UNDER_REVIEW"] {
+    color: #92400e;
+    background: #fef3c7;
+}
+
+[data-status="SHORTLISTED"],
+[data-status="INTERVIEW"] {
+    color: #6d28d9;
+    background: #ede9fe;
+}
+
+[data-status="ACCEPTED"] {
+    color: #166534;
+    background: #dcfce7;
+}
+
+[data-status="REJECTED"] {
+    color: #991b1b;
+    background: #fee2e2;
+}
+
+.state {
+    padding: 48px 16px;
+    text-align: center;
+    color: #64748b;
+}
+
+.error-state {
+    color: #b91c1c;
+}
+
+.pagination,
+.pagination-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.pagination {
+    justify-content: space-between;
+    margin-top: 22px;
+    font-size: 14px;
+}
+
+.pagination-actions label {
+    margin: 0;
+}
+
+@media (max-width: 700px) {
+    .page-content {
+        padding: 20px 12px;
+    }
+
+    .page-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .summary-card,
+    .applications-card {
+        padding: 14px;
+    }
+}

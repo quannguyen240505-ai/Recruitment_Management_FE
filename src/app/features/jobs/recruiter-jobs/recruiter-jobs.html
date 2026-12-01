@@ -171,6 +171,15 @@
                             </td>
 
                             <td class="action-column">
+
+                                <a [routerLink]="[
+                                    '/recruiter/jobs',
+                                    job.jobId,
+                                    'applications'
+                                ]" class="detail-link">
+                                    Xem ứng viên
+                                </a>
+
                                 @if (job.status === 'OPEN') {
                                 <a [routerLink]="['/jobs', job.jobId]" class="detail-link">
                                     Xem chi tiết
@@ -180,6 +189,7 @@
                                     Không khả dụng
                                 </span>
                                 }
+
                             </td>
                         </tr>
 

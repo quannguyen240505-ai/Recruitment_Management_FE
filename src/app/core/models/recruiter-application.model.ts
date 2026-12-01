@@ -1,0 +1,65 @@
+export type ApplicationStatus =
+    | 'APPLIED'
+    | 'UNDER_REVIEW'
+    | 'SHORTLISTED'
+    | 'INTERVIEW'
+    | 'ACCEPTED'
+    | 'REJECTED'
+    | 'CANCELLED';
+
+export interface RecruiterApplicationResponse {
+    applicationId: string;
+    jobId: string;
+    candidateId: string;
+    candidateName: string;
+    candidateEmail: string;
+    cvId: string;
+    status: ApplicationStatus;
+    appliedAtUtc: string;
+}
+
+export interface RecruiterApplicationDetailResponse
+    extends RecruiterApplicationResponse {
+
+    jobTitle: string;
+    candidatePhoneNumber: string | null;
+    coverLetter: string | null;
+}
+
+export interface RecruiterApplicationsResponse {
+    jobId: string;
+    jobTitle: string;
+    items: RecruiterApplicationResponse[];
+    totalCount: number;
+    page: number;
+    pageSize: number;
+    totalPages: number;
+}
+
+export interface RecruiterApplicationFilters {
+    search?: string;
+    status?: ApplicationStatus;
+    page?: number;
+    pageSize?: number;
+}
+
+export const APPLICATION_STATUS_OPTIONS: {
+    value: ApplicationStatus;
+    label: string;
+}[] = [
+        { value: 'APPLIED', label: 'Đã ứng tuyển' },
+        { value: 'UNDER_REVIEW', label: 'Đang xem xét' },
+        { value: 'SHORTLISTED', label: 'Đã sơ tuyển' },
+        { value: 'INTERVIEW', label: 'Phỏng vấn' },
+        { value: 'ACCEPTED', label: 'Được chấp nhận' },
+        { value: 'REJECTED', label: 'Bị từ chối' },
+        { value: 'CANCELLED', label: 'Đã hủy' }
+    ];
+
+export function getApplicationStatusLabel(
+    status: string
+): string {
+    return APPLICATION_STATUS_OPTIONS.find(
+        item => item.value === status
+    )?.label ?? status;
+}

@@ -53,6 +53,26 @@ export const routes: Routes = [
         .then(m => m.RecruiterJobs)
   },
 
+  // SCRUM-186: Recruiter Application Detail
+  {
+    path: 'recruiter/jobs/:jobId/applications/:applicationId',
+    canActivate: [roleGuard],
+    loadComponent: () =>
+      import(
+        './features/jobs/recruiter-application-detail/recruiter-application-detail'
+      ).then(m => m.RecruiterApplicationDetail)
+  },
+
+  // SCRUM-186: Recruiter Applications List
+  {
+    path: 'recruiter/jobs/:jobId/applications',
+    canActivate: [roleGuard],
+    loadComponent: () =>
+      import(
+        './features/jobs/recruiter-applications/recruiter-applications'
+      ).then(m => m.RecruiterApplications)
+  },
+
   // Public Search Jobs
   {
     path: 'jobs/search',

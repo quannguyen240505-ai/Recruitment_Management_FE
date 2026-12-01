@@ -1,0 +1,112 @@
+<div class="detail-page">
+    <header class="page-header">
+        <a routerLink="/dashboard" class="brand">
+            <span class="brand-logo">R</span>
+            <strong>Recruitly</strong>
+        </a>
+
+        <span>Recruiter Workspace</span>
+    </header>
+
+    <main class="page-content">
+        <a [routerLink]="[
+        '/recruiter/jobs',
+        jobId,
+        'applications'
+      ]" class="back-link">
+            ← Quay lại danh sách ứng viên
+        </a>
+
+        <h1>Chi tiết hồ sơ ứng tuyển</h1>
+
+        @if (loading()) {
+        <section class="card state" role="status">
+            Đang tải thông tin hồ sơ...
+        </section>
+        } @else if (error()) {
+        <section class="card state error-state" role="alert">
+            <h3>Không thể tải hồ sơ</h3>
+            <p>{{ error() }}</p>
+
+            <button type="button" (click)="load()">
+                Thử lại
+            </button>
+        </section>
+        } @else if (application(); as item) {
+        <section class="card candidate-header">
+            <div class="avatar">
+                {{ item.candidateName.charAt(0).toUpperCase() }}
+            </div>
+
+            <div>
+                <h2>{{ item.candidateName }}</h2>
+                <p>{{ item.candidateEmail }}</p>
+                <span class="status">
+                    {{ getStatusLabel(item.status) }}
+                </span>
+            </div>
+        </section>
+
+        <div class="detail-grid">
+            <section class="card">
+                <h2>Thông tin ứng viên</h2>
+
+                <dl>
+                    <dt>Họ và tên</dt>
+                    <dd>{{ item.candidateName }}</dd>
+
+                    <dt>Email</dt>
+                    <dd>{{ item.candidateEmail }}</dd>
+
+                    <dt>Số điện thoại</dt>
+                    <dd>
+                        {{ item.candidatePhoneNumber || 'Chưa cập nhật' }}
+                    </dd>
+                </dl>
+            </section>
+
+            <section class="card">
+                <h2>Thông tin ứng tuyển</h2>
+
+                <dl>
+                    <dt>Vị trí ứng tuyển</dt>
+                    <dd>{{ item.jobTitle }}</dd>
+
+                    <dt>Trạng thái</dt>
+                    <dd>{{ getStatusLabel(item.status) }}</dd>
+
+                    <dt>Ngày ứng tuyển</dt>
+                    <dd>
+                        {{ item.appliedAtUtc | date:'dd/MM/yyyy HH:mm' }}
+                    </dd>
+
+                    <dt>Mã hồ sơ</dt>
+                    <dd>{{ item.applicationId }}</dd>
+                </dl>
+            </section>
+        </div>
+
+        <section class="card">
+            <h2>Thư giới thiệu</h2>
+
+            <p class="cover-letter">
+                {{ item.coverLetter || 'Ứng viên chưa cung cấp thư giới thiệu.' }}
+            </p>
+        </section>
+
+        <section class="card">
+            <h2>CV ứng tuyển</h2>
+
+            <dl>
+                <dt>Mã CV đã nộp</dt>
+                <dd>{{ item.cvId || 'Chưa có CV' }}</dd>
+            </dl>
+
+            <p class="notice">
+                Chức năng xem và tải CV sẽ khả dụng sau khi
+                API truy cập CV bảo mật được tích hợp.
+            </p>
+        </section>
+        }
+    </main>
+</div>
