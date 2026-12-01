@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormBuilder,
@@ -32,11 +33,13 @@ function passwordMatch(
 export class ResetPassword {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(Auth);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly isLoading = signal(false);
   readonly isSuccess = signal(false);
   readonly errorMessage = signal('');
 
+  readonly showToken = signal(false);
   readonly showPassword = signal(false);
   readonly showConfirmPassword = signal(false);
 
@@ -104,10 +107,14 @@ export class ResetPassword {
     this.isLoading.set(true);
 
     this.auth.resetPassword(this.form.getRawValue())
-      .pipe(finalize(() => this.isLoading.set(false)))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isLoading.set(false))
+      )
       .subscribe({
         next: () => {
           this.form.reset();
+          this.showToken.set(false);
           this.showPassword.set(false);
           this.showConfirmPassword.set(false);
           this.isSuccess.set(true);

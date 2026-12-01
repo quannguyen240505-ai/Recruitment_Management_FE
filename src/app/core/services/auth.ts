@@ -90,7 +90,7 @@ export class Auth {
     return this.http.post<void>(
       `${environment.apiUrl}/auth/reset-password`,
       request
-    );
+    ).pipe(tap(() => this.clearSession()));
   }
 
   // 5. Lưu phiên đăng nhập

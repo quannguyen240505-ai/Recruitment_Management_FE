@@ -135,4 +135,31 @@ describe('ResetPassword', () => {
 
     expect(component.isLoading()).toBe(false);
   });
+
+  it('should hide the recovery token by default and toggle visibility', () => {
+    const fixture = TestBed.createComponent(ResetPassword);
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector('#token') as HTMLInputElement;
+    const toggle = fixture.nativeElement.querySelector('button[aria-label="Hiện mã khôi phục"]') as HTMLButtonElement;
+    expect(input.type).toBe('password');
+    toggle.click();
+    fixture.detectChanges();
+    expect(input.type).toBe('text');
+    toggle.click();
+    fixture.detectChanges();
+    expect(input.type).toBe('password');
+  });
+
+  it('should unsubscribe from a pending reset when destroyed', () => {
+    const fixture = TestBed.createComponent(ResetPassword);
+    const response = new Subject<void>();
+    authMock.resetPassword.mockReturnValue(response);
+    const instance = fixture.componentInstance;
+    instance.form.setValue(validRequest);
+    instance.submit();
+    fixture.destroy();
+    response.next(undefined);
+    response.complete();
+    expect(instance.isSuccess()).toBe(false);
+  });
 });
