@@ -117,7 +117,6 @@ describe('SearchJobs - SCRUM-144', () => {
       keyword: 'Angular',
       location: 'Quy Nhơn',
       jobType: 'FULL_TIME',
-      experience: '',
       salaryMin: 10000000,
       page: 0,
       size: 10

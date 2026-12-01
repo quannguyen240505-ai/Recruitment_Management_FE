@@ -23,7 +23,13 @@ export class Home implements OnInit {
   readonly loading = signal(false);
   readonly error = signal('');
   readonly role = computed(() => this.auth.isAuthenticated() ? this.auth.getCurrentRole() : null);
-  readonly hasProfileRoute = this.router.config.some(r => r.path === 'candidate/profile');
+  readonly candidateLinks = [
+    { path: 'candidate/profile', label: 'Hồ sơ cá nhân' },
+    { path: 'candidate/applications', label: 'Đơn ứng tuyển (My Applications)' },
+    { path: 'candidate/cvs', label: 'Quản lý CV' },
+    { path: 'candidate/favorites', label: 'Việc làm đã lưu' }
+  ].filter(link => this.router.config.some(r => r.path === link.path && (r.component || r.loadComponent)));
+  readonly hasRecruiterApplicationsRoute = this.router.config.some(r => r.path === 'recruiter/jobs/:jobId/applications' && (r.component || r.loadComponent));
 
   ngOnInit(): void { this.loadJobs(); }
 

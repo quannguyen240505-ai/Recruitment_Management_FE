@@ -6,7 +6,9 @@
       @if (!auth.isAuthenticated()) {
         <a class="login" routerLink="/login">Đăng nhập</a><a class="primary" routerLink="/register">Đăng ký</a>
       } @else {
-        @if (role() === 'CANDIDATE' && hasProfileRoute) { <a routerLink="/candidate/profile">Hồ sơ cá nhân</a> }
+        @if (role() === 'CANDIDATE') {
+          @for (link of candidateLinks; track link.path) { <a [routerLink]="['/' + link.path]">{{ link.label }}</a> }
+        }
         @if (role() === 'RECRUITER') { <a routerLink="/recruiter/jobs">My Jobs</a> }
         <a routerLink="/change-password">Đổi mật khẩu</a><button class="outline" type="button" (click)="logout()">Đăng xuất</button>
       }
@@ -38,13 +40,16 @@
     <section class="shell shortcuts" aria-label="Lối tắt tài khoản">
       <h2>Công cụ của bạn</h2>
       @if (role() === 'CANDIDATE') {
-        @if (hasProfileRoute) { <a class="outline" routerLink="/candidate/profile">Hồ sơ cá nhân</a> }
-        @else { <p class="muted">Hồ sơ cá nhân sẽ khả dụng khi module Candidate Profile được tích hợp.</p> }
+        @for (link of candidateLinks; track link.path) {
+          <a class="outline" [routerLink]="['/' + link.path]">{{ link.label }}</a>
+        }
         <a class="outline" routerLink="/jobs/search">Tìm việc làm</a>
       } @else if (role() === 'RECRUITER') {
         <a class="outline" routerLink="/recruiter/jobs">Quản lý tin tuyển dụng (My Jobs)</a>
         <a class="primary" routerLink="/recruiter/jobs/create">Tạo tin tuyển dụng</a>
-        <span class="muted">Xem hồ sơ ứng tuyển – chờ tích hợp module Recruiter Applications.</span>
+        @if (hasRecruiterApplicationsRoute) {
+          <a class="outline" routerLink="/recruiter/jobs">Xem ứng viên qua My Jobs</a>
+        }
       }
     </section>
   }

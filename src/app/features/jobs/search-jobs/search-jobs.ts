@@ -53,6 +53,8 @@ export class SearchJobs {
   };
 
   private appliedFilters: SearchJobsFilters = {};
+  private searchKey: string | undefined;
+  private readonly jobTypes: JobType[] = ['FULL_TIME', 'PART_TIME', 'INTERNSHIP', 'CONTRACT', 'FREELANCE'];
 
   readonly jobs = computed(() => this.result()?.items ?? []);
   readonly totalItems = computed(
@@ -63,24 +65,55 @@ export class SearchJobs {
   );
 
   constructor() {
-    const params = this.route.snapshot.queryParamMap;
-    this.filters.keyword = (params.get('keyword') ?? '').trim();
-    this.filters.location = (params.get('location') ?? '').trim();
-    this.appliedFilters = {
-      ...(this.filters.keyword ? { keyword: this.filters.keyword } : {}),
-      ...(this.filters.location ? { location: this.filters.location } : {})
-    };
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const keyword = (params.get('keyword') ?? '').trim();
+      const location = (params.get('location') ?? '').trim();
+      const experience = (params.get('experience') ?? '').trim();
+      const type = params.get('jobType') as JobType | null;
+      const rawSalary = params.get('salaryMin');
+      const salary = rawSalary?.trim() ? Number(rawSalary) : NaN;
+      const rawPage = params.get('page') ?? '0';
+      const page = /^\d+$/.test(rawPage) && Number.isSafeInteger(Number(rawPage)) ? Number(rawPage) : 0;
+      const next = {
+        ...(keyword ? { keyword } : {}),
+        ...(location ? { location } : {}),
+        ...(type && this.jobTypes.includes(type) ? { jobType: type } : {}),
+        ...(experience ? { experience } : {}),
+        ...(Number.isFinite(salary) && salary >= 0 ? { salaryMin: salary } : {})
+      };
+      // Router echoes our own URL update. Only a different effective search reloads.
+      if (this.searchKey === JSON.stringify([next, page])) return;
+      this.filters = { keyword, location, jobType: next.jobType ?? '', experience, salaryMin: next.salaryMin ?? null };
+      this.applySearch(next, page);
+    });
+  }
+
+  private applySearch(filters: SearchJobsFilters, page: number): void {
+    this.appliedFilters = filters;
+    this.page.set(page);
+    this.searchKey = JSON.stringify([filters, page]);
     this.loadJobs();
   }
 
+  get detailQueryParams(): Record<string, string | number> {
+    const { keyword, location, jobType, experience, salaryMin } = this.appliedFilters;
+    return {
+      ...(keyword ? { keyword } : {}),
+      ...(location ? { location } : {}),
+      ...(jobType ? { jobType } : {}),
+      ...(experience ? { experience } : {}),
+      ...(salaryMin != null ? { salaryMin } : {}),
+      ...(this.page() > 0 ? { page: this.page() } : {})
+    };
+  }
+
   private syncSearchUrl(): void {
-    // Keep URL parameters in sync without changing the existing filter API flow.
     if (this.route.routeConfig?.path !== 'jobs/search') return;
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: {
-        keyword: this.filters.keyword.trim() || null,
-        location: this.filters.location.trim() || null
+        keyword: null, location: null, jobType: null, experience: null, salaryMin: null, page: null,
+        ...this.detailQueryParams
       },
       queryParamsHandling: 'merge', replaceUrl: true
     });
@@ -96,17 +129,15 @@ export class SearchJobs {
       return;
     }
 
-    this.appliedFilters = {
-      keyword: this.filters.keyword.trim(),
-      location: this.filters.location.trim(),
-      jobType: this.filters.jobType || undefined,
-      experience: this.filters.experience.trim(),
-      salaryMin: this.filters.salaryMin ?? undefined
-    };
-
-    this.page.set(0);
+    const { keyword, location, jobType, experience, salaryMin } = this.filters;
+    this.applySearch({
+      ...(keyword.trim() ? { keyword: keyword.trim() } : {}),
+      ...(location.trim() ? { location: location.trim() } : {}),
+      ...(jobType ? { jobType } : {}),
+      ...(experience.trim() ? { experience: experience.trim() } : {}),
+      ...(salaryMin != null ? { salaryMin } : {})
+    }, 0);
     this.syncSearchUrl();
-    this.loadJobs();
   }
 
   clearFilters(): void {
@@ -118,10 +149,8 @@ export class SearchJobs {
       salaryMin: null
     };
 
-    this.appliedFilters = {};
-    this.page.set(0);
+    this.applySearch({}, 0);
     this.syncSearchUrl();
-    this.loadJobs();
   }
 
   loadJobs(): void {
@@ -173,8 +202,8 @@ export class SearchJobs {
       return;
     }
 
-    this.page.set(nextPage);
-    this.loadJobs();
+    this.applySearch(this.appliedFilters, nextPage);
+    this.syncSearchUrl();
   }
 
   formatSalary(

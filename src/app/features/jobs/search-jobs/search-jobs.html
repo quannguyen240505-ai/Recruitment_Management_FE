@@ -139,7 +139,7 @@
 
                             <div class="job-info">
                                 <h3>
-                                    <a [routerLink]="['/jobs', job.jobId]">
+                                    <a [routerLink]="['/jobs', job.jobId]" [queryParams]="detailQueryParams">
                                         {{ job.title }}
                                     </a>
                                 </h3>
@@ -166,7 +166,7 @@
                                 </p>
                             </div>
 
-                            <a class="detail-link" [routerLink]="['/jobs', job.jobId]">
+                            <a class="detail-link" [routerLink]="['/jobs', job.jobId]" [queryParams]="detailQueryParams">
                                 Xem chi tiết
                             </a>
                         </div>
