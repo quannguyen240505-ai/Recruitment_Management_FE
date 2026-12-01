@@ -47,6 +47,7 @@ describe('SearchJobs - SCRUM-144', () => {
   };
 
   beforeEach(async () => {
+    sessionStorage.removeItem('recruitly.jobs.search.v2');
     authState.set(false);
     logoutMock.mockClear();
     searchJobsMock.mockReset();

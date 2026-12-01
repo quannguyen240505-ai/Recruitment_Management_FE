@@ -18,6 +18,7 @@ import { finalize, Subscription } from 'rxjs';
 import {
   JobService,
   JobType,
+  SearchJobItem,
   SearchJobsFilters,
   SearchJobsResponse
 } from '../../../core/services/job';
@@ -52,6 +53,7 @@ export class SearchJobs {
   };
 
   private appliedFilters: SearchJobsFilters = {};
+  salaryDisplay = '';
 
   readonly jobs = computed(() => this.result()?.items ?? []);
   readonly totalItems = computed(
@@ -61,11 +63,126 @@ export class SearchJobs {
     () => Math.ceil(this.totalItems() / this.pageSize)
   );
 
+  // SCRUM-178 UX: preserve the applied filters, draft input and current page.
+  // sessionStorage survives back-navigation and refresh, but not a new browser session.
+  private readonly searchStateKey = 'recruitly.jobs.search.v2';
+
+  private restoreSearchState(): void {
+    try {
+      const raw = sessionStorage.getItem(this.searchStateKey);
+      if (!raw) return;
+      const state: unknown = JSON.parse(raw);
+      if (!state || typeof state !== 'object') return;
+      const saved = state as Record<string, unknown>;
+      const draft = saved['draft'];
+      if (!draft || typeof draft !== 'object') return;
+      const d = draft as Record<string, unknown>;
+      const text = (value: unknown): string =>
+        typeof value === 'string' ? value.slice(0, 200) : '';
+      const validTypes: string[] = ['', 'FULL_TIME', 'PART_TIME',
+        'INTERNSHIP', 'CONTRACT', 'FREELANCE'];
+      const normalizeJobType = (value: unknown): JobType | '' => {
+        const candidate = text(value);
+        return validTypes.includes(candidate) ? candidate as JobType | '' : '';
+      };
+      const normalizeSalary = (value: unknown): number | null =>
+        typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+          ? value : null;
+
+      this.filters = {
+        keyword: text(d['keyword']),
+        location: text(d['location']),
+        jobType: normalizeJobType(d['jobType']),
+        experience: text(d['experience']),
+        salaryMin: normalizeSalary(d['salaryMin'])
+      };
+      this.salaryDisplay = this.filters.salaryMin === null
+        ? '' : this.filters.salaryMin.toLocaleString('vi-VN');
+
+      const applied = saved['applied'];
+      if (applied && typeof applied === 'object') {
+        const a = applied as Record<string, unknown>;
+        this.appliedFilters = {
+          keyword: text(a['keyword']),
+          location: text(a['location']),
+          jobType: normalizeJobType(a['jobType']) || undefined,
+          experience: text(a['experience']),
+          salaryMin: normalizeSalary(a['salaryMin']) ?? undefined
+        };
+      }
+      const savedPage = saved['page'];
+      if (typeof savedPage === 'number' && Number.isSafeInteger(savedPage) &&
+          savedPage >= 0 && savedPage <= 10000) {
+        this.page.set(savedPage);
+      }
+    } catch {
+      // Browsers may disable storage. Search must continue to work normally.
+    }
+  }
+
+  rememberSearchState(): void {
+    try {
+      sessionStorage.setItem(this.searchStateKey, JSON.stringify({
+        draft: this.filters,
+        applied: this.appliedFilters,
+        page: this.page()
+      }));
+    } catch { /* Storage is optional. */ }
+  }
+
+  private forgetSearchState(): void {
+    try { sessionStorage.removeItem(this.searchStateKey); }
+    catch { /* Storage is optional. */ }
+  }
+
   constructor() {
+    this.restoreSearchState();
     this.loadJobs();
   }
 
+  onSalaryInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const leftDigits = input.value.slice(0, input.selectionStart ?? input.value.length)
+      .replace(/\D/g, '').length;
+    const digits = input.value.replace(/\D/g, '').slice(0, 15);
+    this.filters.salaryMin = digits ? Number(digits) : null;
+    this.salaryDisplay = digits
+      ? Number(digits).toLocaleString('vi-VN')
+      : '';
+    input.value = this.salaryDisplay;
+
+    // Preserve caret position when '.' separators are added while typing.
+    let cursor = 0;
+    let passed = 0;
+    while (cursor < input.value.length && passed < leftDigits) {
+      if (/\d/.test(input.value[cursor])) passed++;
+      cursor++;
+    }
+    input.setSelectionRange(cursor, cursor);
+  }
+
+  displayCompanyName(name: string): string {
+    // (LOCAL) is an internal label for the demo account, not an address.
+    return name.replace(/\s*\(LOCAL\)\s*$/i, '').trim();
+  }
+
+  companySubtitle(job: SearchJobItem): string {
+    // Every demo Job has its own workplace, while the company can be shared.
+    const location = job.location?.trim() || 'Chưa cập nhật';
+    const address = job.companyAddress?.trim();
+    if (address && !/^(test environment|local|test)$/i.test(address)) {
+      return `Nơi làm việc: ${location} · Trụ sở: ${address}`;
+    }
+    return `Nơi làm việc: ${location}`;
+  }
+
   search(): void {
+    const candidateYears = this.filters.experience.trim();
+    if (candidateYears &&
+        (!/^(0|[1-9][0-9]?)$/.test(candidateYears) || Number(candidateYears) > 60)) {
+      this.error.set('Kinh nghiệm phải là số năm từ 0 đến 60.');
+      return;
+    }
     if (
       this.filters.salaryMin !== null &&
       (!Number.isFinite(this.filters.salaryMin) ||
@@ -84,6 +201,7 @@ export class SearchJobs {
     };
 
     this.page.set(0);
+    this.rememberSearchState();
     this.loadJobs();
   }
 
@@ -96,8 +214,10 @@ export class SearchJobs {
       salaryMin: null
     };
 
+    this.salaryDisplay = '';
     this.appliedFilters = {};
     this.page.set(0);
+    this.forgetSearchState();
     this.loadJobs();
   }
 
@@ -151,6 +271,7 @@ export class SearchJobs {
     }
 
     this.page.set(nextPage);
+    this.rememberSearchState();
     this.loadJobs();
   }
 
