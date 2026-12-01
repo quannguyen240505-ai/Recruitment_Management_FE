@@ -20,6 +20,7 @@ export class Auth {
 
   private readonly accessTokenKey = 'access_token';
   private readonly userKey = 'auth_user';
+  private readonly sessionRevision = signal(0);
 
   readonly isAuthenticated = signal<boolean>(
     this.hasAccessToken()
@@ -83,6 +84,7 @@ export class Auth {
     );
 
     this.setAccessToken(response.accessToken);
+    this.sessionRevision.update(n => n + 1);
   }
 
   // 6. Quản lý Access Token
@@ -126,11 +128,36 @@ export class Auth {
     }
   }
 
+  private readSessionUser(): Record<string, unknown> | null {
+    this.sessionRevision();
+    try {
+      const user: unknown = JSON.parse(localStorage.getItem(this.userKey) ?? 'null');
+      return user !== null && typeof user === 'object' && !Array.isArray(user)
+        ? user as Record<string, unknown> : null;
+    } catch { return null; }
+  }
+
+  updateProfileIdentity(fullName: string, phone: string | null): void {
+    const user = this.readSessionUser();
+    if (!this.hasAccessToken() || !user || user['role'] !== 'CANDIDATE') return;
+    localStorage.setItem(this.userKey, JSON.stringify({ ...user, fullName, phone }));
+    this.sessionRevision.update(n => n + 1);
+  }
+
+  getDisplayName(): string {
+    if (!this.hasAccessToken()) return '';
+    const user = this.readSessionUser();
+    const name = user?.['fullName'];
+    const username = user?.['username'];
+    return typeof name === 'string' && name.trim() ? name : typeof username === 'string' ? username : '';
+  }
+
   // 8. Xóa phiên đăng nhập
   clearSession(): void {
     localStorage.removeItem(this.accessTokenKey);
     localStorage.removeItem(this.userKey);
     this.isAuthenticated.set(false);
+    this.sessionRevision.update(n => n + 1);
   }
 
   // 9. Logout

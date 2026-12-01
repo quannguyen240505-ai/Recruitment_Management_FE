@@ -25,6 +25,8 @@ export class Dashboard {
     return this.auth.hasAccessToken() && this.auth.getCurrentRole() === 'CANDIDATE';
   }
 
+  get displayName(): string { return this.auth.getDisplayName(); }
+
   logout(): void {
     this.auth.logout();
     void this.router.navigate(['/login']);

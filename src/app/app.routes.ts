@@ -8,6 +8,7 @@ export const routes: Routes = [
   {
     path: 'candidate/profile',
     canActivate: [candidateGuard],
+    canDeactivate: [(component: { canLeave(): boolean }) => component.canLeave()],
     loadComponent: () => import('./features/candidate/profile/profile').then(m => m.Profile)
   },
 

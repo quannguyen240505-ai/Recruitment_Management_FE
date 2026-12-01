@@ -1,4 +1,5 @@
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, OnInit, inject, signal } from '@angular/core';
+import { Auth } from '../../../core/services/auth';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -26,6 +27,7 @@ const dateRange = (control: AbstractControl): ValidationErrors | null => {
 export class Profile implements OnInit {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly api = inject(CandidateProfileApi);
+  private readonly auth = inject(Auth);
   private readonly destroyRef = inject(DestroyRef);
   readonly profile = signal<CandidateProfile | null>(null);
   readonly loading = signal(false);
@@ -40,31 +42,63 @@ export class Profile implements OnInit {
   readonly draftSkills = signal<CandidateSkill[]>([]);
   readonly skillLoading = signal(false);
   readonly skillError = signal('');
+  readonly skillNotice = signal('');
   readonly today = new Date().toISOString().slice(0, 10);
 
   readonly form = this.fb.group({
     fullName: ['', [nonBlank, Validators.maxLength(150)]],
     phone: ['', [Validators.maxLength(20), Validators.pattern(/^\+?[0-9]{9,15}$/)]],
     dateOfBirth: ['', birthDate], location: ['', Validators.maxLength(255)],
-    headline: ['', Validators.maxLength(255)], summary: ['']
+    headline: ['', Validators.maxLength(255)], summary: ['', Validators.maxLength(2000)]
   });
   readonly educationForm = this.fb.group({
     schoolName: ['', [nonBlank, Validators.maxLength(255)]], degree: ['', Validators.maxLength(100)],
-    major: ['', Validators.maxLength(150)], startDate: ['', Validators.required], endDate: [''], description: ['']
+    major: ['', Validators.maxLength(150)], startDate: ['', Validators.required], endDate: [''], description: ['', Validators.maxLength(2000)]
   }, { validators: dateRange });
   readonly experienceForm = this.fb.group({
     companyName: ['', [nonBlank, Validators.maxLength(255)]], jobTitle: ['', [nonBlank, Validators.maxLength(150)]],
-    startDate: ['', Validators.required], endDate: [''], description: ['']
+    startDate: ['', Validators.required], endDate: [''], description: ['', Validators.maxLength(2000)]
   }, { validators: dateRange });
   readonly skillForm = this.fb.group({ q: [''], skillId: ['', Validators.required], proficiency: ['', Validators.maxLength(50)] });
+
+  private personalBaseline = JSON.stringify(this.form.getRawValue());
+  private educationBaseline = JSON.stringify(this.educationForm.getRawValue());
+  private experienceBaseline = JSON.stringify(this.experienceForm.getRawValue());
+
+  private skillSnapshot(skills: CandidateSkill[]): string {
+    return JSON.stringify(skills.map(s => ({ skillId: s.skillId, proficiency: s.proficiency }))
+      .sort((a, b) => a.skillId.localeCompare(b.skillId)));
+  }
+
+  hasUnsavedChanges(): boolean {
+    return JSON.stringify(this.form.getRawValue()) !== this.personalBaseline ||
+      JSON.stringify(this.educationForm.getRawValue()) !== this.educationBaseline ||
+      JSON.stringify(this.experienceForm.getRawValue()) !== this.experienceBaseline ||
+      this.skillSnapshot(this.draftSkills()) !== this.skillSnapshot(this.profile()?.skills ?? []) ||
+      !!this.skillForm.controls.skillId.value || !!this.skillForm.controls.proficiency.value.trim();
+  }
+
+  canLeave(): boolean {
+    if (this.busy()) return false;
+    return !this.hasUnsavedChanges() || window.confirm('Bạn có thay đổi chưa lưu. Bạn có muốn rời bỏ các thay đổi này không?');
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  beforeUnload(event: BeforeUnloadEvent): void {
+    if (this.busy() || this.hasUnsavedChanges()) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  }
 
   ngOnInit(): void { this.load(); }
 
   load(): void {
-    if (this.loading() || this.busy() || this.skillLoading()) return;
+    if (this.loading() || this.busy() || this.skillLoading() || !this.canLeave()) return;
     this.loading.set(true); this.ready.set(false); this.error.set(''); this.notice.set(''); this.unauthorized.set(false);
-    this.profile.set(null); this.form.reset(); this.cancelEducation(); this.cancelExperience();
-    this.draftSkills.set([]); this.catalog.set([]); this.skillForm.reset(); this.skillError.set('');
+    this.profile.set(null); this.form.reset(); this.personalBaseline = JSON.stringify(this.form.getRawValue());
+    this.cancelEducation(); this.cancelExperience();
+    this.draftSkills.set([]); this.catalog.set([]); this.skillForm.reset(); this.skillError.set(''); this.skillNotice.set('');
     this.api.get().pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.loading.set(false))).subscribe({
       next: p => { this.applyProfile(p); this.ready.set(true); },
       error: (e: HttpErrorResponse) => {
@@ -77,10 +111,12 @@ export class Profile implements OnInit {
     this.profile.set(p);
     this.form.reset({ fullName: p.fullName, phone: p.phone ?? '', dateOfBirth: p.dateOfBirth ?? '',
       location: p.location ?? '', headline: p.headline ?? '', summary: p.summary ?? '' });
+    this.personalBaseline = JSON.stringify(this.form.getRawValue());
     this.draftSkills.set([...p.skills]);
+    this.auth.updateProfileIdentity(p.fullName, p.phone);
   }
   private showError(e: HttpErrorResponse): void {
-    if (e.status === 401) { this.unauthorized.set(true); this.error.set('Phiên đăng nhập không hợp lệ hoặc đã hết hạn.'); }
+    if (e.status === 401) { this.auth.clearSession(); this.unauthorized.set(true); this.error.set('Phiên đăng nhập không hợp lệ hoặc đã hết hạn.'); }
     else if (e.status === 403) { this.unauthorized.set(true); this.error.set('Tài khoản không có quyền truy cập hồ sơ.'); }
     else if (e.status === 409) this.error.set('Hồ sơ đã tồn tại. Hãy tải lại trang trước khi lưu.');
     else if (e.status === 404) this.error.set('Không tìm thấy tài nguyên. Kiểm tra API hoặc tải lại hồ sơ.');
@@ -113,16 +149,18 @@ export class Profile implements OnInit {
     this.run(existing ? this.api.update(request) : this.api.create(request), p => {
       // Preserve unsaved skill edits on a personal-information update.
       const draft = this.draftSkills();
+      const hasDraft = this.skillSnapshot(draft) !== this.skillSnapshot(existing?.skills ?? []);
       this.applyProfile(p);
-      if (existing) this.draftSkills.set(draft);
+      if (existing && hasDraft) this.draftSkills.set(draft);
     }, 'Đã lưu hồ sơ thành công.');
   }
   editEducation(e: Education): void {
     this.educationId.set(e.educationId);
     this.educationForm.reset({ schoolName: e.schoolName, degree: e.degree ?? '', major: e.major ?? '',
       startDate: e.startDate, endDate: e.endDate ?? '', description: e.description ?? '' });
+    this.educationBaseline = JSON.stringify(this.educationForm.getRawValue());
   }
-  cancelEducation(): void { this.educationId.set(null); this.educationForm.reset(); }
+  cancelEducation(): void { this.educationId.set(null); this.educationForm.reset(); this.educationBaseline = JSON.stringify(this.educationForm.getRawValue()); }
   saveEducation(): void {
     if (!this.profile() || this.busy() || this.unauthorized()) return;
     this.educationForm.markAllAsTouched(); if (this.educationForm.invalid) return;
@@ -144,8 +182,9 @@ export class Profile implements OnInit {
     this.experienceId.set(e.experienceId);
     this.experienceForm.reset({ companyName: e.companyName, jobTitle: e.jobTitle, startDate: e.startDate,
       endDate: e.endDate ?? '', description: e.description ?? '' });
+    this.experienceBaseline = JSON.stringify(this.experienceForm.getRawValue());
   }
-  cancelExperience(): void { this.experienceId.set(null); this.experienceForm.reset(); }
+  cancelExperience(): void { this.experienceId.set(null); this.experienceForm.reset(); this.experienceBaseline = JSON.stringify(this.experienceForm.getRawValue()); }
   saveExperience(): void {
     if (!this.profile() || this.busy() || this.unauthorized()) return;
     this.experienceForm.markAllAsTouched(); if (this.experienceForm.invalid) return;
@@ -165,10 +204,20 @@ export class Profile implements OnInit {
   }
   searchSkills(): void {
     if (!this.profile() || this.skillLoading() || this.busy() || this.unauthorized()) return;
-    this.skillLoading.set(true); this.skillError.set(''); this.catalog.set([]); this.skillForm.controls.skillId.reset();
+    this.skillLoading.set(true); this.skillError.set(''); this.skillNotice.set(''); this.catalog.set([]); this.skillForm.controls.skillId.reset();
     this.api.searchSkills(this.skillForm.controls.q.value.trim()).pipe(takeUntilDestroyed(this.destroyRef),
       finalize(() => this.skillLoading.set(false))).subscribe({
-      next: list => this.catalog.set(list), error: () => this.skillError.set('Không tải được danh mục kỹ năng.')
+      next: list => {
+        this.catalog.set(list);
+        if (!list.length) this.skillNotice.set('Không tìm thấy kỹ năng phù hợp.');
+        else if (list.length === 50) this.skillNotice.set('Hiển thị tối đa 50 kết quả. Hãy nhập từ khóa cụ thể hơn.');
+      },
+      error: (e: HttpErrorResponse) => {
+        if (e.status === 401 || e.status === 403) this.showError(e);
+        if (e.status === 0) this.skillError.set('Không kết nối được máy chủ. Vui lòng thử lại.');
+        else if (e.status >= 500) this.skillError.set('Máy chủ gặp lỗi khi tải kỹ năng. Vui lòng thử lại.');
+        else this.skillError.set('Không tải được danh mục kỹ năng.');
+      }
     });
   }
   addSkill(): void {
@@ -179,7 +228,10 @@ export class Profile implements OnInit {
     this.draftSkills.update(list => [...list.filter(x => x.skillId !== skill.skillId), { ...skill, proficiency: clean(v.proficiency) }]);
     this.skillForm.controls.skillId.reset(); this.skillForm.controls.proficiency.reset();
   }
-  removeSkill(id: string): void { this.draftSkills.update(list => list.filter(x => x.skillId !== id)); }
+  removeSkill(id: string): void {
+    if (!this.profile() || this.busy() || this.unauthorized()) return;
+    this.draftSkills.update(list => list.filter(x => x.skillId !== id));
+  }
   saveSkills(): void {
     if (!this.profile() || this.busy() || this.unauthorized()) return;
     const request = this.draftSkills().map(({ skillId, proficiency }) => ({ skillId, proficiency }));

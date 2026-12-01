@@ -400,5 +400,22 @@ describe('Auth', () => {
         expect(auth.getCurrentRole()).toBeNull();
     });
 
-
+    it('syncs candidate identity without replacing JWT or role', () => {
+        auth.setAccessToken('existing-token');
+        localStorage.setItem('auth_user', JSON.stringify({ userId: 'u1', username: 'candidate', role: 'CANDIDATE' }));
+        auth.updateProfileIdentity('New name', '0901234567');
+        expect(auth.getDisplayName()).toBe('New name');
+        expect(JSON.parse(localStorage.getItem('auth_user')!)).toEqual({ userId: 'u1', username: 'candidate', role: 'CANDIDATE', fullName: 'New name', phone: '0901234567' });
+        expect(auth.getAccessToken()).toBe('existing-token');
+        auth.clearSession(); expect(auth.getDisplayName()).toBe('');
+    });
+    it('does not update identity without a valid candidate session', () => {
+        auth.updateProfileIdentity('New name', null);
+        expect(localStorage.getItem('auth_user')).toBeNull();
+        auth.setAccessToken('recruiter-token');
+        const user = { userId: 'r1', username: 'recruiter', role: 'RECRUITER' };
+        localStorage.setItem('auth_user', JSON.stringify(user));
+        auth.updateProfileIdentity('New name', null);
+        expect(JSON.parse(localStorage.getItem('auth_user')!)).toEqual(user);
+    });
 });
