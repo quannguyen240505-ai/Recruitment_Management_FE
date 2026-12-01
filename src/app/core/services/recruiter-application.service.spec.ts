@@ -1,0 +1,332 @@
+import {
+    HttpErrorResponse,
+    provideHttpClient
+} from '@angular/common/http';
+
+import {
+    HttpTestingController,
+    provideHttpClientTesting
+} from '@angular/common/http/testing';
+
+import { TestBed } from '@angular/core/testing';
+
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it
+} from 'vitest';
+
+import { environment } from '../../../environments/environment';
+
+import {
+    RecruiterApplicationService
+} from './recruiter-application.service';
+
+import {
+    RecruiterApplicationsResponse,
+    RecruiterApplicationDetailResponse
+} from '../models/recruiter-application.model';
+
+describe('RecruiterApplicationService - SCRUM-187', () => {
+    let service: RecruiterApplicationService;
+    let http: HttpTestingController;
+
+    const baseUrl =
+        `${environment.apiUrl}/recruiter/jobs`;
+
+    const listUrl =
+        `${baseUrl}/J1/applications`;
+
+    const detailUrl =
+        `${listUrl}/A1`;
+
+    const mockDetail: RecruiterApplicationDetailResponse = {
+        applicationId: 'A1',
+        jobId: 'J1',
+        jobTitle: 'Backend Developer',
+        candidateId: 'C1',
+        candidateName: 'Alice Nguyen',
+        candidateEmail: 'alice@example.com',
+        candidatePhoneNumber: '0912345678',
+        cvId: 'CV-01',
+        status: 'APPLIED',
+        coverLetter: 'Test cover letter',
+        appliedAtUtc: '2026-01-01T08:00:00Z'
+    };
+
+    const mockList: RecruiterApplicationsResponse = {
+        jobId: 'J1',
+        jobTitle: 'Backend Developer',
+        items: [mockDetail],
+        totalCount: 1,
+        page: 1,
+        pageSize: 10,
+        totalPages: 1
+    };
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({
+            providers: [
+                provideHttpClient(),
+                provideHttpClientTesting()
+            ]
+        });
+
+        service = TestBed.inject(
+            RecruiterApplicationService
+        );
+
+        http = TestBed.inject(
+            HttpTestingController
+        );
+    });
+
+    afterEach(() => {
+        http.verify();
+    });
+
+    it('should create service', () => {
+        expect(service).toBeTruthy();
+    });
+
+    it('should GET applications with default pagination', () => {
+        let result: RecruiterApplicationsResponse | undefined;
+
+        service.getApplications('J1').subscribe(
+            response => result = response
+        );
+
+        const req = http.expectOne(r =>
+            r.method === 'GET' && r.url === listUrl
+        );
+
+        expect(req.request.params.get('page')).toBe('1');
+
+        expect(req.request.params.get('pageSize')).toBe('10');
+
+        expect(req.request.params.has('search')).toBe(false);
+
+        expect(req.request.params.has('status')).toBe(false);
+
+        req.flush(mockList);
+
+        expect(result).toEqual(mockList);
+    });
+
+    it('should send search and trim whitespace', () => {
+        service.getApplications('J1', {
+            search: '  Alice  '
+        }).subscribe();
+
+        const req = http.expectOne(r =>
+            r.url === listUrl
+        );
+
+        expect(
+            req.request.params.get('search')
+        ).toBe('Alice');
+
+        req.flush(mockList);
+    });
+
+    it('should omit blank search', () => {
+        service.getApplications('J1', {
+            search: '   '
+        }).subscribe();
+
+        const req = http.expectOne(r =>
+            r.url === listUrl
+        );
+
+        expect(
+            req.request.params.has('search')
+        ).toBe(false);
+
+        req.flush(mockList);
+    });
+
+    it('should send status filter', () => {
+        service.getApplications('J1', {
+            status: 'APPLIED'
+        }).subscribe();
+
+        const req = http.expectOne(r =>
+            r.url === listUrl
+        );
+
+        expect(
+            req.request.params.get('status')
+        ).toBe('APPLIED');
+
+        req.flush(mockList);
+    });
+
+    it('should send custom pagination', () => {
+        service.getApplications('J1', {
+            page: 2,
+            pageSize: 5
+        }).subscribe();
+
+        const req = http.expectOne(r =>
+            r.url === listUrl
+        );
+
+        expect(
+            req.request.params.get('page')
+        ).toBe('2');
+
+        expect(
+            req.request.params.get('pageSize')
+        ).toBe('5');
+
+        req.flush({
+            ...mockList,
+            page: 2,
+            pageSize: 5
+        });
+    });
+
+    it('should send combined filters', () => {
+        service.getApplications('J1', {
+            search: 'Alice',
+            status: 'APPLIED',
+            page: 1,
+            pageSize: 20
+        }).subscribe();
+
+        const req = http.expectOne(r =>
+            r.url === listUrl
+        );
+
+        expect(req.request.params.get('search')).toBe('Alice');
+        expect(req.request.params.get('status')).toBe('APPLIED');
+        expect(req.request.params.get('page')).toBe('1');
+        expect(req.request.params.get('pageSize')).toBe('20');
+
+        req.flush(mockList);
+    });
+
+    it('should handle empty results', () => {
+        let result: RecruiterApplicationsResponse | undefined;
+
+        service.getApplications('J1').subscribe(
+            response => result = response
+        );
+
+        const req = http.expectOne(r =>
+            r.url === listUrl
+        );
+
+        req.flush({
+            ...mockList,
+            items: [],
+            totalCount: 0,
+            totalPages: 0
+        });
+
+        expect(result?.items).toEqual([]);
+        expect(result?.totalCount).toBe(0);
+    });
+
+    it('should encode job identifier', () => {
+        service.getApplications('job/001').subscribe();
+
+        const req = http.expectOne(r =>
+            r.url === `${baseUrl}/job%2F001/applications`
+        );
+
+        expect(req.request.method).toBe('GET');
+
+        req.flush(mockList);
+    });
+
+    it('should GET application detail', () => {
+        let result:
+            RecruiterApplicationDetailResponse | undefined;
+
+        service.getApplicationDetail(
+            'J1',
+            'A1'
+        ).subscribe(response => result = response);
+
+        const req = http.expectOne(detailUrl);
+
+        expect(req.request.method).toBe('GET');
+
+        req.flush(mockDetail);
+
+        expect(result).toEqual(mockDetail);
+    });
+
+    it('should encode application identifier', () => {
+        service.getApplicationDetail(
+            'J1',
+            'app/001'
+        ).subscribe();
+
+        const req = http.expectOne(
+            `${listUrl}/app%2F001`
+        );
+
+        expect(req.request.method).toBe('GET');
+
+        req.flush(mockDetail);
+    });
+
+    it.each([400, 401, 403, 404, 500])(
+        'should propagate list HTTP %s error',
+        status => {
+            let receivedStatus = -1;
+
+            service.getApplications('J1').subscribe({
+                error: (error: HttpErrorResponse) => {
+                    receivedStatus = error.status;
+                }
+            });
+
+            const req = http.expectOne(r =>
+                r.url === listUrl
+            );
+
+            req.flush(
+                { title: 'Request failed' },
+                {
+                    status,
+                    statusText: 'Request failed'
+                }
+            );
+
+            expect(receivedStatus).toBe(status);
+        }
+    );
+
+    it.each([401, 403, 404, 500])(
+        'should propagate detail HTTP %s error',
+        status => {
+            let receivedStatus = -1;
+
+            service.getApplicationDetail(
+                'J1',
+                'A1'
+            ).subscribe({
+                error: (error: HttpErrorResponse) => {
+                    receivedStatus = error.status;
+                }
+            });
+
+            const req = http.expectOne(detailUrl);
+
+            req.flush(
+                { title: 'Request failed' },
+                {
+                    status,
+                    statusText: 'Request failed'
+                }
+            );
+
+            expect(receivedStatus).toBe(status);
+        }
+    );
+});
