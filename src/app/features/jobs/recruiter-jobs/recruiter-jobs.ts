@@ -10,7 +10,8 @@ import {
   signal
 } from '@angular/core';
 
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { Auth } from '../../../core/services/auth';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import {
@@ -40,6 +41,8 @@ type StatusFilter = JobStatus | 'ALL';
 export class RecruiterJobs {
   private readonly jobService = inject(JobService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly auth = inject(Auth);
+  private readonly router = inject(Router);
 
   private activeRequest?: Subscription;
 
@@ -113,6 +116,14 @@ export class RecruiterJobs {
       )
       .subscribe({
         next: response => {
+          const lastPage = Math.max(1, response.totalPages);
+
+          if (this.currentPage() > lastPage) {
+            this.currentPage.set(lastPage);
+            this.loadJobs();
+            return;
+          }
+
           this.result.set(response);
         },
 
@@ -120,6 +131,13 @@ export class RecruiterJobs {
           if (error.status === 401) {
             this.error.set(
               'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.'
+            );
+
+            this.auth.clearSession();
+
+            void this.router.navigate(
+              ['/login'],
+              { replaceUrl: true }
             );
           } else if (error.status === 403) {
             this.error.set(
@@ -269,6 +287,13 @@ export class RecruiterJobs {
           if (error.status === 401) {
             this.closeError.set(
               'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+            );
+
+            this.auth.clearSession();
+
+            void this.router.navigate(
+              ['/login'],
+              { replaceUrl: true }
             );
           } else if (error.status === 403) {
             this.closeError.set(
