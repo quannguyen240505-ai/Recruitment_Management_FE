@@ -2,7 +2,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { Auth } from '../../../core/services/auth';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { of, Subject, throwError } from 'rxjs';
@@ -27,6 +28,7 @@ describe('SCRUM-182: ApplicationDetail UI', () => {
     let harness: RouterTestingHarness;
 
     const getMyApplicationDetail = vi.fn();
+    const clearSession = vi.fn();
 
     const mockDetail: MyApplicationDetail = {
         applicationId: 'APP-001',
@@ -41,6 +43,7 @@ describe('SCRUM-182: ApplicationDetail UI', () => {
 
     beforeEach(async () => {
         getMyApplicationDetail.mockReset();
+        clearSession.mockReset();
         getMyApplicationDetail.mockReturnValue(
             of(mockDetail)
         );
@@ -48,6 +51,7 @@ describe('SCRUM-182: ApplicationDetail UI', () => {
         TestBed.configureTestingModule({
             imports: [ApplicationDetail],
             providers: [
+                { provide: Auth, useValue: { clearSession } },
                 provideRouter([
                     {
                         path: 'candidate/applications/:applicationId',
@@ -64,6 +68,7 @@ describe('SCRUM-182: ApplicationDetail UI', () => {
         });
 
         harness = await RouterTestingHarness.create();
+        vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     });
 
     // TEST 1: Component khởi tạo thành công
@@ -181,6 +186,9 @@ describe('SCRUM-182: ApplicationDetail UI', () => {
         );
 
         expect(component.application()).toBeNull();
+        expect(clearSession).toHaveBeenCalledTimes(1);
+        expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/login'], { replaceUrl: true });
+        expect(component.loading()).toBe(false);
     });
 
     // TEST 7: HTTP 403 - Không có quyền
@@ -201,6 +209,8 @@ describe('SCRUM-182: ApplicationDetail UI', () => {
         );
 
         expect(component.application()).toBeNull();
+        expect(clearSession).not.toHaveBeenCalled();
+        expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
     });
 
     // TEST 8: HTTP 404 - Hồ sơ không tồn tại

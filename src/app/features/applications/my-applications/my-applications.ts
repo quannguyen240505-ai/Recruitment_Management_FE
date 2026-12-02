@@ -9,7 +9,8 @@ import {
     signal
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { Auth } from '../../../core/services/auth';
 import { finalize, Subscription } from 'rxjs';
 
 import {
@@ -30,6 +31,8 @@ export class MyApplications {
         inject(MyApplicationsService);
 
     private readonly destroyRef = inject(DestroyRef);
+    private readonly auth = inject(Auth);
+    private readonly router = inject(Router);
 
     private activeRequest?: Subscription;
 
@@ -82,6 +85,13 @@ export class MyApplications {
                     if (err.status === 401) {
                         this.error.set(
                             'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+                        );
+
+                        this.auth.clearSession();
+
+                        void this.router.navigate(
+                            ['/login'],
+                            { replaceUrl: true }
                         );
                     } else if (err.status === 403) {
                         this.error.set(

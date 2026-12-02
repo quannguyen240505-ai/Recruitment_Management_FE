@@ -1,7 +1,6 @@
-
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 
 import { of, Subject, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,6 +10,7 @@ import {
     MyApplicationsService
 } from '../../../core/services/my-applications';
 
+import { Auth } from '../../../core/services/auth';
 import { MyApplications } from './my-applications';
 
 describe('SCRUM-182: MyApplications UI', () => {
@@ -18,6 +18,7 @@ describe('SCRUM-182: MyApplications UI', () => {
     let fixture: ComponentFixture<MyApplications>;
 
     const getMyApplications = vi.fn();
+    const clearSession = vi.fn();
 
     const mockResponse: MyApplicationsResponse = {
         items: [
@@ -38,6 +39,8 @@ describe('SCRUM-182: MyApplications UI', () => {
 
     beforeEach(async () => {
         getMyApplications.mockReset();
+        clearSession.mockReset();
+
         getMyApplications.mockReturnValue(of(mockResponse));
 
         await TestBed.configureTestingModule({
@@ -45,11 +48,18 @@ describe('SCRUM-182: MyApplications UI', () => {
             providers: [
                 provideRouter([]),
                 {
+                    provide: Auth,
+                    useValue: { clearSession }
+                },
+                {
                     provide: MyApplicationsService,
                     useValue: { getMyApplications }
                 }
             ]
         }).compileComponents();
+
+        vi.spyOn(TestBed.inject(Router), 'navigate')
+            .mockResolvedValue(true);
 
         fixture = TestBed.createComponent(MyApplications);
         component = fixture.componentInstance;
@@ -81,6 +91,7 @@ describe('SCRUM-182: MyApplications UI', () => {
             fixture.nativeElement.querySelector('.btn-detail');
 
         expect(detailLink).not.toBeNull();
+
         expect(detailLink.getAttribute('href'))
             .toBe('/candidate/applications/APP-001');
     });
@@ -106,6 +117,7 @@ describe('SCRUM-182: MyApplications UI', () => {
         expect(content).toContain(
             'Bạn chưa có hồ sơ ứng tuyển'
         );
+
         expect(content).toContain('Tìm kiếm việc làm');
     });
 
@@ -134,8 +146,8 @@ describe('SCRUM-182: MyApplications UI', () => {
         expect(component.applications()).toHaveLength(1);
     });
 
-    // TEST 6: HTTP 401
-    it('should handle unauthorized error', () => {
+    // TEST 6: HTTP 401 - Xóa session và chuyển Login
+    it('should clear session and redirect to login on HTTP 401', () => {
         getMyApplications.mockReturnValue(
             throwError(() => new HttpErrorResponse({
                 status: 401
@@ -151,10 +163,21 @@ describe('SCRUM-182: MyApplications UI', () => {
 
         expect(fixture.nativeElement.textContent)
             .toContain('Không thể tải dữ liệu');
+
+        expect(clearSession).toHaveBeenCalledTimes(1);
+
+        expect(TestBed.inject(Router).navigate)
+            .toHaveBeenCalledWith(
+                ['/login'],
+                { replaceUrl: true }
+            );
+
+        expect(component.applications()).toHaveLength(0);
+        expect(component.loading()).toBe(false);
     });
 
-    // TEST 7: HTTP 403
-    it('should handle forbidden error', () => {
+    // TEST 7: HTTP 403 - Giữ nguyên session
+    it('should preserve session on HTTP 403', () => {
         getMyApplications.mockReturnValue(
             throwError(() => new HttpErrorResponse({
                 status: 403
@@ -167,6 +190,14 @@ describe('SCRUM-182: MyApplications UI', () => {
         expect(component.error()).toContain(
             'không có quyền xem lịch sử ứng tuyển'
         );
+
+        expect(clearSession).not.toHaveBeenCalled();
+
+        expect(TestBed.inject(Router).navigate)
+            .not.toHaveBeenCalled();
+
+        expect(component.applications()).toHaveLength(0);
+        expect(component.loading()).toBe(false);
     });
 
     // TEST 8: Lỗi kết nối Backend
@@ -183,6 +214,8 @@ describe('SCRUM-182: MyApplications UI', () => {
         expect(component.error()).toContain(
             'Không thể kết nối Backend'
         );
+
+        expect(clearSession).not.toHaveBeenCalled();
     });
 
     // TEST 9: Lỗi HTTP 500
@@ -199,6 +232,8 @@ describe('SCRUM-182: MyApplications UI', () => {
         expect(component.error()).toContain(
             'Không thể tải lịch sử ứng tuyển'
         );
+
+        expect(clearSession).not.toHaveBeenCalled();
     });
 
     // TEST 10: Chuyển sang trang 2
@@ -219,6 +254,7 @@ describe('SCRUM-182: MyApplications UI', () => {
         component.goToPage(2);
 
         expect(component.page()).toBe(2);
+
         expect(getMyApplications)
             .toHaveBeenLastCalledWith(2, 10);
     });
@@ -230,13 +266,15 @@ describe('SCRUM-182: MyApplications UI', () => {
             totalCount: 25
         });
 
-        const previousCalls = getMyApplications.mock.calls.length;
+        const previousCalls =
+            getMyApplications.mock.calls.length;
 
         component.goToPage(0);
         component.goToPage(4);
         component.goToPage(1);
 
         expect(component.page()).toBe(1);
+
         expect(getMyApplications)
             .toHaveBeenCalledTimes(previousCalls);
     });
