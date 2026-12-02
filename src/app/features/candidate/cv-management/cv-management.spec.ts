@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
+import { Auth } from '../../../core/services/auth';
 import { of, Subject, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CandidateCv } from '../../../core/models/cv.models';
@@ -10,6 +11,7 @@ import { CvManagement } from './cv-management';
 describe('CvManagement - SCRUM-170', () => {
   let fixture: ComponentFixture<CvManagement>;
   let component: CvManagement;
+  const auth = { clearSession: vi.fn() };
   const api = {
     list: vi.fn(), upload: vi.fn(), download: vi.fn(), replace: vi.fn(), remove: vi.fn()
   };
@@ -23,7 +25,7 @@ describe('CvManagement - SCRUM-170', () => {
     api.list.mockReturnValue(of([]));
     await TestBed.configureTestingModule({
       imports: [CvManagement],
-      providers: [provideRouter([]), { provide: CvService, useValue: api }]
+      providers: [provideRouter([]), { provide: CvService, useValue: api }, { provide: Auth, useValue: auth }]
     }).compileComponents();
     fixture = TestBed.createComponent(CvManagement);
     component = fixture.componentInstance;
@@ -122,5 +124,75 @@ describe('CvManagement - SCRUM-170', () => {
     component.remove(cv);
     expect(api.remove).not.toHaveBeenCalled();
     confirm.mockRestore();
+  });
+
+  it('clears expired session and redirects on 401 but not on 403', () => {
+    const nav = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    try {
+      api.list.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403 })));
+      component.loadCvs();
+      expect(auth.clearSession).not.toHaveBeenCalled();
+      expect(nav).not.toHaveBeenCalled();
+      api.list.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 401 })));
+      component.loadCvs();
+      expect(auth.clearSession).toHaveBeenCalledOnce();
+      expect(nav).toHaveBeenCalledWith(['/login'], { replaceUrl: true });
+    } finally { nav.mockRestore(); }
+  });
+
+  it('blocks download, preview, delete and refresh while upload is pending', () => {
+    const pending = new Subject<CandidateCv>();
+    api.upload.mockReturnValue(pending);
+    selectFile(new File(['pdf'], 'new.pdf'));
+    component.upload();
+    const open = vi.spyOn(window, 'open');
+    try {
+      component.download(cv); component.preview(cv); component.remove(cv); component.loadCvs();
+      expect(api.download).not.toHaveBeenCalled();
+      expect(open).not.toHaveBeenCalled();
+      expect(api.remove).not.toHaveBeenCalled();
+      expect(api.list).toHaveBeenCalledOnce();
+      expect(component.uploading()).toBe(true);
+      pending.complete();
+      expect(component.uploading()).toBe(false);
+    } finally { open.mockRestore(); }
+  });
+
+  it('closes the pending PDF tab and unsubscribes on destroy', () => {
+    const pending = new Subject<Blob>();
+    const tab = { opener: {}, closed: false, close: vi.fn(), location: { replace: vi.fn() } };
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);
+    api.download.mockReturnValue(pending);
+    try {
+      component.preview(cv);
+      expect(component.busyId()).toBe(cv.cvId);
+      fixture.destroy();
+      expect(tab.close).toHaveBeenCalledOnce();
+      expect(pending.observed).toBe(false);
+      expect(tab.location.replace).not.toHaveBeenCalled();
+    } finally { open.mockRestore(); }
+  });
+
+  it('closes a failed preview tab and releases busy state', () => {
+    const tab = { opener: {}, closed: false, close: vi.fn(), location: { replace: vi.fn() } };
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);
+    api.download.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+    try {
+      component.preview(cv);
+      expect(tab.close).toHaveBeenCalledOnce();
+      expect(component.busyId()).toBeNull();
+      expect(component.error()).toContain('CV không còn tồn tại');
+    } finally { open.mockRestore(); }
+  });
+
+  it('preserves successful upload notice when list refresh fails', () => {
+    selectFile(new File(['pdf'], 'new.pdf'));
+    api.upload.mockReturnValue(of(cv));
+    api.list.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+    component.upload();
+    expect(component.success()).toContain('thành công');
+    expect(component.error()).toContain('Không kết nối');
+    expect(component.uploading()).toBe(false);
+    expect(component.loading()).toBe(false);
   });
 });

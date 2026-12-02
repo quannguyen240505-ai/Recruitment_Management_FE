@@ -2,7 +2,7 @@
   <div class="container">
 
     <header class="page-header">
-      <a routerLink="/jobs/search" class="brand">
+      <a routerLink="/jobs/search" [queryParams]="searchQueryParams" class="brand">
         <span class="brand-icon">R</span>
         <span>
           <strong>Recruitly</strong>
@@ -10,7 +10,7 @@
         </span>
       </a>
 
-      <a routerLink="/jobs/search" class="back-link">
+      <a routerLink="/jobs/search" [queryParams]="searchQueryParams" class="back-link">
         ← Về danh sách công việc
       </a>
     </header>
@@ -34,7 +34,7 @@
           Thử lại
         </button>
 
-        <a routerLink="/jobs/search">
+        <a routerLink="/jobs/search" [queryParams]="searchQueryParams">
           Về danh sách công việc
         </a>
       </div>
