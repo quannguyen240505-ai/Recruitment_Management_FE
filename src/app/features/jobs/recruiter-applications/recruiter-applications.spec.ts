@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { Auth } from '../../../core/services/auth';
 
 import {
     ComponentFixture,
@@ -8,10 +9,13 @@ import {
 import {
     ActivatedRoute,
     convertToParamMap,
-    provideRouter
+    provideRouter,
+    Router,
+    ParamMap
 } from '@angular/router';
 
 import {
+    BehaviorSubject,
     of,
     Subject,
     throwError
@@ -42,6 +46,11 @@ describe('RecruiterApplications - SCRUM-187', () => {
     let component: RecruiterApplications;
 
     const getApplications = vi.fn();
+    const clearSession = vi.fn();
+
+    let routeParams$: BehaviorSubject<ParamMap>;
+
+    let queryParams$: BehaviorSubject<ParamMap>;
 
     function mockResponse(): RecruiterApplicationsResponse {
         return {
@@ -68,6 +77,17 @@ describe('RecruiterApplications - SCRUM-187', () => {
 
     beforeEach(async () => {
         getApplications.mockReset();
+        clearSession.mockReset();
+
+        routeParams$ = new BehaviorSubject<ParamMap>(
+            convertToParamMap({
+                jobId: 'J1'
+            })
+        );
+
+        queryParams$ = new BehaviorSubject<ParamMap>(
+            convertToParamMap({})
+        );
 
         getApplications.mockReturnValue(
             of(mockResponse())
@@ -80,11 +100,22 @@ describe('RecruiterApplications - SCRUM-187', () => {
                 {
                     provide: ActivatedRoute,
                     useValue: {
+                        paramMap: routeParams$.asObservable(),
+
+                        queryParamMap: queryParams$.asObservable(),
+
                         snapshot: {
                             paramMap: convertToParamMap({
                                 jobId: 'J1'
-                            })
+                            }),
+                            queryParams: {}
                         }
+                    }
+                },
+                {
+                    provide: Auth,
+                    useValue: {
+                        clearSession
                     }
                 },
                 {
@@ -95,6 +126,30 @@ describe('RecruiterApplications - SCRUM-187', () => {
                 }
             ]
         }).compileComponents();
+
+        vi.spyOn(TestBed.inject(Router), 'navigate')
+            .mockImplementation(async (commands, extras) => {
+
+                if (commands[0] === '/login') {
+                    return true;
+                }
+
+                const params: Record<string, string> = {};
+
+                for (const [key, value] of Object.entries(
+                    extras?.queryParams ?? {}
+                )) {
+                    if (value !== null && value !== undefined) {
+                        params[key] = String(value);
+                    }
+                }
+
+                queryParams$.next(
+                    convertToParamMap(params)
+                );
+
+                return true;
+            });
 
         fixture = TestBed.createComponent(
             RecruiterApplications
@@ -312,6 +367,23 @@ describe('RecruiterApplications - SCRUM-187', () => {
         fixture.detectChanges();
 
         expect(component.items()).toEqual([]);
+
+        if (Number(status) === 401) {
+            expect(clearSession).toHaveBeenCalledTimes(1);
+
+            expect(
+                TestBed.inject(Router).navigate
+            ).toHaveBeenCalledWith(
+                ['/login'],
+                { replaceUrl: true }
+            );
+        } else {
+            expect(clearSession).not.toHaveBeenCalled();
+
+            expect(
+                TestBed.inject(Router).navigate
+            ).not.toHaveBeenCalled();
+        }
 
         expect(component.startItem()).toBe(0);
 

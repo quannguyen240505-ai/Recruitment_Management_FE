@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { Auth } from '../../../core/services/auth';
 
 import {
     ComponentFixture,
@@ -8,7 +9,8 @@ import {
 import {
     ActivatedRoute,
     convertToParamMap,
-    provideRouter
+    provideRouter,
+    Router
 } from '@angular/router';
 
 import {
@@ -44,6 +46,7 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
     let component: RecruiterApplicationDetail;
 
     const getApplicationDetail = vi.fn();
+    const clearSession = vi.fn();
 
     function mockDetail(): RecruiterApplicationDetailResponse {
         return {
@@ -63,6 +66,7 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
 
     beforeEach(async () => {
         getApplicationDetail.mockReset();
+        clearSession.mockReset();
 
         getApplicationDetail.mockReturnValue(
             of(mockDetail())
@@ -71,16 +75,29 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
         await TestBed.configureTestingModule({
             imports: [RecruiterApplicationDetail],
             providers: [
-                provideRouter([]),
                 {
                     provide: ActivatedRoute,
                     useValue: {
+                        paramMap: of(
+                            convertToParamMap({
+                                jobId: 'J1',
+                                applicationId: 'A1'
+                            })
+                        ),
+                        queryParamMap: of(convertToParamMap({})),
                         snapshot: {
                             paramMap: convertToParamMap({
                                 jobId: 'J1',
                                 applicationId: 'A1'
-                            })
+                            }),
+                            queryParams: {}
                         }
+                    }
+                },
+                {
+                    provide: Auth,
+                    useValue: {
+                        clearSession
                     }
                 },
                 {
@@ -91,6 +108,9 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
                 }
             ]
         }).compileComponents();
+
+        vi.spyOn(TestBed.inject(Router), 'navigate')
+            .mockResolvedValue(true);
 
         fixture = TestBed.createComponent(
             RecruiterApplicationDetail
@@ -229,6 +249,22 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
             expect(component.loading()).toBe(false);
 
             expect(component.application()).toBeNull();
+            if (status === 401) {
+                expect(clearSession).toHaveBeenCalledTimes(1);
+
+                expect(
+                    TestBed.inject(Router).navigate
+                ).toHaveBeenCalledWith(
+                    ['/login'],
+                    { replaceUrl: true }
+                );
+            } else {
+                expect(clearSession).not.toHaveBeenCalled();
+
+                expect(
+                    TestBed.inject(Router).navigate
+                ).not.toHaveBeenCalled();
+            }
 
             expect(
                 fixture.nativeElement.textContent
