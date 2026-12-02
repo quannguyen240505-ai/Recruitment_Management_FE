@@ -1,8 +1,12 @@
 import {
     HttpErrorResponse,
     HttpResponse,
-    provideHttpClient
+    provideHttpClient,
+    withInterceptors
 } from '@angular/common/http';
+
+import { Auth } from './auth';
+import { authInterceptor } from '../interceptors/auth-interceptor';
 
 import {
     HttpTestingController,
@@ -70,7 +74,15 @@ describe('RecruiterApplicationService - SCRUM-187', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
             providers: [
-                provideHttpClient(),
+                {
+                    provide: Auth,
+                    useValue: {
+                        getAccessToken: () => 'test-access-token'
+                    }
+                },
+                provideHttpClient(
+                    withInterceptors([authInterceptor])
+                ),
                 provideHttpClientTesting()
             ]
         });
@@ -482,4 +494,32 @@ describe('RecruiterApplicationService - SCRUM-187', () => {
         expect(receivedStatus).toBe(0);
     });
 
+    it('should attach Bearer JWT to secure CV download request', () => {
+        service.downloadSubmittedCv('J1', 'A1').subscribe();
+
+        const req = http.expectOne(
+            `${detailUrl}/cv/download`
+        );
+
+        expect(req.request.method).toBe('GET');
+
+        expect(
+            req.request.headers.get('Authorization')
+        ).toBe('Bearer test-access-token');
+
+        expect(req.request.params.keys()).toEqual([]);
+
+        expect(req.request.urlWithParams)
+            .not.toContain('test-access-token');
+
+        expect(req.request.responseType)
+            .toBe('blob');
+
+        req.flush(
+            new Blob(
+                ['%PDF-1.4 test content'],
+                { type: 'application/pdf' }
+            )
+        );
+    });
 });

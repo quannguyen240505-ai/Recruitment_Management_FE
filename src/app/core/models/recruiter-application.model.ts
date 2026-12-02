@@ -13,7 +13,7 @@ export interface RecruiterApplicationResponse {
     candidateId: string;
     candidateName: string;
     candidateEmail: string;
-    cvId: string;
+    cvId: string | null;
     status: ApplicationStatus;
     appliedAtUtc: string;
 }

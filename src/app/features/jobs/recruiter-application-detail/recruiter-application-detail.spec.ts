@@ -535,7 +535,7 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
         getApplicationDetail.mockReturnValue(
             of({
                 ...mockDetail(),
-                cvId: ''
+                cvId: null
             })
         );
 
