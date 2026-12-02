@@ -8,9 +8,10 @@ import {
     computed
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize, Subscription } from 'rxjs';
+import { combineLatest, finalize, Subscription } from 'rxjs';
+import { Auth } from '../../../core/services/auth';
 
 import {
     ApplicationStatus,
@@ -33,13 +34,15 @@ import {
 export class RecruiterApplications {
 
     private readonly route = inject(ActivatedRoute);
+    private readonly router = inject(Router);
+    private searchKey = '';
     private readonly service = inject(RecruiterApplicationService);
     private readonly destroyRef = inject(DestroyRef);
+    private readonly auth = inject(Auth);
 
     private activeRequest?: Subscription;
 
-    readonly jobId =
-        this.route.snapshot.paramMap.get('jobId') ?? '';
+    jobId = '';
 
     readonly statuses = APPLICATION_STATUS_OPTIONS;
 
@@ -92,8 +95,91 @@ export class RecruiterApplications {
     );
 
     constructor() {
-        this.loadApplications();
+        combineLatest([
+            this.route.paramMap,
+            this.route.queryParamMap
+        ])
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(([params, query]) => {
+                const jobId = params.get('jobId') ?? '';
+
+                const search = (query.get('search') ?? '')
+                    .trim()
+                    .slice(0, 200);
+
+                const rawStatus = query.get('status');
+
+                const status: ApplicationStatus | 'ALL' =
+                    this.statuses.find(
+                        item => item.value === rawStatus
+                    )?.value ?? 'ALL';
+
+                const rawPage = Number(query.get('page') ?? 1);
+
+                const page =
+                    Number.isSafeInteger(rawPage) && rawPage >= 1
+                        ? rawPage
+                        : 1;
+
+                const rawPageSize = Number(
+                    query.get('pageSize') ?? 10
+                );
+
+                const pageSize = [1, 5, 10, 20, 50].includes(rawPageSize)
+                    ? rawPageSize
+                    : 10;
+
+                const key = JSON.stringify([
+                    jobId, search, status, page, pageSize
+                ]);
+
+                if (this.searchKey === key) return;
+
+                this.searchKey = key;
+                this.jobId = jobId;
+
+                this.search.set(search);
+                this.selectedStatus.set(status);
+
+                this.appliedSearch.set(search);
+                this.appliedStatus.set(status);
+
+                this.currentPage.set(page);
+                this.pageSize.set(pageSize);
+
+                this.loadApplications();
+            });
     }
+    get detailQueryParams(): Record<string, string | number> {
+        return {
+            ...(this.appliedSearch()
+                ? { search: this.appliedSearch() }
+                : {}),
+
+            ...(this.appliedStatus() !== 'ALL'
+                ? { status: this.appliedStatus() }
+                : {}),
+
+            page: this.currentPage(),
+            pageSize: this.pageSize()
+        };
+    }
+
+    private syncSearchUrl(): void {
+        void this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: {
+                search: null,
+                status: null,
+                page: null,
+                pageSize: null,
+                ...this.detailQueryParams
+            },
+            queryParamsHandling: 'merge',
+            replaceUrl: true
+        });
+    }
+
 
     loadApplications(): void {
         this.activeRequest?.unsubscribe();
@@ -128,16 +214,27 @@ export class RecruiterApplications {
             },
             error: (err: HttpErrorResponse) => {
                 this.error.set(this.getErrorMessage(err.status));
+
+                if (err.status === 401) {
+                    this.auth.clearSession();
+
+                    void this.router.navigate(['/login'], {
+                        replaceUrl: true
+                    });
+                }
             }
         });
     }
 
     applyFilters(): void {
-        this.appliedSearch.set(this.search().trim());
-        this.appliedStatus.set(this.selectedStatus());
+        this.appliedSearch.set(
+            this.search().trim().slice(0, 200)
+        );
 
+        this.appliedStatus.set(this.selectedStatus());
         this.currentPage.set(1);
-        this.loadApplications();
+
+        this.syncSearchUrl();
     }
 
     resetFilters(): void {
@@ -148,9 +245,14 @@ export class RecruiterApplications {
     }
 
     changePageSize(size: number): void {
+        if (![1, 5, 10, 20, 50].includes(size)) {
+            return;
+        }
+
         this.pageSize.set(size);
         this.currentPage.set(1);
-        this.loadApplications();
+
+        this.syncSearchUrl();
     }
 
     goToPage(page: number): void {
@@ -164,7 +266,7 @@ export class RecruiterApplications {
         }
 
         this.currentPage.set(page);
-        this.loadApplications();
+        this.syncSearchUrl();
     }
 
     getStatusLabel(status: string): string {

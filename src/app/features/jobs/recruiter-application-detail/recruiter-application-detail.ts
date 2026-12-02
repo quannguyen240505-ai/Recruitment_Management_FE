@@ -8,9 +8,10 @@ import {
     signal
 } from '@angular/core';
 
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, Subscription } from 'rxjs';
+import { Auth } from '../../../core/services/auth';
 
 import {
     RecruiterApplicationDetailResponse,
@@ -31,16 +32,16 @@ import {
 export class RecruiterApplicationDetail {
 
     private readonly route = inject(ActivatedRoute);
+    private readonly router = inject(Router);
+    private readonly auth = inject(Auth);
     private readonly service = inject(RecruiterApplicationService);
     private readonly destroyRef = inject(DestroyRef);
 
     private activeRequest?: Subscription;
 
-    readonly jobId =
-        this.route.snapshot.paramMap.get('jobId') ?? '';
+    jobId = '';
 
-    readonly applicationId =
-        this.route.snapshot.paramMap.get('applicationId') ?? '';
+    applicationId = '';
 
     readonly loading = signal(false);
     readonly error = signal('');
@@ -49,7 +50,15 @@ export class RecruiterApplicationDetail {
         signal<RecruiterApplicationDetailResponse | null>(null);
 
     constructor() {
-        this.load();
+        this.route.paramMap
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(params => {
+                this.jobId = params.get('jobId') ?? '';
+                this.applicationId =
+                    params.get('applicationId') ?? '';
+
+                this.load();
+            });
     }
 
     load(): void {
@@ -84,6 +93,13 @@ export class RecruiterApplicationDetail {
                     switch (err.status) {
                         case 401:
                             this.error.set('Phiên đăng nhập đã hết hạn.');
+
+                            this.auth.clearSession();
+
+                            void this.router.navigate(['/login'], {
+                                replaceUrl: true
+                            });
+
                             break;
 
                         case 403:
