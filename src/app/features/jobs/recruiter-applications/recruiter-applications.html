@@ -133,11 +133,11 @@
 
                             <td>
                                 <a class="detail-link" [routerLink]="[
-                        '/recruiter/jobs',
-                        jobId,
-                        'applications',
-                        item.applicationId
-                      ]">
+                                    '/recruiter/jobs',
+                                    jobId,
+                                    'applications',
+                                    item.applicationId
+                                ]" [queryParams]="detailQueryParams">
                                     Xem chi tiết
                                 </a>
                             </td>
