@@ -104,6 +104,7 @@ export interface SearchJobItem {
   title: string;
   companyId: string;
   companyName: string;
+  companyAddress?: string | null;
   categoryId: string;
   location: string;
   jobType: string;
