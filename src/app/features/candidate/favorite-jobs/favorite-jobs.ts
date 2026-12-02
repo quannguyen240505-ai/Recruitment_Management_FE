@@ -15,7 +15,7 @@ import { FavoriteToggle } from '../../jobs/favorite-toggle/favorite-toggle';
 export class FavoriteJobs {
   readonly favorites = inject(FavoriteJobsStore);
 
-  constructor() { this.favorites.load(); }
+  constructor() { this.favorites.load(true); }
   refresh(): void { this.favorites.load(true); }
 
   statusText(item: FavoriteJob): string {

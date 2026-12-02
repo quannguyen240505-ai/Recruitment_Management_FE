@@ -1,8 +1,9 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { beforeEach, afterEach, describe, expect, it } from 'vitest';
+import { provideRouter, Router } from '@angular/router';
+import { Auth } from '../../../core/services/auth';
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { environment } from '../../../../environments/environment';
 import { ApplyJob } from './apply-job';
 
@@ -123,7 +124,60 @@ describe('SCRUM-178 ApplyJob modal', () => {
     http.expectOne(req => req.method === 'POST' && req.url === appUrl).flush(
       {detail:'Job is closed or expired.'},{status:409,statusText:'Conflict'}
     );
+    http.expectOne(appUrl).flush([]);
     expect(f.componentInstance.applyError()).toContain('đã đóng');
     expect(f.componentInstance.existing()).toBeNull();
+  });
+  it('recognizes duplicate 409 only after confirming the Application from GET', () => {
+    candidate(); const f=mount(); const c=f.componentInstance;
+    http.expectOne(appUrl).flush([]); c.openDialog(); http.expectOne(cvUrl).flush([cv]);
+    c.selectCv('cv1'); c.submit();
+    http.expectOne(req=>req.method==='POST' && req.url===appUrl).flush({detail:'Conflict'}, {status:409,statusText:'Conflict'});
+    expect(c.existing()).toBeNull(); expect(c.success()).toBe('');
+    http.expectOne(appUrl).flush([{...application,cvId:null}]);
+    expect(c.existing()?.applicationId).toBe('a1'); expect(c.existing()?.cvId).toBeNull();
+    expect(c.success()).toContain('trước đó'); expect(c.dialogOpen()).toBe(false);
+  });
+  it('does not claim success when 409 reconciliation fails', () => {
+    candidate(); const f=mount(); const c=f.componentInstance;
+    http.expectOne(appUrl).flush([]); c.openDialog(); http.expectOne(cvUrl).flush([cv]); c.selectCv('cv1'); c.submit();
+    http.expectOne(req=>req.method==='POST' && req.url===appUrl).flush({}, {status:409,statusText:'Conflict'});
+    http.expectOne(appUrl).flush({}, {status:500,statusText:'Error'});
+    expect(c.existing()).toBeNull(); expect(c.success()).toBe(''); expect(c.checkError()).not.toBe('');
+    c.openDialog(); expect(c.dialogOpen()).toBe(false);
+  });
+  it('reloads active CVs on POST 404 and requires a new selection', () => {
+    candidate(); const f=mount(); const c=f.componentInstance;
+    http.expectOne(appUrl).flush([]); c.openDialog(); http.expectOne(cvUrl).flush([cv]); c.selectCv('cv1'); c.submit();
+    http.expectOne(req=>req.method==='POST' && req.url===appUrl).flush({}, {status:404,statusText:'Not Found'});
+    http.expectOne(cvUrl).flush([{...cv,cvId:'cv2'}]);
+    expect(c.selectedCvId()).toBe(''); expect(c.cvs()[0].cvId).toBe('cv2'); expect(c.existing()).toBeNull();
+    c.selectCv('cv1'); c.submit(); http.expectNone(req=>req.method==='POST');
+    c.selectCv('cv2'); c.submit(); const req=http.expectOne(r=>r.method==='POST' && r.url===appUrl);
+    expect(req.request.body.cvId).toBe('cv2'); req.flush({...application,cvId:'cv2'},{status:201,statusText:'Created'});
+  });
+  it('clears session and navigates to login on POST 401', () => {
+    candidate(); const f=mount(); const c=f.componentInstance;
+    const nav=vi.spyOn(TestBed.inject(Router),'navigate').mockResolvedValue(true);
+    http.expectOne(appUrl).flush([]); c.openDialog(); http.expectOne(cvUrl).flush([cv]); c.selectCv('cv1'); c.submit();
+    http.expectOne(req=>req.method==='POST' && req.url===appUrl).flush({}, {status:401,statusText:'Unauthorized'});
+    expect(TestBed.inject(Auth).hasAccessToken()).toBe(false); expect(nav).toHaveBeenCalledWith(['/login']);
+    expect(c.viewer()).toBe('GUEST'); expect(c.dialogOpen()).toBe(false); expect(c.existing()).toBeNull();
+  });
+  it('ignores old submission success when Candidate changes', () => {
+    candidate(); const f=mount(); const c=f.componentInstance;
+    http.expectOne(appUrl).flush([]); c.openDialog(); http.expectOne(cvUrl).flush([cv]); c.selectCv('cv1'); c.submit();
+    const post=http.expectOne(req=>req.method==='POST' && req.url===appUrl);
+    const auth=TestBed.inject(Auth); auth.clearSession();
+    localStorage.setItem('auth_user',JSON.stringify({userId:'candidate-2',role:'CANDIDATE'})); auth.setAccessToken('test-token-b');
+    // Response arrives before the component has synchronized the new context.
+    post.flush(application,{status:201,statusText:'Created'});
+    f.detectChanges(); http.expectOne(appUrl).flush([]);
+    expect(c.existing()).toBeNull(); expect(c.success()).toBe(''); expect(c.dialogOpen()).toBe(false);
+  });
+  it('rejects a deadline equal to UTC today', () => {
+    candidate(); const f=mount(); http.expectOne(appUrl).flush([]);
+    f.componentRef.setInput('deadline',new Date().toISOString().slice(0,10)+'T00:00:00'); f.detectChanges();
+    expect(f.componentInstance.available()).toBe(false); f.componentInstance.openDialog(); http.expectNone(cvUrl);
   });
 });

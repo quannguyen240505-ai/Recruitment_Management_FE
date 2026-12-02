@@ -1,38 +1,40 @@
+import { routes } from '../../app.routes';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Auth } from '../services/auth';
 import { candidateGuard } from './candidate-guard';
-import { routes } from '../../app.routes';
 
-describe('Candidate Guard - SCRUM-170', () => {
+describe('candidateGuard - SCRUM-163', () => {
   const auth = { hasAccessToken: vi.fn(), getCurrentRole: vi.fn() };
   beforeEach(() => {
     vi.resetAllMocks();
-    TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: Auth, useValue: auth }]
-    });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: Auth, useValue: auth }] });
   });
-
-  const runGuard = () => TestBed.runInInjectionContext(() =>
-    candidateGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot));
-
+  function check() {
+    return TestBed.runInInjectionContext(() => candidateGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot));
+  }
   it('redirects guest to login', () => {
     auth.hasAccessToken.mockReturnValue(false);
-    expect((runGuard() as UrlTree).toString()).toBe('/login');
+    expect(TestBed.inject(Router).serializeUrl(check() as UrlTree)).toBe('/login');
   });
-  it('allows Candidate', () => {
+  it('allows candidate', () => {
     auth.hasAccessToken.mockReturnValue(true);
     auth.getCurrentRole.mockReturnValue('CANDIDATE');
-    expect(runGuard()).toBe(true);
+    expect(check()).toBe(true);
   });
-  it.each(['RECRUITER', 'ADMIN', null])('blocks role %s', role => {
+  it.each(['RECRUITER', 'ADMIN', null])('redirects non-candidate role %s', role => {
     auth.hasAccessToken.mockReturnValue(true);
     auth.getCurrentRole.mockReturnValue(role);
-    expect((runGuard() as UrlTree).toString()).toBe('/dashboard');
+    expect(TestBed.inject(Router).serializeUrl(check() as UrlTree)).toBe('/dashboard');
   });
-  it('protects /candidate/cvs route', () => {
-    const route = routes.find(r => r.path === 'candidate/cvs');
-    expect(route?.canActivate).toContain(candidateGuard);
+});
+
+
+describe('Candidate CV route - SCRUM-170', () => {
+  it('uses the shared candidate guard on both CV and profile routes', () => {
+    for (const path of ['candidate/cvs', 'candidate/profile', 'candidate/favorites']) {
+      expect(routes.find(r => r.path === path)?.canActivate).toContain(candidateGuard);
+    }
   });
 });

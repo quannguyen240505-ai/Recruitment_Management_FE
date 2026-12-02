@@ -7,7 +7,7 @@ import { environment } from '../../../environments/environment';
 export interface JobApplication {
   applicationId: string;
   jobId: string;
-  cvId: string;
+  cvId: string | null;
   status: string;
   appliedAtUtc: string;
 }

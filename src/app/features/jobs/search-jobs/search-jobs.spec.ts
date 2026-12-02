@@ -47,7 +47,6 @@ describe('SearchJobs - SCRUM-144', () => {
   };
 
   beforeEach(async () => {
-    sessionStorage.removeItem('recruitly.jobs.search.v2');
     authState.set(false);
     logoutMock.mockClear();
     searchJobsMock.mockReset();
@@ -68,6 +67,7 @@ describe('SearchJobs - SCRUM-144', () => {
           provide: Auth,
           useValue: {
             isAuthenticated: authState,
+            getCurrentRole: () => null,
             logout: logoutMock
           }
         }
@@ -118,7 +118,6 @@ describe('SearchJobs - SCRUM-144', () => {
       keyword: 'Angular',
       location: 'Quy Nhơn',
       jobType: 'FULL_TIME',
-      experience: '',
       salaryMin: 10000000,
       page: 0,
       size: 10

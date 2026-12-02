@@ -76,7 +76,7 @@
       }
       <footer class="dialog-footer">
         <button type="button" class="cancel-button" [disabled]="submitting()" (click)="closeDialog()">Hủy</button>
-        <button type="button" class="confirm-button" [disabled]="loadingCvs() || !!cvError() || !selectedCvId() || submitting() || !available()" (click)="submit()">
+        <button type="button" class="confirm-button" [disabled]="loadingCvs() || checking() || !!checkError() || !!cvError() || !selectedCvId() || submitting() || !available()" (click)="submit()">
           {{ submitting() ? 'Đang gửi hồ sơ...' : 'Xác nhận ứng tuyển' }}
         </button>
       </footer>
