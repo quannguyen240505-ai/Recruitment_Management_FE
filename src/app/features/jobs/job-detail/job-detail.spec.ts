@@ -1,3 +1,4 @@
+import { Auth } from '../../../core/services/auth';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -49,6 +50,7 @@ describe('JobDetail - SCRUM-147', () => {
         TestBed.configureTestingModule({
             imports: [JobDetail],
             providers: [
+                { provide: Auth, useValue: { isAuthenticated: () => false } },
                 provideRouter([
                     {
                         path: 'jobs/:jobId',

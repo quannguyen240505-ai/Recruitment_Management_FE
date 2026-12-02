@@ -9,7 +9,10 @@ import {
   LoginResponse,
   RegisterRequest,
   RegisterResponse,
-  ChangePasswordRequest
+  ChangePasswordRequest,
+  ForgotPasswordRequest,
+  ForgotPasswordResponse,
+  ResetPasswordRequest
 } from '../models/auth.models';
 
 @Injectable({
@@ -20,6 +23,17 @@ export class Auth {
 
   private readonly accessTokenKey = 'access_token';
   private readonly userKey = 'auth_user';
+  private readonly sessionRevision = signal(0);
+  private readonly credentialRevision = signal(0);
+
+  /** Identity of the current authenticated Candidate session, not just the user ID. */
+  getCandidateSessionKey(): string | null {
+    const revision = this.credentialRevision();
+    const user = this.readSessionUser();
+    const id = user?.['userId'];
+    return this.hasAccessToken() && user?.['role'] === 'CANDIDATE' && typeof id === 'string' && id.trim()
+      ? JSON.stringify([revision, id]) : null;
+  }
 
   readonly isAuthenticated = signal<boolean>(
     this.hasAccessToken()
@@ -70,6 +84,25 @@ export class Auth {
       request
     );
   }
+  // SCRUM-158: Forgot Password
+  forgotPassword(
+    request: ForgotPasswordRequest
+  ): Observable<ForgotPasswordResponse> {
+    return this.http.post<ForgotPasswordResponse>(
+      `${environment.apiUrl}/auth/forgot-password`,
+      request
+    );
+  }
+
+  // SCRUM-158: Reset Password
+  resetPassword(
+    request: ResetPasswordRequest
+  ): Observable<void> {
+    return this.http.post<void>(
+      `${environment.apiUrl}/auth/reset-password`,
+      request
+    ).pipe(tap(() => this.clearSession()));
+  }
 
   // 5. Lưu phiên đăng nhập
   private saveSession(response: LoginResponse): void {
@@ -83,11 +116,13 @@ export class Auth {
     );
 
     this.setAccessToken(response.accessToken);
+    this.sessionRevision.update(n => n + 1);
   }
 
   // 6. Quản lý Access Token
   setAccessToken(token: string): void {
     localStorage.setItem(this.accessTokenKey, token);
+    this.credentialRevision.update(n => n + 1);
     this.isAuthenticated.set(true);
   }
 
@@ -126,11 +161,37 @@ export class Auth {
     }
   }
 
+  private readSessionUser(): Record<string, unknown> | null {
+    this.sessionRevision();
+    try {
+      const user: unknown = JSON.parse(localStorage.getItem(this.userKey) ?? 'null');
+      return user !== null && typeof user === 'object' && !Array.isArray(user)
+        ? user as Record<string, unknown> : null;
+    } catch { return null; }
+  }
+
+  updateProfileIdentity(fullName: string, phone: string | null): void {
+    const user = this.readSessionUser();
+    if (!this.hasAccessToken() || !user || user['role'] !== 'CANDIDATE') return;
+    localStorage.setItem(this.userKey, JSON.stringify({ ...user, fullName, phone }));
+    this.sessionRevision.update(n => n + 1);
+  }
+
+  getDisplayName(): string {
+    if (!this.hasAccessToken()) return '';
+    const user = this.readSessionUser();
+    const name = user?.['fullName'];
+    const username = user?.['username'];
+    return typeof name === 'string' && name.trim() ? name : typeof username === 'string' ? username : '';
+  }
+
   // 8. Xóa phiên đăng nhập
   clearSession(): void {
     localStorage.removeItem(this.accessTokenKey);
+    this.credentialRevision.update(n => n + 1);
     localStorage.removeItem(this.userKey);
     this.isAuthenticated.set(false);
+    this.sessionRevision.update(n => n + 1);
   }
 
   // 9. Logout

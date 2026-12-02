@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { FavoriteJobsStore } from '../../../core/services/favorite-jobs';
+import { Auth } from '../../../core/services/auth';
 
 @Component({
   selector: 'app-favorite-toggle',
@@ -46,6 +47,7 @@ export class FavoriteToggle implements OnInit {
   readonly error = signal('');
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly auth = inject(Auth);
   private storeRef?: FavoriteJobsStore;
 
   // Lazy acquisition keeps legacy public Job Detail tests independent of HttpClient.
@@ -53,19 +55,8 @@ export class FavoriteToggle implements OnInit {
     return this.storeRef ??= this.injector.get(FavoriteJobsStore);
   }
 
-  isAuthenticated(): boolean {
-    return !!localStorage.getItem('access_token');
-  }
-
-  isCandidate(): boolean {
-    try {
-      const raw = localStorage.getItem('auth_user');
-      if (!raw) return false;
-      const user: unknown = JSON.parse(raw);
-      return !!user && typeof user === 'object' &&
-        'role' in user && user.role === 'CANDIDATE';
-    } catch { return false; }
-  }
+  isAuthenticated(): boolean { return this.auth.isAuthenticated(); }
+  isCandidate(): boolean { return this.isAuthenticated() && this.auth.getCurrentRole() === 'CANDIDATE'; }
 
   ngOnInit(): void { if (this.isAuthenticated() && this.isCandidate()) this.store.load(); }
   isSaved(): boolean { return this.isCandidate() && this.store.isSaved(this.jobId()); }
@@ -79,12 +70,15 @@ export class FavoriteToggle implements OnInit {
   }
 
   toggle(): void {
-    if (!this.isAuthenticated() || !this.isCandidate() || this.isBusy()) return;
+    if (!this.isAuthenticated() || !this.isCandidate() || this.isBusy() || this.isLoading()) return;
     this.error.set('');
     if (!this.store.loaded()) { this.store.load(true); return; }
 
+    const session = this.auth.getCandidateSessionKey();
     this.store.toggle(this.jobId()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       error: (err: HttpErrorResponse) => {
+        if (this.auth.getCandidateSessionKey() !== session) return;
+        if (err.status === 401) this.auth.clearSession();
         this.error.set(err.status === 409
           ? 'Tin này đã đóng hoặc hết hạn, không thể lưu mới.'
           : err.status === 401 ? 'Phiên đăng nhập đã hết hạn.'

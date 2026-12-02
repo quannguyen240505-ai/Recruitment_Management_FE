@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FavoriteJob } from '../../../core/models/favorite-job.models';
 import { FavoriteJobsStore } from '../../../core/services/favorite-jobs';
+import { Auth } from '../../../core/services/auth';
 import { FavoriteJobs } from './favorite-jobs';
 
 /** SCRUM-175: UI state/contract tests. All API data in this spec is mocked. */
@@ -49,7 +50,12 @@ describe('SCRUM-175 FavoriteJobs page QA', () => {
     await TestBed.configureTestingModule({
       imports: [FavoriteJobs],
       providers: [
-        provideRouter([]),
+        provideRouter([]), { provide: Auth, useValue: {
+          isAuthenticated: () => !!localStorage.getItem('access_token'),
+          getCurrentRole: () => JSON.parse(localStorage.getItem('auth_user') ?? 'null')?.role ?? null,
+          getCandidateSessionKey: () => localStorage.getItem('auth_user'),
+          clearSession: vi.fn()
+        } },
         { provide: FavoriteJobsStore, useValue: store }
       ]
     }).compileComponents();
@@ -62,6 +68,7 @@ describe('SCRUM-175 FavoriteJobs page QA', () => {
   it('requests the favorites list when the page is created', () => {
     fixture.detectChanges();
     expect(store.load).toHaveBeenCalledTimes(1);
+    expect(store.load).toHaveBeenCalledWith(true);
   });
 
   it('renders the initial loading state', () => {

@@ -4,6 +4,7 @@ import { signal } from '@angular/core';
 import { of } from 'rxjs';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { FavoriteJobsStore } from '../../../core/services/favorite-jobs';
+import { Auth } from '../../../core/services/auth';
 import { FavoriteToggle } from './favorite-toggle';
 
 describe('SCRUM-174 FavoriteToggle', () => {
@@ -25,7 +26,12 @@ describe('SCRUM-174 FavoriteToggle', () => {
     mockStore.isSaved.mockReturnValue(false);
     TestBed.configureTestingModule({
       imports: [FavoriteToggle],
-      providers: [provideRouter([]), {provide:FavoriteJobsStore,useValue:mockStore}]
+      providers: [provideRouter([]), { provide: Auth, useValue: {
+          isAuthenticated: () => !!localStorage.getItem('access_token'),
+          getCurrentRole: () => JSON.parse(localStorage.getItem('auth_user') ?? 'null')?.role ?? null,
+          getCandidateSessionKey: () => localStorage.getItem('auth_user'),
+          clearSession: vi.fn()
+        } }, {provide:FavoriteJobsStore,useValue:mockStore}]
     });
     fixture = TestBed.createComponent(FavoriteToggle);
     fixture.componentRef.setInput('jobId', 'job-1');
