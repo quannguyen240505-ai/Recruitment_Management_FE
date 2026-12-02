@@ -57,4 +57,68 @@ describe('JobService – SCRUM-190 Edit Job HTTP', () => {
     req.flush({}, { status: 401, statusText: 'Unauthorized' });
     expect(code).toBe(401);
   });
+  // SCRUM-191 - Additional HTTP tests
+
+  it('SCRUM-191: encodes jobId in PUT URL', () => {
+    service.updateJob('job/01', body).subscribe();
+
+    const req = http.expectOne(
+      `${url}/job%2F01`
+    );
+
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual(body);
+
+    req.flush({
+      jobId: 'job/01',
+      title: 'Updated',
+      status: 'OPEN',
+      createdAt: '2026-11-20'
+    });
+  });
+
+  it.each([401, 500])(
+    'SCRUM-191: propagates PUT HTTP %s error',
+    status => {
+      let code = -1;
+
+      service.updateJob('job-01', body).subscribe({
+        error: (err: HttpErrorResponse) => {
+          code = err.status;
+        }
+      });
+
+      const req = http.expectOne(
+        `${url}/job-01`
+      );
+
+      req.flush(
+        { detail: 'Request failed' },
+        {
+          status,
+          statusText: 'Error'
+        }
+      );
+
+      expect(code).toBe(status);
+    }
+  );
+
+  it('SCRUM-191: propagates PUT network error', () => {
+    let code = -1;
+
+    service.updateJob('job-01', body).subscribe({
+      error: (err: HttpErrorResponse) => {
+        code = err.status;
+      }
+    });
+
+    const req = http.expectOne(
+      `${url}/job-01`
+    );
+
+    req.error(new ProgressEvent('error'));
+
+    expect(code).toBe(0);
+  });
 });

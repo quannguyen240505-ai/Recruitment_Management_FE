@@ -195,4 +195,195 @@ describe('EditJob – SCRUM-190', () => {
     setup(); expect(fixture.nativeElement.textContent).toContain('Chỉnh sửa tin tuyển dụng');
     expect(fixture.nativeElement.textContent).toContain('Lưu thay đổi');
   });
+  // SCRUM-191 - Additional Edit Job tests
+
+  it('SCRUM-191: renders preloaded location in input', () => {
+    setup();
+
+    const input = fixture.nativeElement.querySelector(
+      '#edit-location'
+    ) as HTMLInputElement;
+
+    expect(input).not.toBeNull();
+    expect(input.value).toBe('Da Nang');
+  });
+
+  it('SCRUM-191: updates form from DOM input', () => {
+    setup();
+
+    const input = fixture.nativeElement.querySelector(
+      '#edit-location'
+    ) as HTMLInputElement;
+
+    input.value = 'Ha Noi';
+    input.dispatchEvent(new Event('input'));
+
+    fixture.detectChanges();
+
+    expect(component.form.controls.location.value)
+      .toBe('Ha Noi');
+  });
+
+  it('SCRUM-191: submits updated data through HTML form', () => {
+    setup();
+
+    const input = fixture.nativeElement.querySelector(
+      '#edit-location'
+    ) as HTMLInputElement;
+
+    input.value = 'Ha Noi';
+    input.dispatchEvent(new Event('input'));
+
+    fixture.detectChanges();
+
+    const form = fixture.nativeElement.querySelector(
+      'form'
+    ) as HTMLFormElement;
+
+    expect(form).not.toBeNull();
+
+    form.dispatchEvent(
+      new Event('submit', {
+        bubbles: true,
+        cancelable: true
+      })
+    );
+
+    expect(updateJob).toHaveBeenCalledOnce();
+
+    expect(updateJob).toHaveBeenCalledWith(
+      'job-001',
+      expect.objectContaining({
+        location: 'Ha Noi'
+      })
+    );
+  });
+
+  it('SCRUM-191: invalid DOM input prevents submission', () => {
+    setup();
+
+    const input = fixture.nativeElement.querySelector(
+      '#edit-location'
+    ) as HTMLInputElement;
+
+    input.value = '';
+    input.dispatchEvent(new Event('input'));
+
+    fixture.detectChanges();
+
+    const form = fixture.nativeElement.querySelector(
+      'form'
+    ) as HTMLFormElement;
+
+    form.dispatchEvent(
+      new Event('submit', {
+        bubbles: true,
+        cancelable: true
+      })
+    );
+
+    fixture.detectChanges();
+
+    expect(updateJob).not.toHaveBeenCalled();
+    expect(component.form.controls.location.touched)
+      .toBe(true);
+    expect(component.errorMessage()).not.toBe('');
+
+    expect(input.classList.contains('field-invalid'))
+      .toBe(true);
+  });
+
+  it('SCRUM-191: resets saving state after successful response', () => {
+    setup();
+
+    const response$ = new Subject<{
+      jobId: string;
+      title: string;
+      status: string;
+      createdAt: string;
+    }>();
+
+    updateJob.mockReturnValue(response$);
+
+    component.submit();
+
+    expect(component.saving()).toBe(true);
+    expect(navigate).not.toHaveBeenCalled();
+
+    response$.next({
+      jobId: 'job-001',
+      title: 'Updated Job',
+      status: 'OPEN',
+      createdAt: '2026-11-20'
+    });
+
+    response$.complete();
+
+    expect(component.saving()).toBe(false);
+
+    expect(navigate).toHaveBeenCalledWith([
+      '/recruiter/jobs'
+    ]);
+  });
+
+  it('SCRUM-191: preserves edited values after API failure', () => {
+    setup();
+
+    component.form.patchValue({
+      title: 'Edited Job',
+      location: 'Ha Noi'
+    });
+
+    updateJob.mockReturnValue(
+      throwError(() => new HttpErrorResponse({
+        status: 500
+      }))
+    );
+
+    component.submit();
+
+    expect(component.form.controls.title.value)
+      .toBe('Edited Job');
+
+    expect(component.form.controls.location.value)
+      .toBe('Ha Noi');
+
+    expect(component.saving()).toBe(false);
+    expect(component.errorMessage()).not.toBe('');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('SCRUM-191: allows retry after failed update', () => {
+    setup();
+
+    updateJob
+      .mockReturnValueOnce(
+        throwError(() => new HttpErrorResponse({
+          status: 500
+        }))
+      )
+      .mockReturnValueOnce(
+        of({
+          jobId: 'job-001',
+          title: 'Updated',
+          status: 'OPEN',
+          createdAt: '2026-11-20'
+        })
+      );
+
+    component.submit();
+
+    expect(component.saving()).toBe(false);
+    expect(component.errorMessage()).not.toBe('');
+
+    component.submit();
+
+    expect(updateJob).toHaveBeenCalledTimes(2);
+    expect(component.errorMessage()).toBe('');
+
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith([
+      '/recruiter/jobs'
+    ]);
+  });
 });
