@@ -1,4 +1,10 @@
-import { HttpErrorResponse } from '@angular/common/http';
+
+import {
+    HttpErrorResponse,
+    HttpHeaders,
+    HttpResponse
+} from '@angular/common/http';
+
 import { Auth } from '../../../core/services/auth';
 
 import {
@@ -14,12 +20,14 @@ import {
 } from '@angular/router';
 
 import {
+    BehaviorSubject,
     of,
     Subject,
     throwError
 } from 'rxjs';
 
 import {
+    afterEach,
     beforeEach,
     describe,
     expect,
@@ -40,13 +48,24 @@ import {
 } from '../../../core/models/recruiter-application.model';
 
 describe('RecruiterApplicationDetail - SCRUM-187', () => {
+
     let fixture:
         ComponentFixture<RecruiterApplicationDetail>;
 
     let component: RecruiterApplicationDetail;
 
+    let routeParams: BehaviorSubject<
+        ReturnType<typeof convertToParamMap>
+    >;
+
     const getApplicationDetail = vi.fn();
+    const downloadSubmittedCv = vi.fn();
     const clearSession = vi.fn();
+
+    const createObjectURL = vi.fn();
+    const revokeObjectURL = vi.fn();
+
+    let downloadedFilename: string;
 
     function mockDetail(): RecruiterApplicationDetailResponse {
         return {
@@ -64,46 +83,87 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
         };
     }
 
+    function mockCvResponse(
+        filename = 'candidate-cv.pdf'
+    ): HttpResponse<Blob> {
+        return new HttpResponse({
+            body: new Blob(
+                ['%PDF-1.7 submitted CV content'],
+                { type: 'application/pdf' }
+            ),
+            headers: new HttpHeaders({
+                'Content-Type': 'application/pdf',
+                'Content-Disposition':
+                    `attachment; filename="${filename}"`
+            })
+        });
+    }
+
     beforeEach(async () => {
         getApplicationDetail.mockReset();
+        downloadSubmittedCv.mockReset();
         clearSession.mockReset();
+
+        createObjectURL.mockReset();
+        revokeObjectURL.mockReset();
+
+        downloadedFilename = '';
+
+        createObjectURL.mockReturnValue(
+            'blob:mock-submitted-cv'
+        );
+
+        routeParams = new BehaviorSubject(
+            convertToParamMap({
+                jobId: 'J1',
+                applicationId: 'A1'
+            })
+        );
 
         getApplicationDetail.mockReturnValue(
             of(mockDetail())
         );
 
+        downloadSubmittedCv.mockReturnValue(
+            of(mockCvResponse())
+        );
+
         await TestBed.configureTestingModule({
             imports: [RecruiterApplicationDetail],
+
             providers: [
+                provideRouter([]),
                 {
                     provide: ActivatedRoute,
                     useValue: {
-                        paramMap: of(
-                            convertToParamMap({
-                                jobId: 'J1',
-                                applicationId: 'A1'
-                            })
-                        ),
-                        queryParamMap: of(convertToParamMap({})),
+                        paramMap: routeParams.asObservable(),
+
+                        queryParamMap:
+                            of(convertToParamMap({})),
+
                         snapshot: {
                             paramMap: convertToParamMap({
                                 jobId: 'J1',
                                 applicationId: 'A1'
                             }),
+
                             queryParams: {}
                         }
                     }
                 },
+
                 {
                     provide: Auth,
                     useValue: {
                         clearSession
                     }
                 },
+
                 {
                     provide: RecruiterApplicationService,
                     useValue: {
-                        getApplicationDetail
+                        getApplicationDetail,
+                        downloadSubmittedCv
                     }
                 }
             ]
@@ -111,6 +171,21 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
 
         vi.spyOn(TestBed.inject(Router), 'navigate')
             .mockResolvedValue(true);
+
+        // Mock browser download APIs.
+        vi.stubGlobal('URL', class extends URL {
+            static override createObjectURL = createObjectURL;
+            static override revokeObjectURL = revokeObjectURL;
+        });
+
+        vi.spyOn(
+            HTMLAnchorElement.prototype,
+            'click'
+        ).mockImplementation(function (
+            this: HTMLAnchorElement
+        ) {
+            downloadedFilename = this.download;
+        });
 
         fixture = TestBed.createComponent(
             RecruiterApplicationDetail
@@ -120,6 +195,22 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
 
         fixture.detectChanges();
     });
+
+    afterEach(() => {
+        fixture?.destroy();
+
+        if (vi.isFakeTimers()) {
+            vi.runOnlyPendingTimers();
+            vi.useRealTimers();
+        }
+
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+    });
+
+    // ============================================
+    // EXISTING RECRUITER APPLICATION DETAIL TESTS
+    // ============================================
 
     it('should create component', () => {
         expect(component).toBeTruthy();
@@ -140,9 +231,7 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
         const text = fixture.nativeElement.textContent;
 
         expect(text).toContain('Alice Nguyen');
-
         expect(text).toContain('alice@example.com');
-
         expect(text).toContain('0912345678');
     });
 
@@ -150,9 +239,7 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
         const text = fixture.nativeElement.textContent;
 
         expect(text).toContain('Backend Developer');
-
         expect(text).toContain('Đã ứng tuyển');
-
         expect(text).toContain('A1');
     });
 
@@ -160,7 +247,6 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
         const text = fixture.nativeElement.textContent;
 
         expect(text).toContain('Test cover letter');
-
         expect(text).toContain('CV-01');
     });
 
@@ -249,8 +335,10 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
             expect(component.loading()).toBe(false);
 
             expect(component.application()).toBeNull();
+
             if (status === 401) {
-                expect(clearSession).toHaveBeenCalledTimes(1);
+                expect(clearSession)
+                    .toHaveBeenCalledTimes(1);
 
                 expect(
                     TestBed.inject(Router).navigate
@@ -259,7 +347,8 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
                     { replaceUrl: true }
                 );
             } else {
-                expect(clearSession).not.toHaveBeenCalled();
+                expect(clearSession)
+                    .not.toHaveBeenCalled();
 
                 expect(
                     TestBed.inject(Router).navigate
@@ -328,5 +417,436 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
         expect(
             component.getStatusLabel('REJECTED')
         ).toBe('Bị từ chối');
+    });
+
+    // ============================================
+    // SECURE SUBMITTED CV DOWNLOAD TESTS
+    // ============================================
+
+    // NEW TEST 1
+    it('should display the secure CV download button', () => {
+        const button: HTMLButtonElement =
+            fixture.nativeElement.querySelector(
+                '.download-cv-button'
+            );
+
+        expect(button).not.toBeNull();
+
+        expect(button.textContent)
+            .toContain('Tải CV đã nộp');
+
+        expect(button.disabled).toBe(false);
+    });
+
+    // NEW TEST 2
+    it('should download CV using JobId and ApplicationId instead of CvId', () => {
+        vi.useFakeTimers();
+
+        const button: HTMLButtonElement =
+            fixture.nativeElement.querySelector(
+                '.download-cv-button'
+            );
+
+        button.click();
+
+        expect(downloadSubmittedCv)
+            .toHaveBeenCalledTimes(1);
+
+        expect(downloadSubmittedCv)
+            .toHaveBeenCalledWith('J1', 'A1');
+
+        expect(createObjectURL)
+            .toHaveBeenCalledTimes(1);
+
+        expect(downloadedFilename)
+            .toBe('candidate-cv.pdf');
+
+        expect(component.downloading()).toBe(false);
+        expect(component.downloadError()).toBe('');
+    });
+
+    // NEW TEST 3
+    it('should revoke object URL after downloading CV', () => {
+        vi.useFakeTimers();
+
+        component.downloadCv();
+
+        expect(createObjectURL)
+            .toHaveBeenCalledTimes(1);
+
+        expect(revokeObjectURL)
+            .not.toHaveBeenCalled();
+
+        vi.advanceTimersByTime(1000);
+
+        expect(revokeObjectURL)
+            .toHaveBeenCalledTimes(1);
+
+        expect(revokeObjectURL)
+            .toHaveBeenCalledWith(
+                'blob:mock-submitted-cv'
+            );
+    });
+
+    // NEW TEST 4
+    it('should prevent duplicate CV downloads', () => {
+        vi.useFakeTimers();
+
+        const pending =
+            new Subject<HttpResponse<Blob>>();
+
+        downloadSubmittedCv.mockReturnValue(
+            pending.asObservable()
+        );
+
+        component.downloadCv();
+
+        component.downloadCv();
+
+        fixture.detectChanges();
+
+        expect(downloadSubmittedCv)
+            .toHaveBeenCalledTimes(1);
+
+        expect(component.downloading()).toBe(true);
+
+        const button: HTMLButtonElement =
+            fixture.nativeElement.querySelector(
+                '.download-cv-button'
+            );
+
+        expect(button.disabled).toBe(true);
+
+        expect(button.textContent)
+            .toContain('Đang tải CV');
+
+        pending.next(mockCvResponse());
+        pending.complete();
+
+        fixture.detectChanges();
+
+        expect(component.downloading()).toBe(false);
+
+        expect(button.disabled).toBe(false);
+    });
+
+    // NEW TEST 5
+    it('should hide download button when CV is unavailable', () => {
+        getApplicationDetail.mockReturnValue(
+            of({
+                ...mockDetail(),
+                cvId: ''
+            })
+        );
+
+        component.load();
+
+        fixture.detectChanges();
+
+        expect(
+            fixture.nativeElement.querySelector(
+                '.download-cv-button'
+            )
+        ).toBeNull();
+
+        expect(
+            fixture.nativeElement.textContent
+        ).toContain('không có CV khả dụng');
+
+        component.downloadCv();
+
+        expect(downloadSubmittedCv)
+            .not.toHaveBeenCalled();
+    });
+
+    // NEW TEST 6
+    it('should reject download when application does not match route', () => {
+        component.application.set({
+            ...mockDetail(),
+            applicationId: 'OTHER-APPLICATION'
+        });
+
+        component.downloadCv();
+
+        expect(downloadSubmittedCv)
+            .not.toHaveBeenCalled();
+
+        component.application.set({
+            ...mockDetail(),
+            jobId: 'OTHER-JOB'
+        });
+
+        component.downloadCv();
+
+        expect(downloadSubmittedCv)
+            .not.toHaveBeenCalled();
+    });
+
+    // NEW TEST 7-11
+    it.each([
+        [401, 'Phiên đăng nhập đã hết hạn'],
+        [403, 'Bạn không có quyền tải CV'],
+        [404, 'Không tìm thấy CV đã nộp'],
+        [0, 'Không thể kết nối đến Backend'],
+        [500, 'Không thể tải CV']
+    ] as const)(
+        'should handle CV download HTTP %s error',
+        (status, message) => {
+            downloadSubmittedCv.mockReturnValue(
+                throwError(() => new HttpErrorResponse({
+                    status
+                }))
+            );
+
+            component.downloadCv();
+
+            fixture.detectChanges();
+
+            expect(component.downloadError())
+                .toContain(message);
+
+            expect(component.downloading())
+                .toBe(false);
+
+            expect(createObjectURL)
+                .not.toHaveBeenCalled();
+
+            expect(
+                fixture.nativeElement.querySelector(
+                    '.download-error'
+                )
+            ).not.toBeNull();
+
+            if (status === 401) {
+                expect(clearSession)
+                    .toHaveBeenCalledTimes(1);
+
+                expect(
+                    TestBed.inject(Router).navigate
+                ).toHaveBeenCalledWith(
+                    ['/login'],
+                    { replaceUrl: true }
+                );
+            } else {
+                expect(clearSession)
+                    .not.toHaveBeenCalled();
+
+                expect(
+                    TestBed.inject(Router).navigate
+                ).not.toHaveBeenCalled();
+            }
+        }
+    );
+
+    // NEW TEST 12
+    it('should reject an empty CV response', () => {
+        downloadSubmittedCv.mockReturnValue(
+            of(
+                new HttpResponse({
+                    body: new Blob([])
+                })
+            )
+        );
+
+        component.downloadCv();
+
+        expect(component.downloadError())
+            .toContain('File CV không có dữ liệu');
+
+        expect(createObjectURL)
+            .not.toHaveBeenCalled();
+
+        expect(component.downloading())
+            .toBe(false);
+    });
+
+    // NEW TEST 13
+    it('should use fallback filename for PDF without Content-Disposition', () => {
+        vi.useFakeTimers();
+
+        downloadSubmittedCv.mockReturnValue(
+            of(
+                new HttpResponse({
+                    body: new Blob(
+                        ['PDF'],
+                        { type: 'application/pdf' }
+                    )
+                })
+            )
+        );
+
+        component.downloadCv();
+
+        expect(downloadedFilename)
+            .toBe('CV-A1.pdf');
+    });
+
+    // NEW TEST 14
+    it('should use fallback filename for DOCX', () => {
+        vi.useFakeTimers();
+
+        downloadSubmittedCv.mockReturnValue(
+            of(
+                new HttpResponse({
+                    body: new Blob(
+                        ['DOCX'],
+                        {
+                            type:
+                                'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                        }
+                    )
+                })
+            )
+        );
+
+        component.downloadCv();
+
+        expect(downloadedFilename)
+            .toBe('CV-A1.docx');
+    });
+
+    // NEW TEST 15
+    it('should decode UTF-8 filename from Content-Disposition', () => {
+        vi.useFakeTimers();
+
+        const filename = 'CV Nguyễn Văn A.pdf';
+
+        downloadSubmittedCv.mockReturnValue(
+            of(
+                new HttpResponse({
+                    body: new Blob(
+                        ['PDF'],
+                        { type: 'application/pdf' }
+                    ),
+
+                    headers: new HttpHeaders({
+                        'Content-Disposition':
+                            `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`
+                    })
+                })
+            )
+        );
+
+        component.downloadCv();
+
+        expect(downloadedFilename)
+            .toBe(filename);
+    });
+
+    // NEW TEST 16
+    it('should sanitize unsafe characters in downloaded filename', () => {
+        vi.useFakeTimers();
+
+        downloadSubmittedCv.mockReturnValue(
+            of(
+                mockCvResponse('../candidate/cv.pdf')
+            )
+        );
+
+        component.downloadCv();
+
+        expect(downloadedFilename)
+            .toBe('.._candidate_cv.pdf');
+
+        expect(downloadedFilename)
+            .not.toContain('/');
+    });
+
+    // NEW TEST 17
+    it('should cancel old CV download when route changes', () => {
+        const pending =
+            new Subject<HttpResponse<Blob>>();
+
+        downloadSubmittedCv.mockReturnValue(
+            pending.asObservable()
+        );
+
+        component.downloadCv();
+
+        expect(component.downloading()).toBe(true);
+
+        expect(pending.observers.length).toBe(1);
+
+        getApplicationDetail.mockReturnValue(
+            of({
+                ...mockDetail(),
+                jobId: 'J2',
+                applicationId: 'A2',
+                candidateName: 'Second Candidate',
+                cvId: 'CV-02'
+            })
+        );
+
+        routeParams.next(
+            convertToParamMap({
+                jobId: 'J2',
+                applicationId: 'A2'
+            })
+        );
+
+        expect(pending.observers.length).toBe(0);
+
+        pending.next(mockCvResponse());
+
+        pending.complete();
+
+        expect(component.downloading()).toBe(false);
+
+        expect(component.application()?.applicationId)
+            .toBe('A2');
+
+        expect(createObjectURL)
+            .not.toHaveBeenCalled();
+    });
+
+    // NEW TEST 18
+    it('should allow retry after failed CV download', () => {
+        vi.useFakeTimers();
+
+        downloadSubmittedCv
+            .mockReturnValueOnce(
+                throwError(() => new HttpErrorResponse({
+                    status: 500
+                }))
+            )
+            .mockReturnValueOnce(
+                of(mockCvResponse())
+            );
+
+        component.downloadCv();
+
+        expect(component.downloadError())
+            .not.toBe('');
+
+        component.downloadCv();
+
+        expect(downloadSubmittedCv)
+            .toHaveBeenCalledTimes(2);
+
+        expect(component.downloadError())
+            .toBe('');
+
+        expect(downloadedFilename)
+            .toBe('candidate-cv.pdf');
+    });
+
+    // NEW TEST 19
+    it('should use the application endpoint regardless of the displayed CV identifier', () => {
+        vi.useFakeTimers();
+
+        component.application.set({
+            ...mockDetail(),
+            cvId: 'SUBMITTED-OLD-CV'
+        });
+
+        component.downloadCv();
+
+        expect(downloadSubmittedCv)
+            .toHaveBeenCalledWith('J1', 'A1');
+
+        expect(downloadSubmittedCv)
+            .not.toHaveBeenCalledWith(
+                'SUBMITTED-OLD-CV'
+            );
     });
 });

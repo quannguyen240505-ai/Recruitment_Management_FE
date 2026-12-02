@@ -102,10 +102,25 @@
                 <dd>{{ item.cvId || 'Chưa có CV' }}</dd>
             </dl>
 
+            @if (item.cvId) {
+            <button type="button" class="download-cv-button" [disabled]="downloading()" (click)="downloadCv()">
+
+                {{ downloading()
+                ? 'Đang tải CV...'
+                : 'Tải CV đã nộp' }}
+
+            </button>
+            } @else {
             <p class="notice">
-                Chức năng xem và tải CV sẽ khả dụng sau khi
-                API truy cập CV bảo mật được tích hợp.
+                Hồ sơ này không có CV khả dụng.
             </p>
+            }
+
+            @if (downloadError()) {
+            <p class="download-error" role="alert">
+                {{ downloadError() }}
+            </p>
+            }
         </section>
         }
     </main>

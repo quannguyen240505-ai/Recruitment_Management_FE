@@ -1,6 +1,8 @@
+
 import {
     HttpClient,
-    HttpParams
+    HttpParams,
+    HttpResponse
 } from '@angular/common/http';
 
 import {
@@ -66,6 +68,21 @@ export class RecruiterApplicationService {
 
         return this.http.get<RecruiterApplicationDetailResponse>(
             `${this.apiUrl}/${encodeURIComponent(jobId)}/applications/${encodeURIComponent(applicationId)}`
+        );
+    }
+
+    // SCRUM-186 - Secure Submitted CV Download
+    downloadSubmittedCv(
+        jobId: string,
+        applicationId: string
+    ): Observable<HttpResponse<Blob>> {
+
+        return this.http.get(
+            `${this.apiUrl}/${encodeURIComponent(jobId)}/applications/${encodeURIComponent(applicationId)}/cv/download`,
+            {
+                responseType: 'blob',
+                observe: 'response'
+            }
         );
     }
 }

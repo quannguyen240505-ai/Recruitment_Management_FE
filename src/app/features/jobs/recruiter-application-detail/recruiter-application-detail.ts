@@ -1,5 +1,9 @@
+
 import { DatePipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
+import {
+    HttpErrorResponse,
+    HttpResponse
+} from '@angular/common/http';
 
 import {
     Component,
@@ -8,7 +12,12 @@ import {
     signal
 } from '@angular/core';
 
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+    ActivatedRoute,
+    Router,
+    RouterLink
+} from '@angular/router';
+
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, Subscription } from 'rxjs';
 import { Auth } from '../../../core/services/auth';
@@ -38,13 +47,16 @@ export class RecruiterApplicationDetail {
     private readonly destroyRef = inject(DestroyRef);
 
     private activeRequest?: Subscription;
+    private activeDownloadRequest?: Subscription;
 
     jobId = '';
-
     applicationId = '';
 
     readonly loading = signal(false);
     readonly error = signal('');
+
+    readonly downloading = signal(false);
+    readonly downloadError = signal('');
 
     readonly application =
         signal<RecruiterApplicationDetailResponse | null>(null);
@@ -53,7 +65,11 @@ export class RecruiterApplicationDetail {
         this.route.paramMap
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe(params => {
+
+                this.activeDownloadRequest?.unsubscribe();
+
                 this.jobId = params.get('jobId') ?? '';
+
                 this.applicationId =
                     params.get('applicationId') ?? '';
 
@@ -63,12 +79,17 @@ export class RecruiterApplicationDetail {
 
     load(): void {
         this.activeRequest?.unsubscribe();
+        this.activeDownloadRequest?.unsubscribe();
 
         this.error.set('');
+        this.downloadError.set('');
         this.application.set(null);
 
         if (!this.jobId || !this.applicationId) {
-            this.error.set('Thông tin hồ sơ không hợp lệ.');
+            this.error.set(
+                'Thông tin hồ sơ không hợp lệ.'
+            );
+
             this.loading.set(false);
             return;
         }
@@ -92,14 +113,11 @@ export class RecruiterApplicationDetail {
                 error: (err: HttpErrorResponse) => {
                     switch (err.status) {
                         case 401:
-                            this.error.set('Phiên đăng nhập đã hết hạn.');
+                            this.error.set(
+                                'Phiên đăng nhập đã hết hạn.'
+                            );
 
-                            this.auth.clearSession();
-
-                            void this.router.navigate(['/login'], {
-                                replaceUrl: true
-                            });
-
+                            this.handleUnauthorized();
                             break;
 
                         case 403:
@@ -131,5 +149,227 @@ export class RecruiterApplicationDetail {
 
     getStatusLabel(status: string): string {
         return getApplicationStatusLabel(status);
+    }
+
+    private handleUnauthorized(): void {
+        this.auth.clearSession();
+
+        void this.router.navigate(['/login'], {
+            replaceUrl: true
+        });
+    }
+
+    // SCRUM-186 - Secure Submitted CV Download
+    downloadCv(): void {
+        const item = this.application();
+
+        if (
+            !item ||
+            !item.cvId ||
+            this.loading() ||
+            this.downloading() ||
+            !this.jobId ||
+            !this.applicationId ||
+            item.applicationId !== this.applicationId ||
+            item.jobId !== this.jobId
+        ) {
+            return;
+        }
+
+        const requestedJobId = this.jobId;
+        const requestedApplicationId = this.applicationId;
+
+        this.downloadError.set('');
+        this.downloading.set(true);
+
+        this.activeDownloadRequest = this.service
+            .downloadSubmittedCv(
+                requestedJobId,
+                requestedApplicationId
+            )
+            .pipe(
+                takeUntilDestroyed(this.destroyRef),
+                finalize(() => this.downloading.set(false))
+            )
+            .subscribe({
+                next: response => {
+                    if (
+                        requestedJobId !== this.jobId ||
+                        requestedApplicationId !== this.applicationId
+                    ) {
+                        return;
+                    }
+
+                    if (!response.body || response.body.size === 0) {
+                        this.downloadError.set(
+                            'File CV không có dữ liệu.'
+                        );
+                        return;
+                    }
+
+                    this.saveCvFile(
+                        response,
+                        requestedApplicationId
+                    );
+                },
+
+                error: (err: HttpErrorResponse) => {
+                    switch (err.status) {
+                        case 401:
+                            this.downloadError.set(
+                                'Phiên đăng nhập đã hết hạn.'
+                            );
+
+                            this.handleUnauthorized();
+                            break;
+
+                        case 403:
+                            this.downloadError.set(
+                                'Bạn không có quyền tải CV này.'
+                            );
+                            break;
+
+                        case 404:
+                            this.downloadError.set(
+                                'Không tìm thấy CV đã nộp hoặc CV không khả dụng.'
+                            );
+                            break;
+
+                        case 0:
+                            this.downloadError.set(
+                                'Không thể kết nối đến Backend.'
+                            );
+                            break;
+
+                        default:
+                            this.downloadError.set(
+                                'Không thể tải CV. Vui lòng thử lại.'
+                            );
+                    }
+                }
+            });
+    }
+
+    private saveCvFile(
+        response: HttpResponse<Blob>,
+        applicationId: string
+    ): void {
+        const blob = response.body;
+
+        if (!blob) {
+            return;
+        }
+
+        const filename = this.resolveFilename(
+            response,
+            applicationId
+        );
+
+        let objectUrl: string | undefined;
+        let link: HTMLAnchorElement | undefined;
+
+        try {
+            objectUrl = URL.createObjectURL(blob);
+
+            link = document.createElement('a');
+
+            link.href = objectUrl;
+            link.download = filename;
+            link.style.display = 'none';
+
+            document.body.appendChild(link);
+
+            link.click();
+        } catch {
+            this.downloadError.set(
+                'Không thể lưu file CV trên thiết bị.'
+            );
+        } finally {
+            link?.remove();
+
+            if (objectUrl) {
+                const url = objectUrl;
+
+                setTimeout(() => {
+                    URL.revokeObjectURL(url);
+                }, 1000);
+            }
+        }
+    }
+
+    private resolveFilename(
+        response: HttpResponse<Blob>,
+        applicationId: string
+    ): string {
+
+        const disposition =
+            response.headers.get('Content-Disposition') ?? '';
+
+        const contentType =
+            response.headers.get('Content-Type') ||
+            response.body?.type ||
+            '';
+
+        let filename = '';
+
+        const utf8Match = disposition.match(
+            /filename\*\s*=\s*UTF-8''([^;]+)/i
+        );
+
+        if (utf8Match?.[1]) {
+            try {
+                filename = decodeURIComponent(
+                    utf8Match[1].trim()
+                );
+            } catch {
+                filename = '';
+            }
+        }
+
+        if (!filename) {
+            const normalMatch = disposition.match(
+                /filename\s*=\s*(?:"([^"]+)"|([^;]+))/i
+            );
+
+            filename =
+                normalMatch?.[1] ||
+                normalMatch?.[2]?.trim() ||
+                '';
+        }
+
+        filename = filename
+            .replace(/[<>:"/\\|?*\x00-\x1F]/g, '_')
+            .trim();
+
+        if (
+            filename &&
+            filename !== '.' &&
+            filename !== '..'
+        ) {
+            return filename;
+        }
+
+        const mime = contentType
+            .split(';')[0]
+            .trim()
+            .toLowerCase();
+
+        let extension = '';
+
+        if (mime === 'application/pdf') {
+            extension = '.pdf';
+        } else if (
+            mime ===
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        ) {
+            extension = '.docx';
+        }
+
+        const safeId = applicationId.replace(
+            /[^a-zA-Z0-9_-]/g,
+            '_'
+        );
+
+        return `CV-${safeId}${extension}`;
     }
 }

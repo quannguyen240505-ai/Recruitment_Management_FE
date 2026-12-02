@@ -1,5 +1,6 @@
 import {
     HttpErrorResponse,
+    HttpResponse,
     provideHttpClient
 } from '@angular/common/http';
 
@@ -329,4 +330,156 @@ describe('RecruiterApplicationService - SCRUM-187', () => {
             expect(receivedStatus).toBe(status);
         }
     );
+
+    // ============================================
+    // SECURE SUBMITTED CV DOWNLOAD TESTS
+    // ============================================
+
+    it('should download submitted CV as Blob using JobId and ApplicationId', () => {
+        const blob = new Blob(
+            ['%PDF-1.7 mock CV content'],
+            { type: 'application/pdf' }
+        );
+
+        let result: HttpResponse<Blob> | undefined;
+
+        service.downloadSubmittedCv(
+            'J1',
+            'A1'
+        ).subscribe(response => {
+            result = response;
+        });
+
+        const req = http.expectOne(
+            `${detailUrl}/cv/download`
+        );
+
+        expect(req.request.method).toBe('GET');
+
+        expect(req.request.responseType).toBe('blob');
+
+        expect(req.request.params.keys()).toEqual([]);
+
+        req.flush(blob, {
+            headers: {
+                'Content-Type': 'application/pdf',
+                'Content-Disposition':
+                    'attachment; filename="candidate-cv.pdf"'
+            }
+        });
+
+        expect(result?.body).toBe(blob);
+
+        expect(result?.headers.get(
+            'Content-Disposition'
+        )).toContain('candidate-cv.pdf');
+    });
+
+    it('should encode job and application identifiers for CV download', () => {
+        service.downloadSubmittedCv(
+            'job/001',
+            'app/002'
+        ).subscribe();
+
+        const req = http.expectOne(
+            `${baseUrl}/job%2F001/applications/app%2F002/cv/download`
+        );
+
+        expect(req.request.method).toBe('GET');
+
+        expect(req.request.responseType).toBe('blob');
+
+        req.flush(
+            new Blob(['CV'], {
+                type: 'application/pdf'
+            })
+        );
+    });
+
+    it('should download DOCX without converting the response', () => {
+        const mime =
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+        const blob = new Blob(
+            ['Mock DOCX content'],
+            { type: mime }
+        );
+
+        let result: HttpResponse<Blob> | undefined;
+
+        service.downloadSubmittedCv(
+            'J1',
+            'A1'
+        ).subscribe(response => {
+            result = response;
+        });
+
+        const req = http.expectOne(
+            `${detailUrl}/cv/download`
+        );
+
+        req.flush(blob, {
+            headers: {
+                'Content-Type': mime
+            }
+        });
+
+        expect(result?.body).toBe(blob);
+        expect(result?.body?.type).toBe(mime);
+    });
+
+    it.each([401, 403, 404, 500])(
+        'should propagate CV download HTTP %s error',
+        status => {
+            let receivedStatus = -1;
+
+            service.downloadSubmittedCv(
+                'J1',
+                'A1'
+            ).subscribe({
+                error: (error: HttpErrorResponse) => {
+                    receivedStatus = error.status;
+                }
+            });
+
+            const req = http.expectOne(
+                `${detailUrl}/cv/download`
+            );
+
+            req.flush(
+                new Blob(
+                    ['Request failed'],
+                    { type: 'text/plain' }
+                ),
+                {
+                    status,
+                    statusText: 'Request failed'
+                }
+            );
+
+            expect(receivedStatus).toBe(status);
+        }
+    );
+
+    it('should propagate CV download network error', () => {
+        let receivedStatus = -1;
+
+        service.downloadSubmittedCv(
+            'J1',
+            'A1'
+        ).subscribe({
+            error: (error: HttpErrorResponse) => {
+                receivedStatus = error.status;
+            }
+        });
+
+        const req = http.expectOne(
+            `${detailUrl}/cv/download`
+        );
+
+        req.error(new ProgressEvent('error'));
+
+        expect(receivedStatus).toBe(0);
+    });
+
 });
