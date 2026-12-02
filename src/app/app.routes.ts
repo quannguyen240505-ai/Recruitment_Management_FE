@@ -1,8 +1,17 @@
+import { candidateGuard } from './core/guards/candidate-guard';
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth-guard';
 import { roleGuard } from './core/guards/role-guard';
 
 export const routes: Routes = [
+  // SCRUM-162: Candidate profile
+  {
+    path: 'candidate/profile',
+    canActivate: [candidateGuard],
+    canDeactivate: [(component: { canLeave(): boolean }) => component.canLeave()],
+    loadComponent: () => import('./features/candidate/profile/profile').then(m => m.Profile)
+  },
+
   // Authentication
   {
     path: 'login',
@@ -17,7 +26,20 @@ export const routes: Routes = [
       import('./features/auth/register/register')
         .then(m => m.Register)
   },
-
+  // SCRUM-158: Forgot Password
+  {
+    path: 'forgot-password',
+    loadComponent: () =>
+      import('./features/auth/forgot-password/forgot-password')
+        .then(m => m.ForgotPassword)
+  },
+  // SCRUM-158: Reset Password
+  {
+    path: 'reset-password',
+    loadComponent: () =>
+      import('./features/auth/reset-password/reset-password')
+        .then(m => m.ResetPassword)
+  },
   {
     path: 'change-password',
     canActivate: [authGuard],
@@ -82,7 +104,7 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'login'
+    loadComponent: () => import('./features/home/home/home').then(m => m.Home)
   },
 
   // SCRUM-154: Unknown URL redirects to Dashboard.
