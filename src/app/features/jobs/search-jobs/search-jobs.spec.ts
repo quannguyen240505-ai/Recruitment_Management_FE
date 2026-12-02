@@ -67,6 +67,7 @@ describe('SearchJobs - SCRUM-144', () => {
           provide: Auth,
           useValue: {
             isAuthenticated: authState,
+            getCurrentRole: () => null,
             logout: logoutMock
           }
         }

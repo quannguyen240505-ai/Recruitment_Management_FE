@@ -166,6 +166,7 @@
                                 </p>
                             </div>
 
+                            <app-favorite-toggle [jobId]="job.jobId" />
                             <a class="detail-link" [routerLink]="['/jobs', job.jobId]" [queryParams]="detailQueryParams">
                                 Xem chi tiết
                             </a>

@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { FavoriteToggle } from '../favorite-toggle/favorite-toggle';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Auth } from '../../../core/services/auth';
 
@@ -24,7 +25,7 @@ import {
 @Component({
   selector: 'app-search-jobs',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe],
+  imports: [FormsModule, RouterLink, DatePipe, FavoriteToggle],
   templateUrl: './search-jobs.html',
   styleUrl: './search-jobs.css'
 })

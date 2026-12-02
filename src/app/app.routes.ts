@@ -4,6 +4,12 @@ import { authGuard } from './core/guards/auth-guard';
 import { roleGuard } from './core/guards/role-guard';
 
 export const routes: Routes = [
+  // SCRUM-174: Candidate favorites
+  {
+    path: 'candidate/favorites',
+    canActivate: [candidateGuard],
+    loadComponent: () => import('./features/candidate/favorite-jobs/favorite-jobs').then(m => m.FavoriteJobs)
+  },
   // SCRUM-170: Candidate CV Management
   {
     path: 'candidate/cvs',

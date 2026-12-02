@@ -33,7 +33,7 @@ describe('candidateGuard - SCRUM-163', () => {
 
 describe('Candidate CV route - SCRUM-170', () => {
   it('uses the shared candidate guard on both CV and profile routes', () => {
-    for (const path of ['candidate/cvs', 'candidate/profile']) {
+    for (const path of ['candidate/cvs', 'candidate/profile', 'candidate/favorites']) {
       expect(routes.find(r => r.path === path)?.canActivate).toContain(candidateGuard);
     }
   });

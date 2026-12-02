@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { FavoriteToggle } from '../favorite-toggle/favorite-toggle';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
@@ -26,7 +27,7 @@ import {
 @Component({
   selector: 'app-job-detail',
   standalone: true,
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, FavoriteToggle],
   templateUrl: './job-detail.html',
   styleUrl: './job-detail.css'
 })

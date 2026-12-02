@@ -60,6 +60,8 @@
           {{ item.company.name }} · {{ item.location }}
         </p>
 
+        <app-favorite-toggle [jobId]="item.jobId" />
+
         <div class="job-tags">
           <span>{{ getJobTypeLabel(item.jobType) }}</span>
           <span>{{ item.experience }}</span>
