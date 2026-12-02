@@ -94,7 +94,7 @@ export class Login implements AfterViewInit {
       next: () => {
         this.isGoogleLoading = false;
         this.cdr.markForCheck();
-        void this.router.navigate(['/dashboard']);
+        void this.router.navigate(['/']);
       },
       error: (error: HttpErrorResponse) => {
         this.isGoogleLoading = false;
@@ -132,7 +132,7 @@ export class Login implements AfterViewInit {
       next: () => {
         this.isLoading = false;
         this.cdr.markForCheck();
-        void this.router.navigate(['/dashboard']);
+        void this.router.navigate(['/']);
       },
 
       error: (error: HttpErrorResponse) => {

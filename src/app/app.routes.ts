@@ -1,8 +1,17 @@
+import { candidateGuard } from './core/guards/candidate-guard';
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth-guard';
 import { roleGuard } from './core/guards/role-guard';
 
 export const routes: Routes = [
+  // SCRUM-162: Candidate profile
+  {
+    path: 'candidate/profile',
+    canActivate: [candidateGuard],
+    canDeactivate: [(component: { canLeave(): boolean }) => component.canLeave()],
+    loadComponent: () => import('./features/candidate/profile/profile').then(m => m.Profile)
+  },
+
   // Authentication
   {
     path: 'login',
@@ -106,7 +115,7 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'login'
+    loadComponent: () => import('./features/home/home/home').then(m => m.Home)
   },
 
   // SCRUM-154: Unknown URL redirects to Dashboard.
