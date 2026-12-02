@@ -160,15 +160,24 @@
                 </div>
 
                 <div class="cv-info">
+                    @if (item.cvId) {
                     <strong>Mã CV</strong>
                     <span>{{ item.cvId }}</span>
+                    }
+                    @else {
+                    <strong>Không có CV khả dụng</strong>
+                    <span>Hồ sơ này chưa có CV được xác minh.</span>
+                    }
                 </div>
             </div>
 
             <p class="helper-text">
+                @if (item.cvId) {
                 Đây là mã định danh của CV đã nộp.
-                Chức năng xem hoặc tải nội dung CV
-                sẽ được tích hợp khi API CV sẵn sàng.
+                }
+                @else {
+                Bạn vẫn có thể theo dõi trạng thái hồ sơ ứng tuyển.
+                }
             </p>
 
         </section>

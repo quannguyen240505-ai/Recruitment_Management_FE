@@ -353,4 +353,29 @@ describe('SCRUM-182: ApplicationDetail UI', () => {
         expect(component.application()).toBeNull();
     });
 
+    it('should render legacy application without a verified CV', async () => {
+        const legacyDetail: MyApplicationDetail = {
+            ...mockDetail,
+            cvId: null
+        };
+
+        getMyApplicationDetail.mockReturnValue(of(legacyDetail));
+
+        const component = await harness.navigateByUrl(
+            '/candidate/applications/APP-001',
+            ApplicationDetail
+        );
+
+        harness.detectChanges();
+
+        const content =
+            harness.routeNativeElement?.textContent ?? '';
+
+        expect(component.application()).toEqual(legacyDetail);
+        expect(component.error()).toBe('');
+        expect(content).toContain('Không có CV khả dụng');
+        expect(content).toContain('Frontend Developer');
+        expect(content).toContain('Đã ứng tuyển');
+        expect(content).not.toContain('CV-001');
+    });
 });

@@ -19,7 +19,7 @@ export interface MyApplication {
     jobId: string;
     jobTitle: string;
     companyName: string;
-    cvId: string;
+    cvId: string | null;
     status: ApplicationStatus;
     appliedAtUtc: string;
 }
