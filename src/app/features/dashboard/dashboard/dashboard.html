@@ -21,6 +21,7 @@
       <div class="welcome-content">
         <p class="eyebrow">RECRUITLY / PERSONAL WORKSPACE</p>
         <h1 id="welcome-title">Không gian của bạn<span class="gold-dot">.</span></h1>
+        @if (displayName) { <p>Xin chào, {{ displayName }}</p> }
         <p class="welcome-description">
           Một nơi để tìm kiếm cơ hội, quản lý thông tin và tiếp tục hành trình của bạn.
         </p>
@@ -68,6 +69,11 @@
             <span class="card-link">Xem danh sách <span aria-hidden="true">→</span></span>
           </a>
 
+          <a routerLink="/candidate/profile" class="action-card">
+            <span class="card-index">HỒ SƠ CÁ NHÂN</span>
+            <span class="card-title">Hồ sơ cá nhân</span>
+            <span class="card-description">Cập nhật thông tin cá nhân của bạn.</span>
+          </a>
           <a routerLink="/candidate/cvs" class="action-card">
             <span class="card-index">03 / HỒ SƠ</span>
             <span class="card-symbol document-symbol" aria-hidden="true">CV</span>

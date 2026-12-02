@@ -2,7 +2,8 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { Auth } from '../../../core/services/auth';
 import { finalize, Subscription } from 'rxjs';
 
 import { CandidateCv } from '../../../core/models/cv.models';
@@ -17,6 +18,8 @@ import { CvService } from '../../../core/services/cv';
 })
 export class CvManagement {
   private readonly service = inject(CvService);
+  private readonly auth = inject(Auth);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private listSubscription?: Subscription;
 
@@ -34,6 +37,7 @@ export class CvManagement {
   }
 
   loadCvs(keepNotice = false): void {
+    if (!keepNotice && (this.uploading() || this.busyId())) return;
     this.listSubscription?.unsubscribe();
     this.loading.set(true);
     this.cvs.set([]);
@@ -54,6 +58,7 @@ export class CvManagement {
   chooseFile(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.item(0) ?? null;
+    if (this.loading() || this.uploading() || this.busyId()) { input.value = ''; return; }
     // Allows choosing the same filename again after validation/clear.
     input.value = '';
     this.error.set('');
@@ -69,11 +74,12 @@ export class CvManagement {
   }
 
   clearSelection(): void {
+    if (this.loading() || this.uploading() || this.busyId()) return;
     this.selectedFile.set(null);
   }
 
   upload(): void {
-    if (this.uploading() || this.busyId()) return;
+    if (this.loading() || this.uploading() || this.busyId()) return;
     const file = this.selectedFile();
     if (!file) {
       this.error.set('Vui lòng chọn CV để tải lên.');
@@ -107,7 +113,7 @@ export class CvManagement {
     const input = event.target as HTMLInputElement;
     const file = input.files?.item(0) ?? null;
     input.value = '';
-    if (!file || this.busyId() || this.uploading()) return;
+    if (!file || this.loading() || this.busyId() || this.uploading()) return;
     const validationError = this.validateFile(file);
     if (validationError) {
       this.error.set(validationError);
@@ -135,7 +141,7 @@ export class CvManagement {
   }
 
   remove(cv: CandidateCv): void {
-    if (this.busyId() || this.uploading()) return;
+    if (this.loading() || this.busyId() || this.uploading()) return;
     if (!window.confirm(`Bạn chắc chắn muốn xóa CV "${cv.originalFileName}"?`)) {
       return;
     }
@@ -158,7 +164,7 @@ export class CvManagement {
   }
 
   download(cv: CandidateCv): void {
-    if (this.busyId()) return;
+    if (this.loading() || this.busyId() || this.uploading()) return;
     this.busyId.set(cv.cvId);
     this.error.set('');
     this.service.download(cv.cvId).pipe(
@@ -182,26 +188,36 @@ export class CvManagement {
   }
 
   preview(cv: CandidateCv): void {
-    if (this.busyId() || cv.contentType !== 'application/pdf') return;
+    if (this.loading() || this.busyId() || this.uploading() || cv.contentType !== 'application/pdf') return;
     const tab = window.open('about:blank', '_blank');
     if (!tab) {
       this.error.set('Trình duyệt chặn tab xem CV. Hãy dùng nút Tải xuống.');
       return;
     }
     tab.opener = null;
+    let opened = false;
     this.busyId.set(cv.cvId);
     this.error.set('');
     this.service.download(cv.cvId).pipe(
       takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.busyId.set(null))
+      finalize(() => {
+        if (!opened && !tab.closed) tab.close();
+        this.busyId.set(null);
+      })
     ).subscribe({
       next: blob => {
+        if (tab.closed) return;
         const url = URL.createObjectURL(blob);
-        tab.location.replace(url);
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        try {
+          tab.location.replace(url);
+          opened = true;
+          setTimeout(() => URL.revokeObjectURL(url), 60000);
+        } catch {
+          URL.revokeObjectURL(url);
+          this.error.set('Không thể mở bản xem CV. Hãy dùng nút Tải xuống.');
+        }
       },
       error: (error: HttpErrorResponse) => {
-        tab.close();
         this.error.set(this.httpError(error, 'Không thể xem CV.'));
       }
     });
@@ -225,9 +241,13 @@ export class CvManagement {
 
   private httpError(error: HttpErrorResponse, fallback: string): string {
     if (error.status === 0) {
-      return 'Không kết nối được Backend. Hãy kiểm tra máy chủ tại https://localhost:7080.';
+      return 'Không kết nối được Backend. Hãy kiểm tra kết nối và thử lại.';
     }
-    if (error.status === 401) return 'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.';
+    if (error.status === 401) {
+      this.auth.clearSession();
+      void this.router.navigate(['/login'], { replaceUrl: true });
+      return 'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.';
+    }
     if (error.status === 403) return 'Tài khoản này không có quyền quản lý CV của Candidate.';
     if (error.status === 404) return 'CV không còn tồn tại hoặc không thuộc tài khoản của bạn.';
     if (error.status === 413) return 'Dung lượng tệp vượt giới hạn hệ thống.';

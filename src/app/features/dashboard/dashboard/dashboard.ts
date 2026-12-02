@@ -21,11 +21,12 @@ export class Dashboard {
       this.auth.getCurrentRole() === 'RECRUITER';
   }
 
-  // SCRUM-170: Candidate menu is visible only to Candidates.
   get isCandidate(): boolean {
-    return this.auth.hasAccessToken() &&
-      this.auth.getCurrentRole() === 'CANDIDATE';
+    return this.auth.hasAccessToken() && this.auth.getCurrentRole() === 'CANDIDATE';
   }
+
+  get displayName(): string { return this.auth.getDisplayName(); }
+
   logout(): void {
     this.auth.logout();
     void this.router.navigate(['/login']);

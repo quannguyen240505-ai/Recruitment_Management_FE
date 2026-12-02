@@ -6,6 +6,7 @@ import { of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FavoriteJobsStore } from '../../../core/services/favorite-jobs';
+import { Auth } from '../../../core/services/auth';
 import { FavoriteToggle } from './favorite-toggle';
 
 /** SCRUM-175: UI toggle state, error and Unsave tests. */
@@ -42,7 +43,12 @@ describe('SCRUM-175 FavoriteToggle QA', () => {
     await TestBed.configureTestingModule({
       imports: [FavoriteToggle],
       providers: [
-        provideRouter([]),
+        provideRouter([]), { provide: Auth, useValue: {
+          isAuthenticated: () => !!localStorage.getItem('access_token'),
+          getCurrentRole: () => JSON.parse(localStorage.getItem('auth_user') ?? 'null')?.role ?? null,
+          getCandidateSessionKey: () => localStorage.getItem('auth_user'),
+          clearSession: vi.fn()
+        } },
         { provide: FavoriteJobsStore, useValue: store }
       ]
     }).compileComponents();

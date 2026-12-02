@@ -1,3 +1,4 @@
+import type { JobApplication } from './job-applications';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -20,7 +21,7 @@ describe('SCRUM-178 JobApplicationsService', () => {
 
   it('lists only applications returned for current JWT', () => {
     const rows = [{ applicationId:'a', jobId:'j', cvId:'c', status:'APPLIED', appliedAtUtc:'2026-12-01T01:00:00Z' }];
-    let result: typeof rows = [];
+    let result: JobApplication[] = [];
     service.listMine().subscribe(value => result = value);
     const req = http.expectOne(url);
     expect(req.request.method).toBe('GET');

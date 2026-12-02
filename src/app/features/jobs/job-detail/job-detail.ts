@@ -87,6 +87,16 @@ export class JobDetail {
       .subscribe(result => this.job.set(result));
   }
 
+  get searchQueryParams(): Record<string, string> {
+    const result: Record<string, string> = {};
+    const params = this.route.snapshot.queryParamMap;
+    for (const key of ['keyword', 'location', 'jobType', 'experience', 'salaryMin', 'page']) {
+      const value = params.get(key);
+      if (value !== null) result[key] = value;
+    }
+    return result;
+  }
+
   retry(): void {
     this.reloadTrigger.next();
   }

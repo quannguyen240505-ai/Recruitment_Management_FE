@@ -400,5 +400,71 @@ describe('Auth', () => {
         expect(auth.getCurrentRole()).toBeNull();
     });
 
+    it('should POST forgot-password payload and handle HTTP 202', () => {
+        const payload = { email: 'candidate@example.com' };
+        const body = { message: 'Accepted' };
+        let result: unknown;
+        auth.forgotPassword(payload).subscribe(response => result = response);
+        const req = httpMock.expectOne(`${environment.apiUrl}/auth/forgot-password`);
+        expect(req.request.method).toBe('POST');
+        expect(req.request.body).toEqual(payload);
+        req.flush(body, { status: 202, statusText: 'Accepted' });
+        expect(result).toEqual(body);
+    });
 
+    it('should POST reset-password payload and clear session after HTTP 204', () => {
+        auth.setAccessToken('old-token');
+        localStorage.setItem('auth_user', JSON.stringify({ role: 'CANDIDATE' }));
+        const payload = { token: 'A'.repeat(43), newPassword: 'NewPass2!', confirmPassword: 'NewPass2!' };
+        let completed = false;
+        auth.resetPassword(payload).subscribe(() => completed = true);
+        const req = httpMock.expectOne(`${environment.apiUrl}/auth/reset-password`);
+        expect(req.request.method).toBe('POST');
+        expect(req.request.body).toEqual(payload);
+        expect(auth.getAccessToken()).toBe('old-token');
+        req.flush(null, { status: 204, statusText: 'No Content' });
+        expect(completed).toBe(true);
+        expect(auth.getAccessToken()).toBeNull();
+        expect(localStorage.getItem('auth_user')).toBeNull();
+        expect(auth.isAuthenticated()).toBe(false);
+    });
+
+    it('should propagate HTTP 429 from forgot-password', () => {
+        let status = 0;
+        auth.forgotPassword({ email: 'candidate@example.com' }).subscribe({ error: err => status = err.status });
+        const req = httpMock.expectOne(`${environment.apiUrl}/auth/forgot-password`);
+        req.flush(null, { status: 429, statusText: 'Too Many Requests' });
+        expect(status).toBe(429);
+    });
+
+    it('should preserve session when reset-password returns HTTP 400', () => {
+        auth.setAccessToken('old-token');
+        let status = 0;
+        auth.resetPassword({ token: 'A'.repeat(43), newPassword: 'NewPass2!', confirmPassword: 'NewPass2!' })
+            .subscribe({ error: err => status = err.status });
+        const req = httpMock.expectOne(`${environment.apiUrl}/auth/reset-password`);
+        req.flush(null, { status: 400, statusText: 'Bad Request' });
+        expect(status).toBe(400);
+        expect(auth.getAccessToken()).toBe('old-token');
+        expect(auth.isAuthenticated()).toBe(true);
+    });
+
+    it('syncs candidate identity without replacing JWT or role', () => {
+        auth.setAccessToken('existing-token');
+        localStorage.setItem('auth_user', JSON.stringify({ userId: 'u1', username: 'candidate', role: 'CANDIDATE' }));
+        auth.updateProfileIdentity('New name', '0901234567');
+        expect(auth.getDisplayName()).toBe('New name');
+        expect(JSON.parse(localStorage.getItem('auth_user')!)).toEqual({ userId: 'u1', username: 'candidate', role: 'CANDIDATE', fullName: 'New name', phone: '0901234567' });
+        expect(auth.getAccessToken()).toBe('existing-token');
+        auth.clearSession(); expect(auth.getDisplayName()).toBe('');
+    });
+    it('does not update identity without a valid candidate session', () => {
+        auth.updateProfileIdentity('New name', null);
+        expect(localStorage.getItem('auth_user')).toBeNull();
+        auth.setAccessToken('recruiter-token');
+        const user = { userId: 'r1', username: 'recruiter', role: 'RECRUITER' };
+        localStorage.setItem('auth_user', JSON.stringify(user));
+        auth.updateProfileIdentity('New name', null);
+        expect(JSON.parse(localStorage.getItem('auth_user')!)).toEqual(user);
+    });
 });
