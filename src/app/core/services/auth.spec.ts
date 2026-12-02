@@ -400,5 +400,52 @@ describe('Auth', () => {
         expect(auth.getCurrentRole()).toBeNull();
     });
 
+    it('should POST forgot-password payload and handle HTTP 202', () => {
+        const payload = { email: 'candidate@example.com' };
+        const body = { message: 'Accepted' };
+        let result: unknown;
+        auth.forgotPassword(payload).subscribe(response => result = response);
+        const req = httpMock.expectOne(`${environment.apiUrl}/auth/forgot-password`);
+        expect(req.request.method).toBe('POST');
+        expect(req.request.body).toEqual(payload);
+        req.flush(body, { status: 202, statusText: 'Accepted' });
+        expect(result).toEqual(body);
+    });
 
+    it('should POST reset-password payload and clear session after HTTP 204', () => {
+        auth.setAccessToken('old-token');
+        localStorage.setItem('auth_user', JSON.stringify({ role: 'CANDIDATE' }));
+        const payload = { token: 'A'.repeat(43), newPassword: 'NewPass2!', confirmPassword: 'NewPass2!' };
+        let completed = false;
+        auth.resetPassword(payload).subscribe(() => completed = true);
+        const req = httpMock.expectOne(`${environment.apiUrl}/auth/reset-password`);
+        expect(req.request.method).toBe('POST');
+        expect(req.request.body).toEqual(payload);
+        expect(auth.getAccessToken()).toBe('old-token');
+        req.flush(null, { status: 204, statusText: 'No Content' });
+        expect(completed).toBe(true);
+        expect(auth.getAccessToken()).toBeNull();
+        expect(localStorage.getItem('auth_user')).toBeNull();
+        expect(auth.isAuthenticated()).toBe(false);
+    });
+
+    it('should propagate HTTP 429 from forgot-password', () => {
+        let status = 0;
+        auth.forgotPassword({ email: 'candidate@example.com' }).subscribe({ error: err => status = err.status });
+        const req = httpMock.expectOne(`${environment.apiUrl}/auth/forgot-password`);
+        req.flush(null, { status: 429, statusText: 'Too Many Requests' });
+        expect(status).toBe(429);
+    });
+
+    it('should preserve session when reset-password returns HTTP 400', () => {
+        auth.setAccessToken('old-token');
+        let status = 0;
+        auth.resetPassword({ token: 'A'.repeat(43), newPassword: 'NewPass2!', confirmPassword: 'NewPass2!' })
+            .subscribe({ error: err => status = err.status });
+        const req = httpMock.expectOne(`${environment.apiUrl}/auth/reset-password`);
+        req.flush(null, { status: 400, statusText: 'Bad Request' });
+        expect(status).toBe(400);
+        expect(auth.getAccessToken()).toBe('old-token');
+        expect(auth.isAuthenticated()).toBe(true);
+    });
 });
