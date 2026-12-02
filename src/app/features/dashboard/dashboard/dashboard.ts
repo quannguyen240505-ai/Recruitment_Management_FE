@@ -21,12 +21,11 @@ export class Dashboard {
       this.auth.getCurrentRole() === 'RECRUITER';
   }
 
-  // SCRUM-182: Kiểm tra người dùng là Candidate
   get isCandidate(): boolean {
-    return this.auth.hasAccessToken() &&
-      this.auth.getCurrentRole() === 'CANDIDATE';
+    return this.auth.hasAccessToken() && this.auth.getCurrentRole() === 'CANDIDATE';
   }
 
+  get displayName(): string { return this.auth.getDisplayName(); }
 
   logout(): void {
     this.auth.logout();

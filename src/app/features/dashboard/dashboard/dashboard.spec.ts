@@ -13,7 +13,8 @@ describe('Dashboard - SCRUM-154', () => {
     const authMock = {
         logout: vi.fn(),
         hasAccessToken: vi.fn(),
-        getCurrentRole: vi.fn()
+        getCurrentRole: vi.fn(),
+        getDisplayName: vi.fn()
     };
 
     beforeEach(async () => {
@@ -21,6 +22,7 @@ describe('Dashboard - SCRUM-154', () => {
 
         authMock.hasAccessToken.mockReturnValue(true);
         authMock.getCurrentRole.mockReturnValue('CANDIDATE');
+        authMock.getDisplayName.mockReturnValue('');
 
         await TestBed.configureTestingModule({
             imports: [Dashboard],
@@ -91,5 +93,11 @@ describe('Dashboard - SCRUM-154', () => {
 
         expect(content)
             .not.toContain('Tạo tin tuyển dụng');
+    });
+
+    it('shows the current profile display name', () => {
+        authMock.getDisplayName.mockReturnValue('Updated Candidate');
+        fixture.detectChanges();
+        expect(fixture.nativeElement.textContent).toContain('Updated Candidate');
     });
 });

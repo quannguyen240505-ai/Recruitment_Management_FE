@@ -2,6 +2,7 @@
     <h1>Dashboard</h1>
 
     <p>Bạn đang đăng nhập.</p>
+    @if (displayName) { <p>Xin chào, {{ displayName }}</p> }
 
     <nav aria-label="Điều hướng Dashboard">
         <a routerLink="/jobs/search">
@@ -22,7 +23,11 @@
             Đổi mật khẩu
         </a>
 
-        @if (isRecruiter) {
+        @if (isCandidate) {
+        <br />
+        <a routerLink="/candidate/profile">Hồ sơ cá nhân</a>
+        }
+@if (isRecruiter) {
         <br />
 
         <a routerLink="/recruiter/jobs">
