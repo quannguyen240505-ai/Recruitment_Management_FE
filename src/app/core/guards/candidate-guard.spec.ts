@@ -1,0 +1,30 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Auth } from '../services/auth';
+import { candidateGuard } from './candidate-guard';
+
+describe('candidateGuard - SCRUM-163', () => {
+  const auth = { hasAccessToken: vi.fn(), getCurrentRole: vi.fn() };
+  beforeEach(() => {
+    vi.resetAllMocks();
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: Auth, useValue: auth }] });
+  });
+  function check() {
+    return TestBed.runInInjectionContext(() => candidateGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot));
+  }
+  it('redirects guest to login', () => {
+    auth.hasAccessToken.mockReturnValue(false);
+    expect(TestBed.inject(Router).serializeUrl(check() as UrlTree)).toBe('/login');
+  });
+  it('allows candidate', () => {
+    auth.hasAccessToken.mockReturnValue(true);
+    auth.getCurrentRole.mockReturnValue('CANDIDATE');
+    expect(check()).toBe(true);
+  });
+  it.each(['RECRUITER', 'ADMIN', null])('redirects non-candidate role %s', role => {
+    auth.hasAccessToken.mockReturnValue(true);
+    auth.getCurrentRole.mockReturnValue(role);
+    expect(TestBed.inject(Router).serializeUrl(check() as UrlTree)).toBe('/dashboard');
+  });
+});
