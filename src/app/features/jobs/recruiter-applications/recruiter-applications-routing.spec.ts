@@ -48,12 +48,14 @@ import {
 
 @Component({
     standalone: true,
+    selector: 'app-test-recruiter-login-stub',
     template: '<h1>Login</h1>'
 })
 class LoginStub { }
 
 @Component({
     standalone: true,
+    selector: 'app-test-recruiter-dashboard-stub',
     template: '<h1>Dashboard</h1>'
 })
 class DashboardStub { }
