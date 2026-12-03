@@ -26,6 +26,8 @@ import {
   RecruiterJobsResponse
 } from '../../../core/services/job';
 
+import { CloseJobDialog } from './close-job-dialog/close-job-dialog';
+
 type StatusFilter = JobStatus | 'ALL';
 
 @Component({
@@ -33,7 +35,8 @@ type StatusFilter = JobStatus | 'ALL';
   standalone: true,
   imports: [
     RouterLink,
-    DatePipe
+    DatePipe,
+    CloseJobDialog
   ],
   templateUrl: './recruiter-jobs.html',
   styleUrl: './recruiter-jobs.css'

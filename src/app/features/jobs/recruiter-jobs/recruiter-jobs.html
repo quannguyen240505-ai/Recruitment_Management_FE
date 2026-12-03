@@ -255,59 +255,12 @@
 
     <!-- SCRUM-194: Confirmation modal -->
     @if (selectedJob(); as jobToClose) {
-
-    <div class="close-modal-backdrop">
-
-        <section class="close-modal" role="dialog" aria-modal="true" aria-labelledby="close-modal-title"
-            aria-describedby="close-modal-description">
-
-            <div class="close-modal-icon" aria-hidden="true">
-                !
-            </div>
-
-            <h2 id="close-modal-title">
-                Xác nhận đóng tin tuyển dụng
-            </h2>
-
-            <p id="close-modal-description">
-                Bạn có chắc chắn muốn đóng tin tuyển dụng
-                <strong>{{ jobToClose.title }}</strong>?
-            </p>
-
-            <p class="close-modal-note">
-                Tin tuyển dụng sau khi đóng sẽ không còn
-                nhận đơn ứng tuyển mới.
-            </p>
-
-            <!-- API error notification -->
-            @if (closeError()) {
-            <div class="close-error-message" role="alert">
-                {{ closeError() }}
-            </div>
-            }
-
-            <div class="close-modal-actions">
-
-                <button type="button" class="close-cancel-button" [disabled]="closing()" (click)="cancelClose()">
-                    Hủy
-                </button>
-
-                <button type="button" class="close-confirm-button" [disabled]="closing()" (click)="confirmClose()">
-
-                    @if (closing()) {
-                    Đang đóng...
-                    } @else {
-                    Xác nhận đóng
-                    }
-
-                </button>
-
-            </div>
-
-        </section>
-
-    </div>
-
+    <app-close-job-dialog
+        [jobTitle]="jobToClose.title"
+        [closing]="closing()"
+        [closeError]="closeError()"
+        (cancelRequested)="cancelClose()"
+        (confirmRequested)="confirmClose()" />
     }
 
 </div>
