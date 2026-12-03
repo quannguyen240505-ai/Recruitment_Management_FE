@@ -97,7 +97,11 @@ export class RecruiterJobs {
 
   // 1. LOAD JOBS FROM BACKEND
   loadJobs(): void {
-    this.activeRequest?.unsubscribe();
+    const request = new Subscription();
+    const previousRequest = this.activeRequest;
+
+    this.activeRequest = request;
+    previousRequest?.unsubscribe();
 
     this.loading.set(true);
     this.error.set('');
@@ -105,7 +109,7 @@ export class RecruiterJobs {
 
     const status = this.selectedStatus();
 
-    this.activeRequest = this.jobService
+    request.add(this.jobService
       .getRecruiterJobs(
         this.currentPage(),
         this.pageSize,
@@ -114,11 +118,18 @@ export class RecruiterJobs {
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => {
-          this.loading.set(false);
+          if (this.activeRequest === request) {
+            this.activeRequest = undefined;
+            this.loading.set(false);
+          }
         })
       )
       .subscribe({
         next: response => {
+          if (this.activeRequest !== request) {
+            return;
+          }
+
           const lastPage = Math.max(1, response.totalPages);
 
           if (this.currentPage() > lastPage) {
@@ -131,6 +142,10 @@ export class RecruiterJobs {
         },
 
         error: (error: HttpErrorResponse) => {
+          if (this.activeRequest !== request) {
+            return;
+          }
+
           if (error.status === 401) {
             this.error.set(
               'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.'
@@ -160,7 +175,7 @@ export class RecruiterJobs {
             );
           }
         }
-      });
+      }));
   }
 
   // 2. FILTER BY STATUS

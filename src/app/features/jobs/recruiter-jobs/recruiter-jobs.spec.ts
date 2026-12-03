@@ -638,4 +638,73 @@ describe('RecruiterJobs - SCRUM-141 / SCRUM-194', () => {
 
     expect(component.loading()).toBe(false);
   });
+
+  // Integration QA: nested pagination request lifecycle.
+  it('should keep loading active while clamped page is pending', () => {
+    const pending = new Subject<RecruiterJobsResponse>();
+
+    component.currentPage.set(2);
+
+    getRecruiterJobs
+      .mockReturnValueOnce(of({
+        ...mockResponse(),
+        items: [],
+        page: 2,
+        totalPages: 1
+      }))
+      .mockReturnValueOnce(pending.asObservable());
+
+    component.refresh();
+
+    const loadingWhilePending = component.loading();
+
+    pending.next(mockResponse());
+    pending.complete();
+
+    expect(loadingWhilePending).toBe(true);
+    expect(component.currentPage()).toBe(1);
+    expect(component.loading()).toBe(false);
+    expect(component.jobs()).toHaveLength(1);
+  });
+
+  it('should cancel clamped page request when a newer refresh starts', () => {
+    const stale = new Subject<RecruiterJobsResponse>();
+
+    component.currentPage.set(2);
+
+    getRecruiterJobs
+      .mockReturnValueOnce(of({
+        ...mockResponse(),
+        items: [],
+        page: 2,
+        totalPages: 1
+      }))
+      .mockReturnValueOnce(stale.asObservable());
+
+    component.refresh();
+
+    const fresh = mockResponse();
+
+    fresh.items[0] = {
+      ...fresh.items[0],
+      jobId: 'job-fresh'
+    };
+
+    getRecruiterJobs.mockReturnValueOnce(of(fresh));
+
+    component.refresh();
+
+    const old = mockResponse();
+
+    old.items[0] = {
+      ...old.items[0],
+      jobId: 'job-stale'
+    };
+
+    stale.next(old);
+    stale.complete();
+
+    expect(component.jobs()[0].jobId).toBe('job-fresh');
+    expect(component.loading()).toBe(false);
+  });
 });
