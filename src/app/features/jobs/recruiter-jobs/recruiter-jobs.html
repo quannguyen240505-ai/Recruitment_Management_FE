@@ -171,12 +171,7 @@
                             </td>
 
                             <td class="action-column">
-
-                                <a [routerLink]="[
-                                    '/recruiter/jobs',
-                                    job.jobId,
-                                    'applications'
-                                ]" class="detail-link">
+                                <a [routerLink]="['/recruiter/jobs', job.jobId, 'applications']" class="detail-link">
                                     Xem ứng viên
                                 </a>
 
@@ -189,7 +184,12 @@
                                     Không khả dụng
                                 </span>
                                 }
-
+                                <!-- SCRUM-190: Edit Job action -->
+                                @if (canEdit(job)) {
+                                <a [routerLink]="['/recruiter/jobs', job.jobId, 'edit']" class="edit-link">
+                                    Chỉnh sửa
+                                </a>
+                                }
                             </td>
                         </tr>
 
