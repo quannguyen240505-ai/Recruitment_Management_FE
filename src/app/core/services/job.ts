@@ -91,6 +91,13 @@ export interface RecruiterJobsResponse {
   totalPages: number;
 }
 
+// SCRUM-194 - Close Job API Response
+export interface CloseJobResponse {
+  jobId: string;
+  status: 'CLOSED';
+  alreadyClosed: boolean;
+}
+
 // SCRUM-144 - Public Search Jobs
 export interface SearchJobsFilters {
   keyword?: string;
@@ -185,6 +192,14 @@ export class JobService {
     return this.http.put<CreateJobResponse>(
       `${environment.apiUrl}/recruiter/jobs/${encodeURIComponent(jobId)}`,
       body
+    );
+  }
+
+  // SCRUM-194 - Close Job
+  closeJob(jobId: string): Observable<CloseJobResponse> {
+    return this.http.patch<CloseJobResponse>(
+      `${environment.apiUrl}/recruiter/jobs/${encodeURIComponent(jobId)}/close`,
+      null
     );
   }
 
