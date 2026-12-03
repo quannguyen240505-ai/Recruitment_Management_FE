@@ -17,6 +17,7 @@ describe('candidateGuard - SCRUM-163', () => {
   it('redirects guest to login', () => {
     auth.hasAccessToken.mockReturnValue(false);
     expect(TestBed.inject(Router).serializeUrl(check() as UrlTree)).toBe('/login');
+    expect(auth.getCurrentRole).not.toHaveBeenCalled();
   });
   it('allows candidate', () => {
     auth.hasAccessToken.mockReturnValue(true);
@@ -32,9 +33,19 @@ describe('candidateGuard - SCRUM-163', () => {
 
 
 describe('Candidate CV route - SCRUM-170', () => {
-  it('uses the shared candidate guard on both CV and profile routes', () => {
+  it('uses the shared candidate guard on CV, profile and favorites routes', () => {
     for (const path of ['candidate/cvs', 'candidate/profile', 'candidate/favorites']) {
       expect(routes.find(r => r.path === path)?.canActivate).toContain(candidateGuard);
     }
+  });
+});
+
+
+describe('Candidate Application routes - SCRUM-182', () => {
+  it.each(['candidate/applications', 'candidate/applications/:applicationId'])('protects %s', path => {
+    const route = routes.find(r => r.path === path);
+    expect(route).toBeDefined();
+    expect(route?.loadComponent).toBeDefined();
+    expect(route?.canActivate).toContain(candidateGuard);
   });
 });

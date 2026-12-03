@@ -1,7 +1,7 @@
-import { candidateGuard } from './core/guards/candidate-guard';
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth-guard';
 import { roleGuard } from './core/guards/role-guard';
+import { candidateGuard } from './core/guards/candidate-guard';
 
 export const routes: Routes = [
   // SCRUM-174: Candidate favorites
@@ -94,6 +94,27 @@ export const routes: Routes = [
       import('./features/jobs/search-jobs/search-jobs')
         .then(m => m.SearchJobs)
   },
+
+
+  // SCRUM-182: Candidate - My Applications
+  {
+    path: 'candidate/applications',
+    canActivate: [candidateGuard],
+    loadComponent: () =>
+      import('./features/applications/my-applications/my-applications')
+        .then(m => m.MyApplications)
+  },
+
+
+  // SCRUM-182: Candidate - Application Detail
+  {
+    path: 'candidate/applications/:applicationId',
+    canActivate: [candidateGuard],
+    loadComponent: () =>
+      import('./features/applications/application-detail/application-detail')
+        .then(m => m.ApplicationDetail)
+  },
+
 
   // Public Job Details
   {

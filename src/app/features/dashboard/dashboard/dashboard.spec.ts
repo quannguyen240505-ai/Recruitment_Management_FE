@@ -100,4 +100,23 @@ describe('Dashboard - SCRUM-154', () => {
         fixture.detectChanges();
         expect(fixture.nativeElement.textContent).toContain('Updated Candidate');
     });
+
+    it('keeps all Candidate modules visible including My Applications', () => {
+        fixture.detectChanges();
+        const links = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a'))
+            .map(a => a.getAttribute('href'));
+        for (const path of ['/candidate/profile', '/candidate/cvs', '/candidate/favorites', '/candidate/applications']) {
+            expect(links).toContain(path);
+        }
+    });
+
+    it.each(['RECRUITER', 'GUEST'])('hides Candidate modules for %s', role => {
+        authMock.hasAccessToken.mockReturnValue(role !== 'GUEST');
+        authMock.getCurrentRole.mockReturnValue(role === 'GUEST' ? null : role);
+        fixture.detectChanges();
+        const el = fixture.nativeElement as HTMLElement;
+        for (const path of ['/candidate/profile', '/candidate/cvs', '/candidate/favorites', '/candidate/applications']) {
+            expect(el.querySelector(`a[href="${path}"]`)).toBeNull();
+        }
+    });
 });
