@@ -17,7 +17,6 @@
 
     <main class="page-content">
 
-        <!-- Page heading -->
         <section class="page-heading">
             <div>
                 <p class="eyebrow">RECRUITER DASHBOARD</p>
@@ -32,7 +31,13 @@
             </a>
         </section>
 
-        <!-- Main jobs card -->
+        <!-- SCRUM-194: Success notification -->
+        @if (closeSuccess()) {
+        <div class="close-success-message" role="status" aria-live="polite">
+            {{ closeSuccess() }}
+        </div>
+        }
+
         <section class="jobs-card">
 
             <div class="card-heading">
@@ -77,19 +82,18 @@
 
             </div>
 
-            <!-- Loading state -->
+            <!-- Loading -->
             @if (loading()) {
 
             <div class="state-container" role="status">
                 <div class="spinner" aria-hidden="true"></div>
-
                 <h3>Đang tải dữ liệu...</h3>
                 <p>Vui lòng chờ trong khi tải tin tuyển dụng.</p>
             </div>
 
             } @else if (error()) {
 
-            <!-- Error state -->
+            <!-- Error -->
             <div class="state-container" role="alert">
                 <div class="state-icon error-icon">!</div>
 
@@ -170,16 +174,40 @@
                                 {{ job.deadline | date:'dd/MM/yyyy' }}
                             </td>
 
+                            <!-- SCRUM-194: Close Job action -->
                             <td class="action-column">
-                                @if (job.status === 'OPEN') {
-                                <a [routerLink]="['/jobs', job.jobId]" class="detail-link">
-                                    Xem chi tiết
-                                </a>
-                                } @else {
-                                <span class="unavailable-link">
-                                    Không khả dụng
-                                </span>
-                                }
+                                <div class="job-actions">
+
+                                    <a [routerLink]="['/recruiter/jobs', job.jobId, 'applications']" class="detail-link">
+                                        Xem ứng viên
+                                    </a>
+
+                                    @if (canEdit(job)) {
+                                    <a [routerLink]="['/recruiter/jobs', job.jobId, 'edit']" class="edit-link">
+                                        Chỉnh sửa
+                                    </a>
+                                    }
+
+                                    @if (job.status === 'OPEN') {
+
+                                    <a [routerLink]="['/jobs', job.jobId]" class="detail-link">
+                                        Xem chi tiết
+                                    </a>
+
+                                    <button type="button" class="close-job-button" [disabled]="closing()"
+                                        (click)="openCloseModal(job)">
+                                        Đóng tin
+                                    </button>
+
+                                    } @else {
+
+                                    <span class="unavailable-link">
+                                        Không khả dụng
+                                    </span>
+
+                                    }
+
+                                </div>
                             </td>
                         </tr>
 
@@ -224,5 +252,15 @@
     <footer class="page-footer">
         © 2026 Recruitly. All rights reserved.
     </footer>
+
+    <!-- SCRUM-194: Confirmation modal -->
+    @if (selectedJob(); as jobToClose) {
+    <app-close-job-dialog
+        [jobTitle]="jobToClose.title"
+        [closing]="closing()"
+        [closeError]="closeError()"
+        (cancelRequested)="cancelClose()"
+        (confirmRequested)="confirmClose()" />
+    }
 
 </div>

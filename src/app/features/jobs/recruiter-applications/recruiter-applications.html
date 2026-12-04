@@ -1,0 +1,187 @@
+<div class="applications-page">
+    <header class="page-header">
+        <a routerLink="/dashboard" class="brand">
+            <span class="brand-logo">R</span>
+            <strong>Recruitly</strong>
+        </a>
+
+        <span>Recruiter Workspace</span>
+    </header>
+
+    <main class="page-content">
+        <a routerLink="/recruiter/jobs" class="back-link">
+            ← Quay lại tin tuyển dụng
+        </a>
+
+        <section class="page-heading">
+            <div>
+                <p class="eyebrow">RECRUITER DASHBOARD</p>
+                <h1>Danh sách ứng viên</h1>
+
+                @if (jobTitle()) {
+                <p>{{ jobTitle() }}</p>
+                }
+            </div>
+
+            <button type="button" class="secondary-button" [disabled]="loading()" (click)="loadApplications()">
+                Làm mới
+            </button>
+        </section>
+
+        <section class="summary-grid">
+            <div class="summary-card">
+                <span>Tổng hồ sơ theo bộ lọc</span>
+                <strong>{{ totalCount() }}</strong>
+            </div>
+
+            <div class="summary-card">
+                <span>Trang hiện tại</span>
+                <strong>{{ currentPage() }}</strong>
+            </div>
+        </section>
+
+        <section class="applications-card">
+            <form class="filters" (ngSubmit)="applyFilters()">
+                <div class="field">
+                    <label for="search">Tìm kiếm ứng viên</label>
+
+                    <input id="search" name="search" type="search" maxlength="200" placeholder="Nhập tên hoặc email..."
+                        [ngModel]="search()" (ngModelChange)="search.set($event)" />
+                </div>
+
+                <div class="field">
+                    <label for="status">Trạng thái</label>
+
+                    <select id="status" name="status" [ngModel]="selectedStatus()"
+                        (ngModelChange)="selectedStatus.set($event)">
+
+                        <option value="ALL">Tất cả trạng thái</option>
+
+                        @for (status of statuses; track status.value) {
+                        <option [value]="status.value">
+                            {{ status.label }}
+                        </option>
+                        }
+                    </select>
+                </div>
+
+                <button type="submit" class="primary-button" [disabled]="loading()">
+                    Tìm kiếm
+                </button>
+
+                <button type="button" class="secondary-button" [disabled]="loading()" (click)="resetFilters()">
+                    Đặt lại
+                </button>
+            </form>
+
+            @if (loading()) {
+            <div class="state" role="status">
+                <h3>Đang tải danh sách ứng viên...</h3>
+                <p>Vui lòng chờ trong giây lát.</p>
+            </div>
+            } @else if (error()) {
+            <div class="state error-state" role="alert">
+                <h3>Không thể tải dữ liệu</h3>
+                <p>{{ error() }}</p>
+
+                <button type="button" class="primary-button" (click)="loadApplications()">
+                    Thử lại
+                </button>
+            </div>
+            } @else if (items().length === 0) {
+            <div class="state">
+                <h3>Không tìm thấy hồ sơ ứng tuyển</h3>
+                <p>
+                    Chưa có hồ sơ phù hợp với bộ lọc hiện tại.
+                </p>
+
+                <button type="button" class="secondary-button" (click)="resetFilters()">
+                    Xóa bộ lọc
+                </button>
+            </div>
+            } @else {
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Ứng viên</th>
+                            <th>Email</th>
+                            <th>Trạng thái</th>
+                            <th>Ngày ứng tuyển</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @for (item of items(); track item.applicationId) {
+                        <tr>
+                            <td>
+                                <strong>{{ item.candidateName }}</strong>
+                            </td>
+
+                            <td>{{ item.candidateEmail }}</td>
+
+                            <td>
+                                <span class="status-badge" [attr.data-status]="item.status">
+                                    {{ getStatusLabel(item.status) }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {{ item.appliedAtUtc | date:'dd/MM/yyyy HH:mm' }}
+                            </td>
+
+                            <td>
+                                <a class="detail-link" [routerLink]="[
+                                    '/recruiter/jobs',
+                                    jobId,
+                                    'applications',
+                                    item.applicationId
+                                ]" [queryParams]="detailQueryParams">
+                                    Xem chi tiết
+                                </a>
+                            </td>
+                        </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            }
+
+            @if (!loading() && !error() && result()) {
+            <div class="pagination">
+                <span>
+                    Hiển thị {{ startItem() }}–{{ endItem() }}
+                    trong {{ totalCount() }} hồ sơ
+                </span>
+
+                <div class="pagination-actions">
+                    <label for="pageSize">Số hồ sơ/trang</label>
+
+                    <select id="pageSize" [ngModel]="pageSize()" (ngModelChange)="changePageSize($event)">
+                        <option [ngValue]="1">1</option>
+                        <option [ngValue]="5">5</option>
+                        <option [ngValue]="10">10</option>
+                        <option [ngValue]="20">20</option>
+                        <option [ngValue]="50">50</option>
+                    </select>
+
+                    <button type="button" [disabled]="currentPage() <= 1" (click)="goToPage(currentPage() - 1)">
+                        Trước
+                    </button>
+
+                    <span>
+                        Trang {{ totalPages() === 0 ? 0 : currentPage() }}
+                        / {{ totalPages() }}
+                    </span>
+
+                    <button type="button" [disabled]="currentPage() >= totalPages()"
+                        (click)="goToPage(currentPage() + 1)">
+                        Tiếp
+                    </button>
+                </div>
+            </div>
+            }
+        </section>
+    </main>
+</div>

@@ -1,9 +1,21 @@
-import { candidateGuard } from './core/guards/candidate-guard';
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth-guard';
 import { roleGuard } from './core/guards/role-guard';
+import { candidateGuard } from './core/guards/candidate-guard';
 
 export const routes: Routes = [
+  // SCRUM-174: Candidate favorites
+  {
+    path: 'candidate/favorites',
+    canActivate: [candidateGuard],
+    loadComponent: () => import('./features/candidate/favorite-jobs/favorite-jobs').then(m => m.FavoriteJobs)
+  },
+  // SCRUM-170: Candidate CV Management
+  {
+    path: 'candidate/cvs',
+    canActivate: [candidateGuard],
+    loadComponent: () => import('./features/candidate/cv-management/cv-management').then(m => m.CvManagement)
+  },
   // SCRUM-162: Candidate profile
   {
     path: 'candidate/profile',
@@ -66,6 +78,15 @@ export const routes: Routes = [
         .then(m => m.CreateJob)
   },
 
+  // SCRUM-190: Recruiter Edit Job
+  {
+    path: 'recruiter/jobs/:jobId/edit',
+    canActivate: [roleGuard],
+    loadComponent: () =>
+      import('./features/jobs/edit-job/edit-job')
+        .then(m => m.EditJob)
+  },
+
   // SCRUM-154: Recruiter - Manage Jobs
   {
     path: 'recruiter/jobs',
@@ -75,6 +96,26 @@ export const routes: Routes = [
         .then(m => m.RecruiterJobs)
   },
 
+  // SCRUM-186: Recruiter Application Detail
+  {
+    path: 'recruiter/jobs/:jobId/applications/:applicationId',
+    canActivate: [roleGuard],
+    loadComponent: () =>
+      import(
+        './features/jobs/recruiter-application-detail/recruiter-application-detail'
+      ).then(m => m.RecruiterApplicationDetail)
+  },
+
+  // SCRUM-186: Recruiter Applications List
+  {
+    path: 'recruiter/jobs/:jobId/applications',
+    canActivate: [roleGuard],
+    loadComponent: () =>
+      import(
+        './features/jobs/recruiter-applications/recruiter-applications'
+      ).then(m => m.RecruiterApplications)
+  },
+
   // Public Search Jobs
   {
     path: 'jobs/search',
@@ -82,6 +123,27 @@ export const routes: Routes = [
       import('./features/jobs/search-jobs/search-jobs')
         .then(m => m.SearchJobs)
   },
+
+
+  // SCRUM-182: Candidate - My Applications
+  {
+    path: 'candidate/applications',
+    canActivate: [candidateGuard],
+    loadComponent: () =>
+      import('./features/applications/my-applications/my-applications')
+        .then(m => m.MyApplications)
+  },
+
+
+  // SCRUM-182: Candidate - Application Detail
+  {
+    path: 'candidate/applications/:applicationId',
+    canActivate: [candidateGuard],
+    loadComponent: () =>
+      import('./features/applications/application-detail/application-detail')
+        .then(m => m.ApplicationDetail)
+  },
+
 
   // Public Job Details
   {

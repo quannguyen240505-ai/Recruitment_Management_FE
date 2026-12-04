@@ -24,6 +24,16 @@ export class Auth {
   private readonly accessTokenKey = 'access_token';
   private readonly userKey = 'auth_user';
   private readonly sessionRevision = signal(0);
+  private readonly credentialRevision = signal(0);
+
+  /** Identity of the current authenticated Candidate session, not just the user ID. */
+  getCandidateSessionKey(): string | null {
+    const revision = this.credentialRevision();
+    const user = this.readSessionUser();
+    const id = user?.['userId'];
+    return this.hasAccessToken() && user?.['role'] === 'CANDIDATE' && typeof id === 'string' && id.trim()
+      ? JSON.stringify([revision, id]) : null;
+  }
 
   readonly isAuthenticated = signal<boolean>(
     this.hasAccessToken()
@@ -112,6 +122,7 @@ export class Auth {
   // 6. Quản lý Access Token
   setAccessToken(token: string): void {
     localStorage.setItem(this.accessTokenKey, token);
+    this.credentialRevision.update(n => n + 1);
     this.isAuthenticated.set(true);
   }
 
@@ -177,6 +188,7 @@ export class Auth {
   // 8. Xóa phiên đăng nhập
   clearSession(): void {
     localStorage.removeItem(this.accessTokenKey);
+    this.credentialRevision.update(n => n + 1);
     localStorage.removeItem(this.userKey);
     this.isAuthenticated.set(false);
     this.sessionRevision.update(n => n + 1);

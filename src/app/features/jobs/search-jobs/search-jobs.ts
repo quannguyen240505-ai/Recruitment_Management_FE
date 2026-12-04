@@ -1,4 +1,6 @@
+import type { SearchJobItem } from '../../../core/services/job';
 import { DatePipe } from '@angular/common';
+import { FavoriteToggle } from '../favorite-toggle/favorite-toggle';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Auth } from '../../../core/services/auth';
 
@@ -24,7 +26,7 @@ import {
 @Component({
   selector: 'app-search-jobs',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe],
+  imports: [FormsModule, RouterLink, DatePipe, FavoriteToggle],
   templateUrl: './search-jobs.html',
   styleUrl: './search-jobs.css'
 })
@@ -54,6 +56,7 @@ export class SearchJobs {
 
   private appliedFilters: SearchJobsFilters = {};
   private searchKey: string | undefined;
+  salaryDisplay = '';
   private readonly jobTypes: JobType[] = ['FULL_TIME', 'PART_TIME', 'INTERNSHIP', 'CONTRACT', 'FREELANCE'];
 
   readonly jobs = computed(() => this.result()?.items ?? []);
@@ -68,7 +71,8 @@ export class SearchJobs {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const keyword = (params.get('keyword') ?? '').trim();
       const location = (params.get('location') ?? '').trim();
-      const experience = (params.get('experience') ?? '').trim();
+      const rawExperience = (params.get('experience') ?? '').trim();
+      const experience = /^(0|[1-9][0-9]?)$/.test(rawExperience) && Number(rawExperience) <= 60 ? rawExperience : '';
       const type = params.get('jobType') as JobType | null;
       const rawSalary = params.get('salaryMin');
       const salary = rawSalary?.trim() ? Number(rawSalary) : NaN;
@@ -79,11 +83,12 @@ export class SearchJobs {
         ...(location ? { location } : {}),
         ...(type && this.jobTypes.includes(type) ? { jobType: type } : {}),
         ...(experience ? { experience } : {}),
-        ...(Number.isFinite(salary) && salary >= 0 ? { salaryMin: salary } : {})
+        ...(Number.isSafeInteger(salary) && salary >= 0 ? { salaryMin: salary } : {})
       };
       // Router echoes our own URL update. Only a different effective search reloads.
       if (this.searchKey === JSON.stringify([next, page])) return;
       this.filters = { keyword, location, jobType: next.jobType ?? '', experience, salaryMin: next.salaryMin ?? null };
+      this.salaryDisplay = next.salaryMin == null ? '' : next.salaryMin.toLocaleString('vi-VN');
       this.applySearch(next, page);
     });
   }
@@ -119,10 +124,51 @@ export class SearchJobs {
     });
   }
 
+  onSalaryInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const leftDigits = input.value.slice(0, input.selectionStart ?? input.value.length)
+      .replace(/\D/g, '').length;
+    const digits = input.value.replace(/\D/g, '').slice(0, 15);
+    this.filters.salaryMin = digits ? Number(digits) : null;
+    this.salaryDisplay = digits
+      ? Number(digits).toLocaleString('vi-VN')
+      : '';
+    input.value = this.salaryDisplay;
+
+    // Preserve caret position when '.' separators are added while typing.
+    let cursor = 0;
+    let passed = 0;
+    while (cursor < input.value.length && passed < leftDigits) {
+      if (/\d/.test(input.value[cursor])) passed++;
+      cursor++;
+    }
+    input.setSelectionRange(cursor, cursor);
+  }
+
+  displayCompanyName(name: string): string {
+    // (LOCAL) is an internal label for the demo account, not an address.
+    return name.replace(/\s*\(LOCAL\)\s*$/i, '').trim();
+  }
+
+  companySubtitle(job: SearchJobItem): string {
+    // Every demo Job has its own workplace, while the company can be shared.
+    const location = job.location?.trim() || 'Chưa cập nhật';
+    const address = job.companyAddress?.trim();
+    if (address && !/^(test environment|local|test)$/i.test(address)) {
+      return `Nơi làm việc: ${location} · Trụ sở: ${address}`;
+    }
+    return `Nơi làm việc: ${location}`;
+  }
+
   search(): void {
+    const candidateYears = this.filters.experience.trim();
+    if (candidateYears && (!/^(0|[1-9][0-9]?)$/.test(candidateYears) || Number(candidateYears) > 60)) {
+      this.error.set('Kinh nghiệm phải là số năm từ 0 đến 60.');
+      return;
+    }
     if (
       this.filters.salaryMin !== null &&
-      (!Number.isFinite(this.filters.salaryMin) ||
+      (!Number.isSafeInteger(this.filters.salaryMin) ||
         this.filters.salaryMin < 0)
     ) {
       this.error.set('Mức lương tối thiểu không hợp lệ.');
@@ -149,6 +195,7 @@ export class SearchJobs {
       salaryMin: null
     };
 
+    this.salaryDisplay = '';
     this.applySearch({}, 0);
     this.syncSearchUrl();
   }

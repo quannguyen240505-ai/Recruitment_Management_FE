@@ -67,6 +67,12 @@ export interface JobDetailResponse {
   }[];
 }
 
+// SCRUM-190 - Edit Job
+export type UpdateJobRequest = CreateJobRequest;
+export interface RecruiterJobEditDetail extends JobDetailResponse {
+  categoryId: string;
+}
+
 // SCRUM-141 - Recruiter Jobs List
 export interface RecruiterJobSummary {
   jobId: string;
@@ -83,6 +89,13 @@ export interface RecruiterJobsResponse {
   page: number;
   pageSize: number;
   totalPages: number;
+}
+
+// SCRUM-194 - Close Job API Response
+export interface CloseJobResponse {
+  jobId: string;
+  status: 'CLOSED';
+  alreadyClosed: boolean;
 }
 
 // SCRUM-144 - Public Search Jobs
@@ -104,6 +117,7 @@ export interface SearchJobItem {
   title: string;
   companyId: string;
   companyName: string;
+  companyAddress?: string | null;
   categoryId: string;
   location: string;
   jobType: string;
@@ -167,6 +181,28 @@ export class JobService {
       { params }
     );
   }
+  // SCRUM-190 - Recruiter-owner detail (GET) and Update Job (PUT).
+  getRecruiterJobDetail(jobId: string): Observable<RecruiterJobEditDetail> {
+    return this.http.get<RecruiterJobEditDetail>(
+      `${environment.apiUrl}/recruiter/jobs/${encodeURIComponent(jobId)}`
+    );
+  }
+
+  updateJob(jobId: string, body: UpdateJobRequest): Observable<CreateJobResponse> {
+    return this.http.put<CreateJobResponse>(
+      `${environment.apiUrl}/recruiter/jobs/${encodeURIComponent(jobId)}`,
+      body
+    );
+  }
+
+  // SCRUM-194 - Close Job
+  closeJob(jobId: string): Observable<CloseJobResponse> {
+    return this.http.patch<CloseJobResponse>(
+      `${environment.apiUrl}/recruiter/jobs/${encodeURIComponent(jobId)}/close`,
+      null
+    );
+  }
+
   // SCRUM-144 - GET /api/Jobs (public search, zero-based pagination)
   searchJobs(filters: SearchJobsFilters = {}): Observable<SearchJobsResponse> {
     let params = new HttpParams()

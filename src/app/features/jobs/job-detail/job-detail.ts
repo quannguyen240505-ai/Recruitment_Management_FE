@@ -1,4 +1,6 @@
 import { DatePipe } from '@angular/common';
+import { FavoriteToggle } from '../favorite-toggle/favorite-toggle';
+import { ApplyJob } from '../apply-job/apply-job';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
@@ -26,7 +28,7 @@ import {
 @Component({
   selector: 'app-job-detail',
   standalone: true,
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, FavoriteToggle, ApplyJob],
   templateUrl: './job-detail.html',
   styleUrl: './job-detail.css'
 })
@@ -97,6 +99,14 @@ export class JobDetail {
 
   retry(): void {
     this.reloadTrigger.next();
+  }
+
+  displayCompanyName(name: string): string {
+    return name.replace(/\s*\(LOCAL\)\s*$/i, '').trim();
+  }
+
+  hasRealCompanyAddress(address: string | null): boolean {
+    return !!address?.trim() && !/^(test environment|local|test)$/i.test(address.trim());
   }
 
   getJobTypeLabel(jobType: string): string {
