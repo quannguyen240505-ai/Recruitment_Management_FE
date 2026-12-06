@@ -1,0 +1,26 @@
+:host { display: block; min-inline-size: 0; font-family: var(--font-ui); color: var(--color-text); }
+
+.state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.title { margin: 0; font-size: var(--type-body); font-weight: 600; }
+.error .title { color: var(--color-danger); }
+.description { margin: 0; color: var(--color-text-muted); font-size: var(--type-label); }
+
+.announcement {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
