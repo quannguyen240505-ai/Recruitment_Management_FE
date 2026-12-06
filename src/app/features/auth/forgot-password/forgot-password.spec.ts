@@ -10,6 +10,7 @@ describe('ForgotPassword', () => {
   let component: ForgotPassword;
 
   const authMock = {
+    isAuthenticated: () => false,
     forgotPassword: vi.fn()
   };
 

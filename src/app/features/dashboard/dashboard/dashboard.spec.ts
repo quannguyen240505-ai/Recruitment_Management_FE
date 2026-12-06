@@ -6,7 +6,6 @@ import { Dashboard } from './dashboard';
 import { Auth } from '../../../core/services/auth';
 
 describe('Dashboard - SCRUM-154', () => {
-    let component: Dashboard;
     let fixture: ComponentFixture<Dashboard>;
     let router: Router;
 
@@ -14,7 +13,9 @@ describe('Dashboard - SCRUM-154', () => {
         logout: vi.fn(),
         hasAccessToken: vi.fn(),
         getCurrentRole: vi.fn(),
-        getDisplayName: vi.fn()
+        getDisplayName: vi.fn(),
+        isAuthenticated: (): boolean => authMock.hasAccessToken(),
+        currentRole: (): string | null => authMock.getCurrentRole(),
     };
 
     beforeEach(async () => {
@@ -34,25 +35,29 @@ describe('Dashboard - SCRUM-154', () => {
 
         router = TestBed.inject(Router);
         fixture = TestBed.createComponent(Dashboard);
-        component = fixture.componentInstance;
     });
 
     it('should create dashboard', () => {
         fixture.detectChanges();
 
-        expect(component).toBeTruthy();
+        expect(fixture.componentInstance).toBeTruthy();
     });
 
-    it('should logout and navigate to login', () => {
+    it('should logout through the shared header and navigate to login', async () => {
         const navigateSpy = vi
-            .spyOn(router, 'navigate')
+            .spyOn(router, 'navigateByUrl')
             .mockResolvedValue(true);
 
-        component.logout();
+        fixture.detectChanges();
+        const root = fixture.nativeElement as HTMLElement;
+        root.querySelector<HTMLButtonElement>('.account > button')!.click();
+        fixture.detectChanges();
+        root.querySelector<HTMLButtonElement>('#recruitly-account button')!.click();
+        await fixture.whenStable();
 
         expect(authMock.logout).toHaveBeenCalledOnce();
         expect(navigateSpy)
-            .toHaveBeenCalledWith(['/login']);
+            .toHaveBeenCalledWith('/login');
     });
 
     it('hides Recruiter menu for Candidate', () => {

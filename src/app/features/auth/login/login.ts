@@ -16,6 +16,12 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 
+import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
+import { FormField } from '../../../shared/ui/form-field/form-field';
+import { UiCard } from '../../../shared/ui/card/ui-card';
+import { PageState } from '../../../shared/ui/page-state/page-state';
+
 import { Auth } from '../../../core/services/auth';
 import { environment } from '../../../../environments/environment';
 import {
@@ -26,9 +32,9 @@ import {
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, AppShell, RecruitlyButton, FormField, UiCard, PageState],
   templateUrl: './login.html',
-  styleUrl: './login.css'
+  styleUrls: ['../auth-page.css', './login.css']
 })
 export class Login implements AfterViewInit {
   private readonly auth = inject(Auth);

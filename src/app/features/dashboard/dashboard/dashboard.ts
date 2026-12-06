@@ -1,18 +1,20 @@
 import { Component, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 
+import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
+import { UiCard } from '../../../shared/ui/card/ui-card';
 import { Auth } from '../../../core/services/auth';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, AppShell, RecruitlyButton, UiCard],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
 })
 export class Dashboard {
   private readonly auth = inject(Auth);
-  private readonly router = inject(Router);
 
   // SCRUM-154: Chỉ hiển thị menu Recruiter
   // cho tài khoản có Role RECRUITER
@@ -26,9 +28,4 @@ export class Dashboard {
   }
 
   get displayName(): string { return this.auth.getDisplayName(); }
-
-  logout(): void {
-    this.auth.logout();
-    void this.router.navigate(['/login']);
-  }
 }

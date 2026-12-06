@@ -1,0 +1,65 @@
+.auth-page {
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  min-inline-size: 0;
+  padding: var(--space-8) var(--layout-gutter) var(--space-12);
+  background: linear-gradient(150deg, var(--color-selected-surface), var(--color-page) 65%);
+}
+
+.auth-card { inline-size: min(100%, 480px); }
+.auth-page-wide .auth-card { inline-size: min(100%, 680px); }
+.auth-heading, .auth-success { display: grid; gap: var(--space-2); }
+.auth-heading h1, .auth-success h1 { margin: 0; line-height: 1.18; font-size: clamp(1.625rem, 4vw, 2rem); }
+.auth-heading p, .auth-success p { margin: 0; color: var(--color-text-muted); }
+.auth-card form { display: grid; gap: var(--space-4); margin-block-start: var(--space-6); }
+.auth-card h1 + p { margin-block-end: var(--space-1); }
+
+a:not([data-ui-button]) { color: var(--color-primary-hover); text-underline-offset: 3px; }
+a:focus-visible, input:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
+.auth-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--type-label);
+}
+.auth-links { margin-block-start: var(--space-6); }
+.auth-submit { inline-size: 100%; }
+.auth-card app-page-state { margin-block-start: var(--space-4); }
+.auth-card form app-page-state { margin: 0; }
+
+.password-control { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1); }
+.password-control input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--size-control);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  font: inherit;
+  color: inherit;
+  background: var(--color-surface);
+}
+.password-control input[aria-invalid='true'] { border-color: var(--color-danger); }
+.password-control button { min-inline-size: 60px; padding-inline: var(--space-2); }
+
+.auth-success { justify-items: start; }
+.auth-success [data-ui-button], .resend-button { margin-block-start: var(--space-3); }
+.success-mark {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  background: var(--color-selected-surface);
+  color: var(--color-primary-hover);
+  border-radius: var(--radius-control);
+  font-weight: 700;
+}
+.email-info { overflow-wrap: anywhere; }
+
+@media (max-width: 389px) {
+  .auth-page { padding-block: var(--space-6) var(--space-8); }
+}
