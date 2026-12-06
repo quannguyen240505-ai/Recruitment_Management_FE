@@ -28,7 +28,7 @@
                 </p>
             </div>
 
-            <a routerLink="/recruiter/jobs/create" recruitlyButton="primary" class="create-button">
+            <a routerLink="/recruiter/jobs/create" [queryParams]="createQuery()" recruitlyButton="primary" class="create-button">
 
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" aria-hidden="true">
@@ -194,7 +194,7 @@
             <app-page-state kind="empty" title="Chưa có tin tuyển dụng"
                 description="Không tìm thấy tin tuyển dụng phù hợp với trạng thái đã chọn.">
 
-                <a pageStateAction routerLink="/recruiter/jobs/create" recruitlyButton="primary">
+                <a pageStateAction routerLink="/recruiter/jobs/create" [queryParams]="createQuery()" recruitlyButton="primary">
 
                     Tạo tin tuyển dụng
 
@@ -301,7 +301,7 @@
 
                                         @if (canEdit(job)) {
 
-                                        <a [routerLink]="['/recruiter/jobs', job.jobId, 'edit']"
+                                        <a [routerLink]="['/recruiter/jobs', job.jobId, 'edit']" [queryParams]="listQuery()"
                                             recruitlyButton="secondary" class="edit-link">
 
                                             Chỉnh sửa

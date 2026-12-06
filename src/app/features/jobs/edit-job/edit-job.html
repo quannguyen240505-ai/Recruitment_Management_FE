@@ -3,7 +3,7 @@
   <div class="main-content">
 
     <!-- BACK NAVIGATION -->
-    <a class="back-link" routerLink="/recruiter/jobs">
+    <a class="back-link" [routerLink]="listPath" [queryParams]="listQuery">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="m12 19-7-7 7-7" />
@@ -56,7 +56,7 @@
       <p role="alert">{{ loadError() }}</p>
 
       <div class="state-actions">
-        <a recruitlyButton="secondary" routerLink="/recruiter/jobs">
+        <a recruitlyButton="secondary" [routerLink]="listPath" [queryParams]="listQuery">
           Quay lại danh sách
         </a>
 

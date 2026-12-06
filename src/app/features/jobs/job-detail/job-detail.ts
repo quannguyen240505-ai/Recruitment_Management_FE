@@ -29,6 +29,9 @@ import {
   JobService
 } from '../../../core/services/job';
 
+import { Auth } from '../../../core/services/auth';
+import { RECRUITER_JOB_LIST, readRecruiterListState, recruiterListQuery } from '../recruiter-jobs/recruiter-list-navigation';
+
 @Component({
   selector: 'app-job-detail',
   standalone: true,
@@ -38,6 +41,7 @@ import {
 })
 export class JobDetail {
   private readonly route = inject(ActivatedRoute);
+  private readonly auth = inject(Auth);
   private readonly jobService = inject(JobService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly reloadTrigger = new Subject<void>();
@@ -89,6 +93,19 @@ export class JobDetail {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe(result => this.job.set(result));
+  }
+
+  get recruiterReturn(): boolean {
+    return this.auth.isAuthenticated() && this.auth.currentRole() === 'RECRUITER' &&
+      this.route.snapshot.queryParamMap.get('from') === 'recruiter-jobs';
+  }
+
+  get returnPath(): string { return this.recruiterReturn ? RECRUITER_JOB_LIST : '/jobs/search'; }
+
+  get returnQuery() {
+    return this.recruiterReturn
+      ? recruiterListQuery(readRecruiterListState(this.route.snapshot.queryParamMap))
+      : this.searchQueryParams;
   }
 
   get searchQueryParams(): Record<string, string> {

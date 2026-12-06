@@ -26,6 +26,8 @@ import { WorkspaceLayout } from '../../../shared/layout/workspace-layout/workspa
 import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { FormField } from '../../../shared/ui/form-field/form-field';
 import { UiCard } from '../../../shared/ui/card/ui-card';
+import { RECRUITER_JOB_LIST, readRecruiterListState, recruiterListQuery } from '../recruiter-jobs/recruiter-list-navigation';
+
 @Component({
   selector: 'app-edit-job',
   standalone: true,
@@ -47,6 +49,11 @@ export class EditJob {
 
   get jobId(): string {
     return this.currentJobId;
+  }
+
+  readonly listPath = RECRUITER_JOB_LIST;
+  get listQuery() {
+    return recruiterListQuery(readRecruiterListState(this.route.snapshot.queryParamMap));
   }
 
   readonly loading = signal(true);
@@ -276,12 +283,21 @@ export class EditJob {
       });
   }
 
+  private returnToList(): void {
+    const query = this.listQuery;
+    if (Object.keys(query).length) {
+      void this.router.navigate([this.listPath], { queryParams: query });
+    } else {
+      void this.router.navigate([this.listPath]);
+    }
+  }
+
   cancel(): void {
     if (this.saving()) {
       return;
     }
 
-    void this.router.navigate(['/recruiter/jobs']);
+    this.returnToList();
   }
 
   submit(): void {
@@ -393,7 +409,7 @@ export class EditJob {
         next: () => {
           // Không điều hướng khỏi Job mới vì response của Job cũ.
           if (submittedJobId === this.jobId) {
-            void this.router.navigate(['/recruiter/jobs']);
+            this.returnToList();
           }
         },
 

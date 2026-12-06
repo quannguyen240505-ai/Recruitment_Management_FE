@@ -7,7 +7,9 @@
         <span aria-hidden="true">/</span><span aria-current="page">Chi tiết</span>
       </nav>
       }
-      <a routerLink="/jobs/search" [queryParams]="searchQueryParams" class="back-link" recruitlyButton="text">← Về danh sách công việc</a>
+      <a [routerLink]="returnPath" [queryParams]="returnQuery" class="back-link" recruitlyButton="text">
+        {{ recruiterReturn ? '← Về danh sách tin tuyển dụng' : '← Về danh sách công việc' }}
+      </a>
 
       @if (loading() || error()) {
         <app-page-state [kind]="loading() ? 'loading' : 'error'"

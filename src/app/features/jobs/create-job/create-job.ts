@@ -1,13 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { CreateJobRequest, JobService, JobType } from '../../../core/services/job';
 import { WorkspaceLayout } from '../../../shared/layout/workspace-layout/workspace-layout';
 import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { FormField } from '../../../shared/ui/form-field/form-field';
 import { UiCard } from '../../../shared/ui/card/ui-card';
+
+import { RECRUITER_JOB_LIST, readRecruiterListState, recruiterListQuery } from '../recruiter-jobs/recruiter-list-navigation';
 
 @Component({
   selector: 'app-create-job',
@@ -27,7 +29,13 @@ export class CreateJob {
   private readonly fb = inject(FormBuilder);
   private readonly jobs = inject(JobService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly draftKey = 'scrum138_create_job_draft';
+
+  readonly listPath = RECRUITER_JOB_LIST;
+  get listQuery() {
+    return recruiterListQuery(readRecruiterListState(this.route.snapshot.queryParamMap));
+  }
 
   readonly loading = signal(false);
   readonly errorMessage = signal('');
@@ -166,7 +174,12 @@ export class CreateJob {
         next: result => {
           try { localStorage.removeItem(this.draftKey); } catch { /* optional draft cleanup */ }
           this.hasDraft.set(false);
-          void this.router.navigate(['/jobs', result.jobId]);
+          const query = this.listQuery;
+          if (this.route.snapshot.queryParamMap.get('from') === 'recruiter-jobs' || Object.keys(query).length) {
+            void this.router.navigate(['/jobs', result.jobId], { queryParams: { ...query, from: 'recruiter-jobs' } });
+          } else {
+            void this.router.navigate(['/jobs', result.jobId]);
+          }
         },
         error: (err: HttpErrorResponse) => {
           if (err.status === 400) {

@@ -132,7 +132,8 @@ describe('EditJob - SCRUM-190/191', () => {
         {
           provide: ActivatedRoute,
           useValue: {
-            paramMap: routeParams.asObservable()
+            paramMap: routeParams.asObservable(),
+            snapshot: { queryParamMap: convertToParamMap({}) }
           }
         },
 
