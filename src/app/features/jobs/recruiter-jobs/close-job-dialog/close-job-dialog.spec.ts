@@ -1,10 +1,43 @@
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CloseJobDialog } from './close-job-dialog';
+
 
 describe('CloseJobDialog', () => {
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [CloseJobDialog] }).compileComponents();
+    vi.stubGlobal('HTMLDialogElement', HTMLDialogElement);
+
+    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+      configurable: true,
+      writable: true,
+      value: function (this: HTMLDialogElement) {
+        this.setAttribute('open', '');
+      }
+    });
+
+    Object.defineProperty(HTMLDialogElement.prototype, 'close', {
+      configurable: true,
+      writable: true,
+      value: function (this: HTMLDialogElement) {
+        this.removeAttribute('open');
+      }
+    });
+
+    await TestBed.configureTestingModule({
+      imports: [CloseJobDialog]
+    }).compileComponents();
+  });
+
+  afterEach(() => {
+    try {
+      TestBed.resetTestingModule();
+    } finally {
+      Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+      Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
+
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
   });
 
   function render(closing = false, error = '') {
@@ -17,12 +50,25 @@ describe('CloseJobDialog', () => {
     return { fixture, root, component: fixture.componentInstance };
   }
 
-  it('renders job title and labelled dialog', () => {
+  it('renders job title and labelled native dialog', () => {
     const { root } = render();
-    const dialog = root.querySelector('[role="dialog"]')!;
-    expect(dialog.getAttribute('aria-modal')).toBe('true');
-    expect(dialog.querySelector('strong')?.textContent).toBe('QA Developer');
-    expect(dialog.querySelector('#close-modal-title')).not.toBeNull();
+
+    const dialog = root.querySelector<HTMLDialogElement>('dialog')!;
+
+    expect(dialog).not.toBeNull();
+    expect(dialog.open).toBe(true);
+
+    expect(dialog.getAttribute('aria-labelledby'))
+      .toBe('close-modal-title');
+
+    expect(dialog.getAttribute('aria-describedby'))
+      .toBe('close-modal-description');
+
+    expect(dialog.querySelector('strong')?.textContent)
+      .toBe('QA Developer');
+
+    expect(dialog.querySelector('#close-modal-title'))
+      .not.toBeNull();
   });
 
   it('emits cancel and confirm through separate outputs', () => {

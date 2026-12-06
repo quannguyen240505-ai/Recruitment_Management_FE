@@ -1,495 +1,369 @@
-/* =========================================
-   RECRUITER JOBS - BASE STYLES
-   ========================================= */
+/* 1. Page foundation */
 
 :host {
     display: block;
-    min-height: 100vh;
-    font-family: Inter, Arial, sans-serif;
-    color: #111827;
+    color: var(--color-text);
+    font-family: var(--font-ui);
 }
-
-* {
-    box-sizing: border-box;
-}
-
-button {
-    font: inherit;
-}
-
-.jobs-page {
-    min-height: 100vh;
-    background: #f8fafc;
-}
-
-/* HEADER */
-
-.page-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 22px 6%;
-    background: #ffffff;
-    border-bottom: 1px solid #e5e7eb;
-}
-
-.brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: #111827;
-    text-decoration: none;
-}
-
-.brand-logo {
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    background: #0b1220;
-    color: white;
-    font-weight: 700;
-}
-
-.brand-info {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.brand-info strong {
-    font-size: 16px;
-}
-
-.brand-info small,
-.header-link {
-    color: #64748b;
-    font-size: 12px;
-}
-
-.header-link {
-    text-decoration: none;
-}
-
-/* PAGE CONTENT */
 
 .page-content {
-    width: min(1200px, 100%);
-    margin: auto;
-    padding: 48px 24px 80px;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: var(--layout-max);
+    min-width: 0;
+    margin-inline: auto;
+    padding: var(--space-8) var(--layout-gutter) var(--space-12);
 }
 
-.page-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-    margin-bottom: 32px;
-}
+/* 2. Navigation and heading */
 
-.eyebrow {
-    margin: 0 0 12px;
-    color: #2563eb;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 1.4px;
-}
-
-h1 {
-    margin: 0 0 12px;
-    font-size: 30px;
-}
-
-.page-description,
-.card-heading p {
-    color: #64748b;
-    font-size: 13px;
-    line-height: 1.7;
-}
-
-.create-button,
-.state-button {
+.back-link {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    padding: 13px 20px;
-    border: 0;
-    border-radius: 10px;
-    background: #2563eb;
-    color: white;
-    font-size: 13px;
-    font-weight: 700;
+    gap: var(--space-2);
+    margin-bottom: var(--space-6);
+    color: var(--color-primary);
+    font-size: var(--type-label);
+    font-weight: 600;
     text-decoration: none;
-    cursor: pointer;
 }
 
-.create-button:hover,
-.state-button:hover {
-    background: #1d4ed8;
+.back-link:hover {
+    text-decoration: underline;
 }
 
-/* JOBS CARD */
-
-.jobs-card {
-    overflow: hidden;
-    border: 1px solid #e5e7eb;
-    border-radius: 18px;
-    background: #ffffff;
-    box-shadow: 0 8px 30px rgba(15, 23, 42, 0.03);
-}
-
+.page-heading,
 .card-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    padding: 28px;
+    gap: var(--space-4);
+}
+
+.page-heading {
+    margin-bottom: var(--space-6);
+}
+
+.eyebrow {
+    margin: 0 0 var(--space-2);
+    color: var(--color-primary);
+    font-size: var(--type-caption);
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+h1 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--type-heading);
+    line-height: 1.3;
+    font-weight: 700;
+}
+
+.page-description,
+.card-heading p {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--type-label);
+    line-height: 1.6;
+}
+
+.create-button {
+    flex-shrink: 0;
+}
+
+/* 3. Summary cards */
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+}
+
+.summary-card,
+.job-identity {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+.summary-icon,
+.job-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-control);
+    background: var(--color-selected-surface);
+    color: var(--color-primary);
+}
+
+.summary-content,
+.job-information {
+    min-width: 0;
+}
+
+.summary-content span {
+    display: block;
+    color: var(--color-text-muted);
+    font-size: var(--type-label);
+}
+
+.summary-content strong {
+    display: block;
+    margin-top: var(--space-1);
+    font-size: 1.5rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 4. Jobs card and filters */
+
+.jobs-card {
+    min-width: 0;
+}
+
+.card-heading {
+    margin-bottom: var(--space-4);
 }
 
 .card-heading h2 {
-    margin: 0;
-    font-size: 19px;
-}
-
-.card-heading p {
-    margin: 8px 0 0;
+    margin: 0 0 var(--space-2);
+    font-size: 1.125rem;
+    line-height: 1.4;
 }
 
 .refresh-button {
-    padding: 10px 15px;
-    border: 1px solid #e5e7eb;
-    border-radius: 9px;
-    background: white;
-    color: #475569;
-    cursor: pointer;
+    flex-shrink: 0;
 }
-
-.refresh-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-/* STATUS FILTERS */
 
 .filter-tabs {
     display: flex;
-    gap: 10px;
-    overflow-x: auto;
-    padding: 0 28px 20px;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
 }
 
-.filter-tabs button {
-    flex-shrink: 0;
-    padding: 10px 16px;
-    border: 1px solid #e5e7eb;
-    border-radius: 9px;
-    background: white;
-    color: #64748b;
-    font-size: 12px;
-    cursor: pointer;
-}
-
-.filter-tabs button.active {
-    border-color: #bfdbfe;
-    background: #eff6ff;
-    color: #1d4ed8;
-    font-weight: 700;
-}
-
-/* JOBS TABLE */
-
-.table-wrapper {
-    width: 100%;
-    overflow-x: auto;
-}
+/* 5. Jobs table */
 
 .jobs-table {
     width: 100%;
+    min-width: 960px;
     border-collapse: collapse;
     text-align: left;
-    white-space: nowrap;
+    font-size: var(--type-label);
+}
+
+.jobs-table :is(th, td) {
+    padding: var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: middle;
 }
 
 .jobs-table th {
-    padding: 17px 20px;
-    background: #f8fafc;
-    color: #64748b;
-    font-size: 11px;
+    background: var(--color-page);
+    color: var(--color-text-muted);
+    font-size: var(--type-caption);
     font-weight: 700;
+    white-space: nowrap;
 }
 
-.jobs-table td {
-    padding: 20px;
-    border-bottom: 1px solid #f1f5f9;
-    color: #475569;
-    font-size: 12px;
+.jobs-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.jobs-table tbody tr:hover {
+    background: var(--color-page);
+}
+
+.jobs-table td:nth-child(2) {
+    min-width: 110px;
+    overflow-wrap: anywhere;
+}
+
+.jobs-table td:nth-child(n+3):nth-child(-n+5) {
+    white-space: nowrap;
+}
+
+.job-identity {
+    min-width: 230px;
 }
 
 .job-title {
-    max-width: 250px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    color: #111827;
-    font-weight: 700;
+    font-weight: 600;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
 }
 
 .job-id {
     display: block;
-    max-width: 220px;
-    overflow: hidden;
-    margin-top: 7px;
-    color: #94a3b8;
-    text-overflow: ellipsis;
+    margin-top: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--type-caption);
+    overflow-wrap: anywhere;
+    line-height: 1.5;
 }
 
+/* 6. Status badges */
+
 .status-badge {
-    display: inline-block;
-    padding: 7px 11px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
     border-radius: 20px;
-    font-size: 11px;
-    font-weight: 700;
+    background: var(--color-disabled-surface);
+    color: var(--color-text-muted);
+    font-size: var(--type-caption);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.status-badge::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: currentColor;
 }
 
 .status-open {
     background: #dcfce7;
-    color: #15803d;
+    color: #166534;
 }
 
 .status-paused {
     background: #fef3c7;
-    color: #b45309;
+    color: #92400e;
 }
 
 .status-closed {
-    background: #f1f5f9;
+    background: var(--color-disabled-surface);
     color: #475569;
 }
 
-/* JOB ACTIONS */
+/* 7. Job actions */
 
 .action-column {
-    text-align: right;
+    text-align: center;
 }
 
 .job-actions {
     display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 12px;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 240px;
 }
 
-.detail-link {
-    color: #2563eb;
-    font-weight: 700;
-    text-decoration: none;
+.secondary-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
 }
 
-.detail-link:hover {
-    text-decoration: underline;
+.applicants-link {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.secondary-actions :is(a, button) {
+    white-space: nowrap;
 }
 
 .unavailable-link {
-    color: #94a3b8;
+    align-self: center;
+    color: var(--color-text-muted);
+    font-size: var(--type-caption);
 }
 
-/* SCRUM-194 - CLOSE JOB BUTTON */
-
-.close-job-button {
-    padding: 9px 14px;
-    border: 1px solid #fecaca;
-    border-radius: 8px;
-    background: #fff1f2;
-    color: #b91c1c;
-    font-size: 12px;
-    font-weight: 700;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: background 0.2s ease;
-}
-
-.close-job-button:hover:not(:disabled) {
-    background: #fee2e2;
-}
-
-.close-job-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-/* PAGINATION */
+/* 8. Pagination and feedback */
 
 .pagination {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 22px 28px;
+    margin-top: var(--space-4);
 }
-
-.pagination p,
-.page-indicator {
-    color: #64748b;
-    font-size: 12px;
-}
-
-.pagination-actions {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.pagination-actions button {
-    padding: 9px 14px;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    background: white;
-    cursor: pointer;
-}
-
-.pagination-actions button:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-}
-
-/* LOADING, ERROR AND EMPTY STATES */
-
-.state-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 65px 24px;
-    text-align: center;
-}
-
-.state-container h3 {
-    margin: 14px 0 8px;
-    font-size: 17px;
-}
-
-.state-container p {
-    max-width: 360px;
-    color: #64748b;
-    font-size: 13px;
-    line-height: 1.7;
-}
-
-.state-button {
-    margin-top: 16px;
-}
-
-.state-icon {
-    display: grid;
-    place-items: center;
-    width: 58px;
-    height: 58px;
-    border-radius: 16px;
-    background: #eff6ff;
-    color: #2563eb;
-    font-size: 27px;
-}
-
-.error-icon {
-    background: #fef2f2;
-    color: #dc2626;
-}
-
-.spinner {
-    width: 35px;
-    height: 35px;
-    border: 3px solid #dbeafe;
-    border-top-color: #2563eb;
-    border-radius: 50%;
-    animation: spin 0.7s linear infinite;
-}
-
-@keyframes spin {
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-/* FOOTER */
-
-.page-footer {
-    padding: 26px;
-    color: #94a3b8;
-    text-align: center;
-    font-size: 11px;
-}
-
-/* =========================================
-   SCRUM-194 - CLOSE JOB CONFIRMATION MODAL
-   ========================================= */
-
-/* SUCCESS MESSAGE */
 
 .close-success-message {
-    margin-bottom: 20px;
-    padding: 15px 18px;
+    margin-bottom: var(--space-4);
+    padding: var(--space-3) var(--space-4);
     border: 1px solid #86efac;
-    border-radius: 10px;
+    border-radius: var(--radius-control);
     background: #f0fdf4;
     color: #166534;
-    font-size: 13px;
+    font-size: var(--type-label);
     font-weight: 600;
 }
 
-/* KEYBOARD ACCESSIBILITY */
+/* 9. Accessibility */
 
-.close-job-button:focus-visible {
-    outline: 3px solid #93c5fd;
+.back-link:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
     outline-offset: 3px;
+    border-radius: var(--radius-control);
 }
 
-/* =========================================
-   RESPONSIVE STYLES
-   IMPORTANT: MEDIA QUERIES ARE AT THE END
-   ========================================= */
-
-/* SCRUM-190/194: Shared action layout; use flex gap rather than duplicate link margins. */
-.job-actions .edit-link {
-    color: #2563eb;
-    font-weight: 700;
-    text-decoration: none;
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
     white-space: nowrap;
+    border: 0;
 }
 
-.job-actions .edit-link:hover {
-    text-decoration: underline;
+/* 10. Responsive */
+
+@media (max-width: 1023px) {
+    .summary-grid {
+        gap: var(--space-3);
+    }
 }
 
-.job-actions a:focus-visible {
-    outline: 3px solid #93c5fd;
-    outline-offset: 3px;
-}
-
-@media (max-width: 700px) {
+@media (max-width: 767px) {
     .page-content {
-        padding: 28px 16px 50px;
+        padding-block: var(--space-6);
     }
 
-    .page-heading,
-    .pagination {
+    .page-heading {
         flex-direction: column;
         align-items: stretch;
     }
 
     .create-button {
         width: 100%;
+        box-sizing: border-box;
     }
 
-    .pagination-actions {
-        justify-content: space-between;
+    .summary-grid {
+        grid-template-columns: 1fr;
     }
 
-    h1 {
-        font-size: 25px;
+    .summary-content strong {
+        font-size: 1.375rem;
     }
 
-    .job-actions {
+    .jobs-table :is(th, td) {
+        padding: var(--space-3);
+    }
+}
+
+@media (max-width: 479px) {
+    .card-heading {
         flex-direction: column;
-        align-items: flex-end;
-        gap: 8px;
+        align-items: stretch;
+    }
+
+    .refresh-button {
+        width: 100%;
+    }
+
+    .filter-tabs button {
+        flex: 1 1 40%;
     }
 }
