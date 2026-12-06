@@ -1,0 +1,70 @@
+:host { display: block; }
+
+.stage {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
+  padding: 72px var(--layout-gutter);
+  overflow: clip;
+  color: var(--color-text);
+  background: var(--color-page) url('/auth-figma/canvas.svg') center / cover no-repeat;
+  font: 400 14px/22px var(--font-ui);
+}
+
+.decoration { position: absolute; z-index: -1; pointer-events: none; }
+.blue { inset-block-start: -30px; inset-inline-end: 9.03%; }
+.violet { inset-block-end: 30px; inset-inline-start: 9.72%; }
+
+.masthead {
+  position: absolute;
+  inset: 42px clamp(24px, 3.9vw, 56px) auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.brand:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 4px; border-radius: var(--radius-control); }
+
+.mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  color: var(--color-on-primary);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.mark img { position: absolute; inset: 0; }
+.mark span { position: relative; }
+.brand strong { display: block; font-size: 16px; line-height: 20px; }
+.brand small { display: block; color: var(--color-text-muted); font-size: 10px; line-height: 16px; }
+.copyright { color: var(--color-text-muted); font-size: 11px; white-space: nowrap; }
+
+@media (max-width: 899px) {
+  .stage { padding-block-start: 96px; }
+  .masthead { inset-block-start: 24px; }
+  .blue { inset-inline-end: -85px; inset-block-start: -85px; }
+  .violet { inset-inline-start: -100px; inset-block-end: 12px; }
+}
+
+@media (max-width: 559px) {
+  .stage { grid-template-rows: auto 1fr; padding-block: 20px 32px; row-gap: 24px; }
+  .masthead { position: static; justify-self: stretch; }
+  .brand { gap: var(--space-2); }
+}

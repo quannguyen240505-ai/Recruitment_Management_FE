@@ -1,7 +1,13 @@
+.auth-page { --auth-card-width: 580px; --auth-card-height: 756px; --auth-card-inline: 54px; --auth-card-top: 28px; }
+.register-form { margin-block-start: var(--space-6); }
+.register-links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1); }
+.register-success .auth-card { min-block-size: 450px; }
+
 @media (min-width: 768px) {
-  .register-form {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-  .register-form .auth-submit { grid-column: 1 / -1; }
+  .register-form { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .register-form :is(.field-wide, .auth-submit) { grid-column: 1 / -1; }
+}
+
+@media (max-width: 559px) {
+  .register-success .auth-card { min-block-size: 0; }
 }

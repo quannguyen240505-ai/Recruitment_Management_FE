@@ -1,23 +1,27 @@
-.google-button-wrapper { margin-block-start: var(--space-4); }
-.google-button-host { inline-size: min(100%, 400px); min-block-size: 40px; }
+.auth-page { --auth-card-width: 500px; --auth-card-height: 664px; --auth-card-inline: 50px; --auth-card-top: 32px; }
+
+.google-button-wrapper { margin-block-start: var(--space-8); }
+.google-button-host {
+  display: grid;
+  align-items: center;
+  inline-size: min(100%, 400px);
+  min-block-size: 48px;
+  overflow: clip;
+}
 
 .auth-divider {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-4) 0 0;
+  gap: var(--space-4);
+  margin: 18px 0 var(--space-4);
   color: var(--color-text-muted);
-  font-size: var(--type-label);
+  font-size: 12px;
+  line-height: 18px;
   text-align: center;
 }
-
 .auth-divider::before, .auth-divider::after {
   content: '';
-  flex: 1;
+  flex: 1 1 0;
   border-block-start: 1px solid var(--color-border);
 }
-
-.forgot-password-link {
-  justify-self: end;
-  font-size: var(--type-label);
-}
+.forgot-password-link { justify-self: end; font-size: 12px; }

@@ -1,39 +1,44 @@
-<app-shell lang="vi">
-  <main class="auth-page auth-page-wide">
+<app-auth-layout>
+  <main class="auth-page" [class.register-success]="isSuccess">
     <app-ui-card class="auth-card">
       @if (isSuccess) {
       <section class="auth-success" aria-labelledby="auth-success-title">
         <span class="success-mark" aria-hidden="true">✓</span>
         <h1 id="auth-success-title">Đăng ký thành công</h1>
-        <p role="status">Tài khoản đã được tạo. Hãy đăng nhập để tiếp tục.</p>
-        <a routerLink="/login" recruitlyButton="primary">Đến trang đăng nhập</a>
+        <p role="status">Tài khoản của bạn đã được tạo thành công.</p>
+        <div class="success-note">
+          <strong>Chào mừng bạn đến với Recruitly</strong>
+          <p>Hãy đăng nhập để tiếp tục.</p>
+        </div>
+        <a routerLink="/login" recruitlyButton="primary">Đi đến đăng nhập</a>
+        <a routerLink="/">Quay về trang chủ</a>
       </section>
       } @else {
       <div class="auth-heading">
         <h1>Tạo tài khoản</h1>
-        <p>Đăng ký tài khoản Recruitly để tìm việc và quản lý hồ sơ ứng tuyển.</p>
+        <p>Bắt đầu với Recruitly trong vài phút.</p>
       </div>
       @if (errorMessage) {
         <app-page-state kind="error" [title]="errorMessage" />
       }
       <form [formGroup]="registerForm" (ngSubmit)="submit()" class="register-form" novalidate>
-        <app-form-field #fullNameField="recruitlyField" controlId="fullName" label="Họ và tên"
+        <app-form-field class="field-wide" #fullNameField="recruitlyField" controlId="fullName" label="Họ và tên"
           [required]="true" [error]="getError('fullName')">
           <input id="fullName" formControlName="fullName" type="text" autocomplete="name"
             placeholder="Nhập họ và tên" required [attr.aria-describedby]="fullNameField.describedBy()"
             [attr.aria-invalid]="fullNameField.invalid()" />
+        </app-form-field>
+        <app-form-field class="field-wide" #emailField="recruitlyField" controlId="email" label="Email"
+          [required]="true" [error]="getError('email')">
+          <input id="email" formControlName="email" type="email" autocomplete="email"
+            placeholder="ten@example.com" required [attr.aria-describedby]="emailField.describedBy()"
+            [attr.aria-invalid]="emailField.invalid()" />
         </app-form-field>
         <app-form-field #usernameField="recruitlyField" controlId="username" label="Tên đăng nhập"
           [required]="true" [error]="getError('username')">
           <input id="username" formControlName="username" type="text" autocomplete="username"
             placeholder="Nhập tên đăng nhập" required [attr.aria-describedby]="usernameField.describedBy()"
             [attr.aria-invalid]="usernameField.invalid()" />
-        </app-form-field>
-        <app-form-field #emailField="recruitlyField" controlId="email" label="Email"
-          [required]="true" [error]="getError('email')">
-          <input id="email" formControlName="email" type="email" autocomplete="email"
-            placeholder="ten@example.com" required [attr.aria-describedby]="emailField.describedBy()"
-            [attr.aria-invalid]="emailField.invalid()" />
         </app-form-field>
         <app-form-field #phoneNumberField="recruitlyField" controlId="phoneNumber" label="Số điện thoại"
           [required]="true" [error]="getError('phoneNumber')">
@@ -50,7 +55,12 @@
             <button type="button" recruitlyButton="text" [attr.aria-controls]="'password'"
               [attr.aria-label]="showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
               [attr.aria-pressed]="showPassword" (click)="showPassword = !showPassword">
-              {{ showPassword ? 'Ẩn' : 'Hiện' }}
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+                <circle cx="12" cy="12" r="2.75" />
+                @if (showPassword) { <path d="m4 4 16 16" /> }
+              </svg>
             </button>
           </div>
         </app-form-field>
@@ -63,19 +73,24 @@
             <button type="button" recruitlyButton="text" [attr.aria-controls]="'confirmPassword'"
               [attr.aria-label]="showConfirmPassword ? 'Ẩn mật khẩu xác nhận' : 'Hiện mật khẩu xác nhận'"
               [attr.aria-pressed]="showConfirmPassword" (click)="showConfirmPassword = !showConfirmPassword">
-              {{ showConfirmPassword ? 'Ẩn' : 'Hiện' }}
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+                <circle cx="12" cy="12" r="2.75" />
+                @if (showConfirmPassword) { <path d="m4 4 16 16" /> }
+              </svg>
             </button>
           </div>
         </app-form-field>
         <button type="submit" class="auth-submit" recruitlyButton="primary" [disabled]="isLoading" [busy]="isLoading">
-          {{ isLoading ? 'Đang tạo tài khoản…' : 'Đăng ký' }}
+          {{ isLoading ? 'Đang tạo tài khoản…' : 'Tạo tài khoản' }}
         </button>
       </form>
-      <div class="auth-links">
+      <div class="auth-links register-links">
         <span>Đã có tài khoản?</span>
         <a routerLink="/login">Đăng nhập ngay</a>
       </div>
       }
     </app-ui-card>
   </main>
-</app-shell>
+</app-auth-layout>

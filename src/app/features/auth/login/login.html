@@ -1,9 +1,9 @@
-<app-shell lang="vi">
+<app-auth-layout>
   <main class="auth-page">
     <app-ui-card class="auth-card">
       <div class="auth-heading">
         <h1>Đăng nhập</h1>
-        <p>Đăng nhập để tiếp tục sử dụng Recruitly.</p>
+        <p>Chào mừng bạn quay lại hệ thống tuyển dụng.</p>
       </div>
       <div class="google-button-wrapper">
         <div #googleButtonHost class="google-button-host"></div>
@@ -11,7 +11,7 @@
           <app-page-state kind="loading" title="Đang xác thực với Google…" />
         }
       </div>
-      <p class="auth-divider">hoặc dùng tài khoản Recruitly</p>
+      <p class="auth-divider">hoặc</p>
 
       <form [formGroup]="loginForm" (ngSubmit)="submit()" novalidate>
         <app-form-field #usernameField="recruitlyField" controlId="username" label="Tên đăng nhập"
@@ -29,7 +29,12 @@
             <button type="button" recruitlyButton="text" [attr.aria-controls]="'password'"
               [attr.aria-label]="showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
               [attr.aria-pressed]="showPassword" (click)="showPassword = !showPassword">
-              {{ showPassword ? 'Ẩn' : 'Hiện' }}
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+                <circle cx="12" cy="12" r="2.75" />
+                @if (showPassword) { <path d="m4 4 16 16" /> }
+              </svg>
             </button>
           </div>
         </app-form-field>
@@ -47,4 +52,4 @@
       </div>
     </app-ui-card>
   </main>
-</app-shell>
+</app-auth-layout>

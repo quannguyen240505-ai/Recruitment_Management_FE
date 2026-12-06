@@ -25,8 +25,26 @@ describe('Authentication and overview layouts', () => {
   });
 
   it.each([
-    ['/login', 'Đăng nhập', false],
-    ['/register', 'Tạo tài khoản', false],
+    ['/login', 'Đăng nhập'],
+    ['/register', 'Tạo tài khoản'],
+  ] as const)('mounts the standalone auth layout on %s', async (path, heading) => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    fixture.detectChanges();
+    await router.navigateByUrl(path);
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(router.url).toBe(path);
+    expect(root.querySelector('app-auth-layout')).not.toBeNull();
+    expect(root.querySelectorAll('header')).toHaveLength(1);
+    expect(root.querySelectorAll('footer')).toHaveLength(0);
+    expect(root.querySelector('main h1')?.textContent?.trim()).toBe(heading);
+    expect(root.querySelector('header a.brand')?.getAttribute('href')).toBe('/');
+  });
+
+
+  it.each([
     ['/forgot-password', 'Quên mật khẩu', false],
     ['/reset-password', 'Đặt lại mật khẩu', false],
     ['/change-password', 'Đổi mật khẩu', true],
