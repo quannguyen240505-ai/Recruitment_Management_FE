@@ -1,21 +1,44 @@
+/* =========================================
+   1. PAGE FOUNDATION
+   ========================================= */
+
 :host {
     display: block;
     color: #172033;
     font-family: Arial, sans-serif;
+
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --heading: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --background: #f5f7fb;
+    --surface: #ffffff;
+    --surface-muted: #f8fafc;
 }
 
 .applications-page {
     min-height: 100vh;
-    background: #f5f7fb;
+    background: var(--background);
 }
+
+.page-content {
+    max-width: 1200px;
+    margin: auto;
+    padding: 30px 24px;
+}
+
+/* =========================================
+   2. HEADER AND NAVIGATION
+   ========================================= */
 
 .page-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 18px 5%;
-    background: white;
-    border-bottom: 1px solid #e2e8f0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
 }
 
 .brand {
@@ -32,23 +55,20 @@
     place-items: center;
     width: 36px;
     height: 36px;
-    background: #2563eb;
+    background: var(--primary);
     color: white;
     border-radius: 9px;
     font-weight: 700;
 }
 
-.page-content {
-    max-width: 1200px;
-    margin: auto;
-    padding: 30px 24px;
-}
-
-.back-link,
-.detail-link {
-    color: #2563eb;
+.back-link {
+    color: var(--primary);
     text-decoration: none;
     font-weight: 600;
+}
+
+.back-link:hover {
+    text-decoration: underline;
 }
 
 .page-heading {
@@ -59,48 +79,105 @@
     gap: 16px;
 }
 
-.eyebrow {
-    color: #2563eb;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 1px;
-}
-
-h1 {
+.page-heading h1 {
     margin: 8px 0;
-    font-size: 30px;
+    font-size: 28px;
+    letter-spacing: -0.6px;
+    color: var(--heading);
 }
 
 .page-heading p {
-    color: #64748b;
+    color: var(--muted);
 }
+
+.page-heading .eyebrow {
+    color: var(--primary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+}
+
+/* =========================================
+   3. SUMMARY CARDS
+   ========================================= */
 
 .summary-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
-    margin-bottom: 24px;
+    margin-bottom: 20px;
 }
 
 .summary-card,
 .applications-card {
-    background: white;
-    border: 1px solid #e2e8f0;
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
     border-radius: 12px;
+}
+
+.summary-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 20px;
+}
+
+.summary-icon {
+    display: grid;
+    place-items: center;
+    width: 50px;
+    height: 50px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: #eff6ff;
+    color: var(--primary);
+}
+
+.summary-content {
+    min-width: 0;
+}
+
+.summary-content span {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.summary-content strong {
+    display: block;
+    margin-top: 4px;
+    font-size: 26px;
+    color: var(--heading);
+}
+
+/* =========================================
+   4. APPLICATIONS CARD
+   ========================================= */
+
+.applications-card {
     padding: 22px;
 }
 
-.summary-card span {
-    display: block;
-    color: #64748b;
-    font-size: 14px;
+.table-heading {
+    margin-bottom: 20px;
 }
 
-.summary-card strong {
-    display: block;
-    font-size: 30px;
-    margin-top: 10px;
+.table-heading h2 {
+    margin: 0 0 6px;
+    font-size: 19px;
+    color: var(--heading);
 }
+
+.table-heading p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* =========================================
+   5. FILTERS AND FORM CONTROLS
+   ========================================= */
 
 .filters {
     display: flex;
@@ -108,18 +185,26 @@ h1 {
     flex-wrap: wrap;
     gap: 12px;
     margin-bottom: 24px;
+    padding: 16px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: 10px;
 }
 
-.field {
+.filters .field {
     flex: 1;
     min-width: 180px;
 }
 
+.filters .field:first-child {
+    flex: 2;
+}
+
 label {
     display: block;
+    margin-bottom: 8px;
     font-size: 14px;
     font-weight: 600;
-    margin-bottom: 8px;
 }
 
 input,
@@ -128,9 +213,15 @@ button {
     box-sizing: border-box;
     padding: 11px 14px;
     border: 1px solid #cbd5e1;
-    border-radius: 7px;
-    background: white;
+    border-radius: 8px;
+    background: var(--surface);
     font: inherit;
+}
+
+.filters input,
+.filters select,
+.filters button {
+    min-height: 44px;
 }
 
 .field input,
@@ -143,50 +234,199 @@ button {
 }
 
 button:disabled {
-    opacity: .5;
+    opacity: 0.5;
     cursor: not-allowed;
 }
 
-.primary-button {
-    background: #2563eb;
-    border-color: #2563eb;
-    color: white;
+input:focus,
+select:focus {
+    outline: 2px solid #93c5fd;
+    border-color: var(--primary);
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 3px solid #93c5fd;
+    outline-offset: 3px;
+}
+
+.primary-button,
+.secondary-button {
     font-weight: 600;
+}
+
+.primary-button {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: white;
+}
+
+.primary-button:hover:not(:disabled) {
+    background: var(--primary-hover);
 }
 
 .secondary-button {
     color: #334155;
-    font-weight: 600;
 }
 
+.secondary-button:hover:not(:disabled) {
+    background: #f1f5f9;
+}
+
+/* =========================================
+   6. APPLICATION TABLE
+   ========================================= */
+
 .table-wrapper {
+    max-width: 100%;
     overflow-x: auto;
 }
 
 table {
     width: 100%;
+    min-width: 820px;
     border-collapse: collapse;
     white-space: nowrap;
 }
 
 th,
 td {
-    padding: 16px 12px;
     text-align: left;
-    border-bottom: 1px solid #e2e8f0;
-    font-size: 14px;
 }
 
-th {
+thead th {
+    padding: 16px;
+    background: var(--surface-muted);
     color: #475569;
-    background: #f8fafc;
+    font-size: 12px;
+    font-weight: 600;
+    border-bottom: 1px solid var(--border);
 }
+
+tbody td {
+    padding: 18px 16px;
+    font-size: 14px;
+    vertical-align: middle;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+tbody tr {
+    transition: background 0.2s ease;
+}
+
+tbody tr:hover {
+    background: var(--surface-muted);
+}
+
+/* =========================================
+   7. CANDIDATE IDENTITY
+   ========================================= */
+
+.candidate-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 200px;
+}
+
+.candidate-avatar {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #dbeafe;
+    color: var(--primary-hover);
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.candidate-identity,
+.cv-content {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.candidate-identity {
+    gap: 5px;
+    white-space: normal;
+}
+
+.candidate-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--heading);
+    overflow-wrap: anywhere;
+}
+
+.candidate-email {
+    font-size: 12px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+/* =========================================
+   8. SCRUM-199: SUBMITTED CV
+   ========================================= */
+
+.cv-cell {
+    min-width: 220px;
+    max-width: 280px;
+    white-space: normal;
+}
+
+.submitted-cv {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    background: #f0f6ff;
+    border: 1px solid #dbeafe;
+    border-radius: 8px;
+}
+
+.submitted-cv svg {
+    flex-shrink: 0;
+    color: var(--primary);
+}
+
+.cv-content {
+    gap: 4px;
+    flex: 1;
+}
+
+.cv-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #1e40af;
+}
+
+.cv-reference {
+    font-family: monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #475569;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.cv-unavailable {
+    font-size: 12px;
+    font-style: italic;
+    color: var(--muted);
+}
+
+/* =========================================
+   9. APPLICATION STATUS
+   ========================================= */
 
 .status-badge {
     display: inline-block;
     padding: 6px 10px;
     border-radius: 20px;
-    background: #e2e8f0;
+    background: var(--border);
     color: #334155;
     font-size: 12px;
     font-weight: 600;
@@ -218,15 +458,48 @@ th {
     background: #fee2e2;
 }
 
+/* =========================================
+   10. TABLE ACTIONS
+   ========================================= */
+
+.detail-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 20px;
+    padding: 10px 16px;
+    background: var(--primary);
+    color: white;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.2s ease;
+}
+
+.detail-link:hover {
+    background: var(--primary-hover);
+    color: white;
+}
+
+/* =========================================
+   11. LOADING, EMPTY AND ERROR STATES
+   ========================================= */
+
 .state {
     padding: 48px 16px;
     text-align: center;
-    color: #64748b;
+    color: var(--muted);
 }
 
 .error-state {
     color: #b91c1c;
 }
+
+/* =========================================
+   12. PAGINATION
+   ========================================= */
 
 .pagination,
 .pagination-actions {
@@ -239,6 +512,7 @@ th {
 .pagination {
     justify-content: space-between;
     margin-top: 22px;
+    padding-top: 4px;
     font-size: 14px;
 }
 
@@ -246,7 +520,11 @@ th {
     margin: 0;
 }
 
-@media (max-width: 700px) {
+/* =========================================
+   13. RESPONSIVE DESIGN
+   ========================================= */
+
+@media (max-width: 768px) {
     .page-content {
         padding: 20px 12px;
     }
@@ -259,5 +537,77 @@ th {
     .summary-card,
     .applications-card {
         padding: 14px;
+    }
+
+    .summary-card {
+        gap: 12px;
+    }
+
+    .summary-icon {
+        width: 40px;
+        height: 40px;
+    }
+
+    .summary-content strong {
+        font-size: 22px;
+    }
+
+    .filters .field,
+    .filters .field:first-child {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .candidate-avatar {
+        width: 36px;
+        height: 36px;
+        font-size: 14px;
+    }
+
+    .candidate-info {
+        gap: 8px;
+    }
+
+    thead th,
+    tbody td {
+        padding: 12px;
+    }
+
+    .cv-cell {
+        min-width: 170px;
+    }
+
+    .pagination {
+        justify-content: center;
+    }
+}
+
+@media (max-width: 480px) {
+    .summary-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .page-heading h1 {
+        font-size: 24px;
+    }
+
+    .filters {
+        padding: 12px;
+    }
+
+    .filters button {
+        flex: 1;
+    }
+
+    .pagination-actions {
+        justify-content: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    tbody tr,
+    .detail-link {
+        transition: none;
     }
 }
