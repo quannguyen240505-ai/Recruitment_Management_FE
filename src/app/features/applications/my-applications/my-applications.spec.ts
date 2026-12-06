@@ -88,7 +88,7 @@ describe('SCRUM-182: MyApplications UI', () => {
         expect(content).toContain('Đã ứng tuyển')
         // SCRUM-197: Verify submitted CV information
         expect(content).toContain('CV đã nộp');
-        expect(content).toContain('CV-001');;
+        expect(content).toContain('CV-001');
 
         const detailLink =
             fixture.nativeElement.querySelector('.btn-detail');

@@ -500,3 +500,9 @@ a:focus-visible {
         font-size: 12px;
     }
 }
+
+@media (max-width: 768px) {
+    .btn-detail {
+        margin-bottom: 0;
+    }
+}
