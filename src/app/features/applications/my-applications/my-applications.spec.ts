@@ -85,7 +85,10 @@ describe('SCRUM-182: MyApplications UI', () => {
 
         expect(content).toContain('Frontend Developer');
         expect(content).toContain('ABC Company');
-        expect(content).toContain('Đã ứng tuyển');
+        expect(content).toContain('Đã ứng tuyển')
+        // SCRUM-197: Verify submitted CV information
+        expect(content).toContain('CV đã nộp');
+        expect(content).toContain('CV-001');
 
         const detailLink =
             fixture.nativeElement.querySelector('.btn-detail');
@@ -318,5 +321,27 @@ describe('SCRUM-182: MyApplications UI', () => {
         expect(pending.observers.length).toBe(0);
         expect(component.loading()).toBe(false);
         expect(component.applications()).toHaveLength(1);
+    });
+    // SCRUM-197: Handle legacy applications without CV
+    it('should handle an application without CV information', () => {
+        getMyApplications.mockReturnValue(
+            of({
+                ...mockResponse,
+                items: [
+                    {
+                        ...mockResponse.items[0],
+                        cvId: null
+                    }
+                ]
+            })
+        );
+
+        component.refresh();
+        fixture.detectChanges();
+
+        const content = fixture.nativeElement.textContent;
+
+        expect(content).toContain('CV đã nộp');
+        expect(content).toContain('Không có thông tin CV');
     });
 });
