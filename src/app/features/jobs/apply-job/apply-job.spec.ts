@@ -23,7 +23,7 @@ describe('SCRUM-178 ApplyJob modal', () => {
     });
     http = TestBed.inject(HttpTestingController);
   });
-  afterEach(() => { http.verify(); localStorage.clear(); });
+  afterEach(() => { http.verify(); vi.restoreAllMocks(); localStorage.clear(); });
 
   function candidate(): void {
     localStorage.setItem('access_token','test-token');
@@ -35,6 +35,9 @@ describe('SCRUM-178 ApplyJob modal', () => {
     fixture.componentRef.setInput('status','OPEN');
     fixture.componentRef.setInput('deadline','2099-12-31T00:00:00Z');
     fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    dialog.showModal = () => dialog.setAttribute('open', '');
+    dialog.close = () => dialog.removeAttribute('open');
     return fixture;
   }
 
@@ -174,6 +177,46 @@ describe('SCRUM-178 ApplyJob modal', () => {
     post.flush(application,{status:201,statusText:'Created'});
     f.detectChanges(); http.expectOne(appUrl).flush([]);
     expect(c.existing()).toBeNull(); expect(c.success()).toBe(''); expect(c.dialogOpen()).toBe(false);
+  });
+  it('opens shared modal, focuses Cancel, and restores focus on Escape', () => {
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue({length:1} as DOMRectList);
+    candidate();
+    const f = mount();
+    http.expectOne(appUrl).flush([]);
+    f.detectChanges();
+    const opener = f.nativeElement.querySelector('button.apply-button') as HTMLButtonElement;
+    opener.focus(); opener.click();
+    http.expectOne(cvUrl).flush([cv]);
+    f.detectChanges();
+    const dialog = f.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    const cancel = Array.from(dialog.querySelectorAll('button')).find(b => b.textContent?.trim() === 'Hủy')!;
+    expect(dialog.open).toBe(true);
+    expect(document.activeElement).toBe(cancel);
+    expect(dialog.getAttribute('aria-labelledby')).toBe('apply-job-title');
+    cancel.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true, cancelable:true}));
+    f.detectChanges();
+    expect(f.componentInstance.dialogOpen()).toBe(false);
+    expect(dialog.open).toBe(false);
+    expect(document.activeElement).toBe(opener);
+    http.expectNone(req => req.method === 'POST');
+  });
+
+  it('blocks shared modal dismissal while the application POST is pending', () => {
+    candidate(); const f = mount(); const c = f.componentInstance;
+    http.expectOne(appUrl).flush([]); c.openDialog(); http.expectOne(cvUrl).flush([cv]);
+    c.selectCv('cv1'); f.detectChanges(); c.submit();
+    const post = http.expectOne(req => req.method === 'POST' && req.url === appUrl);
+    f.detectChanges();
+    const dialog = f.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    expect(dialog.open).toBe(true);
+    expect(dialog.getAttribute('aria-busy')).toBe('true');
+    dialog.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true, cancelable:true}));
+    expect(c.dialogOpen()).toBe(true);
+    expect(dialog.querySelector<HTMLButtonElement>('button[aria-label="Đóng hộp thoại"]')?.disabled).toBe(true);
+    post.flush(application, {status:201,statusText:'Created'});
+    f.detectChanges();
+    expect(c.dialogOpen()).toBe(false);
+    expect(dialog.open).toBe(false);
   });
   it('rejects a deadline equal to UTC today', () => {
     candidate(); const f=mount(); http.expectOne(appUrl).flush([]);

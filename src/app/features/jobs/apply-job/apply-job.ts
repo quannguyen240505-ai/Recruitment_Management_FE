@@ -1,6 +1,9 @@
 import { DatePipe } from '@angular/common';
+import { UiDialog } from '../../../shared/ui/dialog/ui-dialog';
+import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
+import { PageState } from '../../../shared/ui/page-state/page-state';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, HostListener, Injector, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, Injector, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { finalize, Subscription } from 'rxjs';
@@ -11,7 +14,7 @@ import { JobApplication, JobApplicationsService } from '../../../core/services/j
 
 type ViewerRole = 'GUEST' | 'CANDIDATE' | 'OTHER';
 
-@Component({selector:'app-apply-job',standalone:true,imports:[DatePipe,RouterLink],
+@Component({selector:'app-apply-job',standalone:true,imports:[DatePipe,RouterLink,UiDialog,RecruitlyButton,PageState],
   templateUrl:'./apply-job.html',styleUrl:'./apply-job.css'})
 export class ApplyJob {
   readonly jobId = input.required<string>();
@@ -141,8 +144,6 @@ export class ApplyJob {
     if (this.submitting()) return;
     this.dialogOpen.set(false); this.cvRequest?.unsubscribe(); this.selectedCvId.set(''); this.applyError.set('');
   }
-  @HostListener('document:keydown.escape')
-  onEscape(): void { if (this.dialogOpen()) this.closeDialog(); }
   submit(): void {
     if (!this.dialogOpen() || this.submitting() || this.loadingCvs() || this.checking() || this.checkError() ||
         this.viewer() !== 'CANDIDATE' || !this.isCurrent(this.activeKey) || !this.isAvailableNow() || this.existing()) return;

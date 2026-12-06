@@ -71,6 +71,27 @@ describe('JobDetail - SCRUM-147', () => {
         harness = await RouterTestingHarness.create();
     });
 
+    it('renders exactly one shared shell, header and footer', async () => {
+        await harness.navigateByUrl('/jobs/job-001', JobDetail);
+        const root = harness.routeNativeElement!;
+        expect(root.querySelectorAll('app-shell')).toHaveLength(1);
+        expect(root.querySelectorAll('app-shared-header')).toHaveLength(1);
+        expect(root.querySelectorAll('app-shared-footer')).toHaveLength(1);
+        expect(root.querySelectorAll('main')).toHaveLength(1);
+        expect(root.querySelector('.page-header')).toBeNull();
+        expect(root.querySelector('app-shared-header a.brand')?.getAttribute('href')).toBe('/');
+    });
+
+    it('keeps real job details and normalizes numeric experience for display only', async () => {
+        getJobDetail.mockReturnValue(of({...mockJob, experience:'2'}));
+        const c = await harness.navigateByUrl('/jobs/job-001', JobDetail);
+        expect(c.job()?.experience).toBe('2');
+        expect(c.experienceLabel('2')).toBe('2 năm');
+        expect(c.experienceLabel('0')).toBe('Không yêu cầu');
+        expect(harness.routeNativeElement?.textContent).toContain('2 năm');
+        expect(harness.routeNativeElement?.textContent).toContain(mockJob.description);
+        expect(harness.routeNativeElement?.textContent).toContain(mockJob.requirements);
+    });
     // TEST 1 - Load successful job
     it('should load job details successfully', async () => {
         const component = await harness.navigateByUrl(

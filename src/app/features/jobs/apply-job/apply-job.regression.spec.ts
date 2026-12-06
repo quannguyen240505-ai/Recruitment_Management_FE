@@ -40,6 +40,9 @@ describe('SCRUM-179 ApplyJob regression tests', () => {
     fixture.componentRef.setInput('status', status);
     fixture.componentRef.setInput('deadline', deadline);
     fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    dialog.showModal = () => dialog.setAttribute('open', '');
+    dialog.close = () => dialog.removeAttribute('open');
     return fixture;
   }
 

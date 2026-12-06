@@ -1,4 +1,8 @@
 import { DatePipe } from '@angular/common';
+import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { UiCard } from '../../../shared/ui/card/ui-card';
+import { PageState } from '../../../shared/ui/page-state/page-state';
+import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { FavoriteToggle } from '../favorite-toggle/favorite-toggle';
 import { ApplyJob } from '../apply-job/apply-job';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -28,7 +32,7 @@ import {
 @Component({
   selector: 'app-job-detail',
   standalone: true,
-  imports: [RouterLink, DatePipe, FavoriteToggle, ApplyJob],
+  imports: [RouterLink, DatePipe, FavoriteToggle, ApplyJob, AppShell, UiCard, PageState, RecruitlyButton],
   templateUrl: './job-detail.html',
   styleUrl: './job-detail.css'
 })
@@ -119,6 +123,12 @@ export class JobDetail {
     };
 
     return labels[jobType] ?? jobType;
+  }
+
+  experienceLabel(experience: string): string {
+    const value = experience?.trim() ?? '';
+    if (value === '0') return 'Không yêu cầu';
+    return /^\d+$/.test(value) ? `${value} năm` : value || 'Chưa cập nhật';
   }
 
   getStatusLabel(status: string): string {
