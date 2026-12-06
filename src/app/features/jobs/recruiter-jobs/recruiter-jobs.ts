@@ -27,6 +27,12 @@ import {
 } from '../../../core/services/job';
 
 import { CloseJobDialog } from './close-job-dialog/close-job-dialog';
+import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
+import { UiCard } from '../../../shared/ui/card/ui-card';
+import { TableFrame } from '../../../shared/ui/table-frame/table-frame';
+import { Pagination } from '../../../shared/ui/pagination/pagination';
+import { PageState } from '../../../shared/ui/page-state/page-state';
 
 type StatusFilter = JobStatus | 'ALL';
 
@@ -36,7 +42,13 @@ type StatusFilter = JobStatus | 'ALL';
   imports: [
     RouterLink,
     DatePipe,
-    CloseJobDialog
+    CloseJobDialog,
+    AppShell,
+    RecruitlyButton,
+    UiCard,
+    TableFrame,
+    Pagination,
+    PageState
   ],
   templateUrl: './recruiter-jobs.html',
   styleUrl: './recruiter-jobs.css'

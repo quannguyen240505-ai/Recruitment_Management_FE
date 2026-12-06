@@ -31,10 +31,14 @@ import {
     RecruiterApplicationService
 } from '../../../core/services/recruiter-application.service';
 
+import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
+import { UiCard } from '../../../shared/ui/card/ui-card';
+import { PageState } from '../../../shared/ui/page-state/page-state';
 @Component({
     selector: 'app-recruiter-application-detail',
     standalone: true,
-    imports: [RouterLink, DatePipe],
+    imports: [RouterLink, DatePipe, AppShell, RecruitlyButton, UiCard, PageState],
     templateUrl: './recruiter-application-detail.html',
     styleUrl: './recruiter-application-detail.css'
 })
@@ -369,7 +373,6 @@ export class RecruiterApplicationDetail {
             /[^a-zA-Z0-9_-]/g,
             '_'
         );
-
         return `CV-${safeId}${extension}`;
     }
 }
