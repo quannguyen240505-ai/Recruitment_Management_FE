@@ -51,7 +51,7 @@ describe('SCRUM-182: ApplicationDetail UI', () => {
         TestBed.configureTestingModule({
             imports: [ApplicationDetail],
             providers: [
-                { provide: Auth, useValue: { clearSession } },
+                { provide: Auth, useValue: { clearSession, isAuthenticated: () => true, currentRole: () => 'CANDIDATE', logout: vi.fn() } },
                 provideRouter([
                     {
                         path: 'candidate/applications/:applicationId',
@@ -69,6 +69,15 @@ describe('SCRUM-182: ApplicationDetail UI', () => {
 
         harness = await RouterTestingHarness.create();
         vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    });
+
+    it('renders exactly one shared header, footer and main', async () => {
+        await harness.navigateByUrl('/candidate/applications/APP-001', ApplicationDetail);
+        const root = harness.routeNativeElement!;
+        expect(root.querySelectorAll('app-shell')).toHaveLength(1);
+        expect(root.querySelectorAll('header')).toHaveLength(1);
+        expect(root.querySelectorAll('footer')).toHaveLength(1);
+        expect(root.querySelectorAll('main')).toHaveLength(1);
     });
 
     // TEST 1: Component khởi tạo thành công
