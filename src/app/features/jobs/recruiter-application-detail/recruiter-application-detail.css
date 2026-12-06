@@ -1,7 +1,17 @@
+/* ===== Page foundation ===== */
+
 :host {
     display: block;
     font-family: Arial, sans-serif;
     color: #172033;
+
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --heading: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --surface: #ffffff;
+    --surface-muted: #f8fafc;
 }
 
 .detail-page {
@@ -9,13 +19,22 @@
     background: #f5f7fb;
 }
 
+.page-content {
+    max-width: 1000px;
+    margin: auto;
+    padding: 30px 24px;
+}
+
+/* ===== Shared header ===== */
+
 .page-header {
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     padding: 18px 5%;
-    background: white;
-    border-bottom: 1px solid #e2e8f0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
 }
 
 .brand {
@@ -33,141 +52,418 @@
     width: 36px;
     height: 36px;
     border-radius: 9px;
-    background: #2563eb;
+    background: var(--primary);
     color: white;
     font-weight: 700;
 }
 
-.page-content {
-    max-width: 1000px;
-    margin: auto;
-    padding: 30px 24px;
+.workspace-label {
+    text-align: right;
 }
 
+/* ===== Navigation and heading ===== */
+
 .back-link {
-    color: #2563eb;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--primary);
     text-decoration: none;
+    font-size: 14px;
     font-weight: 600;
 }
 
-h1 {
-    margin: 24px 0;
-    font-size: 28px;
+.back-link:hover {
+    text-decoration: underline;
 }
 
-h2 {
-    margin: 0 0 16px;
-    font-size: 20px;
+.page-heading {
+    margin: 24px 0;
 }
+
+.eyebrow,
+.section-label {
+    color: var(--primary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+}
+
+.eyebrow {
+    margin: 0 0 8px;
+}
+
+h1 {
+    margin: 0 0 8px;
+    color: var(--heading);
+    font-size: 28px;
+    letter-spacing: -0.6px;
+}
+
+.page-description {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+/* ===== Cards and section headings ===== */
 
 .card {
-    background: white;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 24px;
-    margin-bottom: 20px;
     min-width: 0;
+    padding: 24px;
+    margin-bottom: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
 }
 
-.candidate-header {
+.section-heading,
+.candidate-header,
+.contact-item,
+.cv-panel {
     display: flex;
     align-items: center;
-    gap: 20px;
 }
 
-.candidate-header h2 {
-    margin-bottom: 6px;
+.section-heading {
+    gap: 12px;
+    margin-bottom: 20px;
 }
 
-.candidate-header p {
-    margin: 0 0 12px;
-    color: #64748b;
-    overflow-wrap: anywhere;
+.section-heading h2 {
+    margin: 0 0 5px;
+    color: var(--heading);
+    font-size: 18px;
+}
+
+.section-heading p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.section-icon,
+.contact-icon,
+.cv-file-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    border-radius: 10px;
+}
+
+.section-icon {
+    width: 42px;
+    height: 42px;
+    background: #eff6ff;
+    color: var(--primary);
+}
+
+/* ===== Candidate profile ===== */
+
+.candidate-header {
+    gap: 18px;
 }
 
 .avatar {
     display: grid;
     place-items: center;
-    width: 76px;
-    height: 76px;
+    width: 68px;
+    height: 68px;
     flex-shrink: 0;
     border-radius: 50%;
     background: #dbeafe;
-    color: #1d4ed8;
-    font-size: 30px;
+    color: var(--primary-hover);
+    font-size: 27px;
     font-weight: 700;
 }
+
+.candidate-identity {
+    min-width: 0;
+}
+
+.candidate-identity h2 {
+    margin: 6px 0 10px;
+    color: var(--heading);
+    font-size: 24px;
+    overflow-wrap: anywhere;
+}
+
+/* ===== Application status ===== */
 
 .status {
     display: inline-block;
     padding: 6px 12px;
     border-radius: 20px;
-    background: #dbeafe;
-    color: #1d4ed8;
-    font-size: 13px;
+    background: #e2e8f0;
+    color: #334155;
+    font-size: 12px;
     font-weight: 600;
 }
 
-.detail-grid {
+[data-status="APPLIED"] {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+[data-status="UNDER_REVIEW"] {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+[data-status="SHORTLISTED"],
+[data-status="INTERVIEW"] {
+    background: #ede9fe;
+    color: #6d28d9;
+}
+
+[data-status="ACCEPTED"] {
+    background: #dcfce7;
+    color: #166534;
+}
+
+[data-status="REJECTED"] {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+/* ===== Contact information ===== */
+
+.contact-section {
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+}
+
+.contact-section h3 {
+    margin: 0 0 16px;
+    color: var(--heading);
+    font-size: 15px;
+}
+
+.contact-grid,
+.application-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
+    gap: 18px;
+    margin: 0;
+}
+
+.contact-item {
+    gap: 12px;
+    min-width: 0;
+}
+
+.contact-icon {
+    width: 40px;
+    height: 40px;
+    background: #f1f5f9;
+    color: var(--muted);
+}
+
+.contact-value {
+    min-width: 0;
 }
 
 dt {
-    color: #64748b;
-    font-size: 13px;
     margin-bottom: 6px;
+    color: var(--muted);
+    font-size: 12px;
 }
 
 dd {
-    margin: 0 0 20px;
+    margin: 0;
+    color: #334155;
+    font-size: 14px;
     font-weight: 500;
     overflow-wrap: anywhere;
 }
 
-dd:last-child {
-    margin-bottom: 0;
+/* ===== Application information ===== */
+
+.application-reference {
+    grid-column: 1 / -1;
+    padding: 14px 16px;
+    border-radius: 8px;
+    background: var(--surface-muted);
+}
+
+.reference-code {
+    font-family: monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+/* ===== Submitted CV ===== */
+
+.cv-panel {
+    gap: 16px;
+    padding: 18px;
+    border: 1px solid #dbeafe;
+    border-radius: 10px;
+    background: #f0f6ff;
+}
+
+.cv-file-icon {
+    width: 52px;
+    height: 52px;
+    background: #dbeafe;
+    color: var(--primary);
+}
+
+.cv-information {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+.cv-information dt {
+    color: #1e40af;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.missing-cv {
+    margin: 16px 0 0;
+}
+
+/* ===== Buttons ===== */
+
+button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    background: var(--primary);
+    color: white;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+button:hover:not(:disabled) {
+    background: var(--primary-hover);
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 3px solid #93c5fd;
+    outline-offset: 3px;
+}
+
+.download-cv-button {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+/* ===== Cover letter and empty states ===== */
+
+.cover-letter,
+.empty-letter {
+    margin: 0;
+    padding: 18px;
+    border-radius: 8px;
+    background: var(--surface-muted);
 }
 
 .cover-letter {
+    color: #334155;
+    font-size: 14px;
+    line-height: 1.8;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    line-height: 1.7;
 }
 
-.notice {
-    background: #eff6ff;
+.empty-letter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 10px;
+    color: var(--muted);
+    text-align: center;
+}
+
+.empty-letter svg {
+    color: #94a3b8;
+}
+
+.empty-letter p {
+    margin: 0;
+    font-size: 13px;
+}
+
+.notice,
+.download-error {
     padding: 14px;
     border-radius: 8px;
-    color: #1e40af;
     font-size: 14px;
 }
 
+.notice {
+    margin: 0;
+    background: #eff6ff;
+    color: #1e40af;
+}
+
+.download-error {
+    margin: 12px 0 0;
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
 .state {
+    padding: 40px 20px;
     text-align: center;
-    padding: 40px;
+    color: var(--muted);
 }
 
 .error-state {
     color: #b91c1c;
 }
 
-button {
-    border: none;
-    padding: 12px 18px;
-    border-radius: 7px;
-    background: #2563eb;
-    color: white;
-    cursor: pointer;
+/* ===== Loading indicators ===== */
+
+.spinner,
+.button-spinner {
+    display: inline-block;
+    box-sizing: border-box;
+    width: 26px;
+    height: 26px;
+    border: 3px solid #dbeafe;
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
 }
 
-@media (max-width: 650px) {
-    .detail-grid {
-        grid-template-columns: 1fr;
-        gap: 0;
-    }
+.button-spinner {
+    width: 16px;
+    height: 16px;
+    border-width: 2px;
+    border-color: #93c5fd;
+    border-top-color: white;
+}
 
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ===== Responsive ===== */
+
+@media (max-width: 650px) {
     .page-content {
         padding: 20px 12px;
     }
@@ -176,36 +472,47 @@ button {
         padding: 16px;
     }
 
+    h1 {
+        font-size: 24px;
+    }
+
+    .avatar {
+        width: 52px;
+        height: 52px;
+        font-size: 22px;
+    }
+
+    .candidate-identity h2 {
+        font-size: 20px;
+    }
+
+    .contact-grid,
+    .application-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .cv-panel {
+        flex-wrap: wrap;
+        padding: 14px;
+        gap: 12px;
+    }
+
     .download-cv-button {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 10px 18px;
-        border: none;
-        border-radius: 8px;
-        background: #2563eb;
-        color: #ffffff;
-        font-size: 14px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: background 0.2s ease;
+        width: 100%;
     }
 
-    .download-cv-button:hover:not(:disabled) {
-        background: #1d4ed8;
+    .workspace-label {
+        font-size: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    button {
+        transition: none;
     }
 
-    .download-cv-button:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
-    }
-
-    .download-error {
-        margin-top: 12px;
-        padding: 12px;
-        border-radius: 8px;
-        background: #fef2f2;
-        color: #b91c1c;
-        font-size: 14px;
+    .spinner,
+    .button-spinner {
+        animation: none;
     }
 }
