@@ -4,11 +4,22 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { CreateJobRequest, JobService, JobType } from '../../../core/services/job';
+import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
+import { FormField } from '../../../shared/ui/form-field/form-field';
+import { UiCard } from '../../../shared/ui/card/ui-card';
 
 @Component({
   selector: 'app-create-job',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    AppShell,
+    RecruitlyButton,
+    FormField,
+    UiCard
+  ],
   templateUrl: './create-job.html',
   styleUrl: './create-job.css'
 })
