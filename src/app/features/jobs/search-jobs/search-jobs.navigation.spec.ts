@@ -50,6 +50,55 @@ describe('SCRUM-178 search location and URL persistence', () => {
     expect(restored.page()).toBe(1);
     expect(searchJobs).toHaveBeenLastCalledWith(expect.objectContaining({keyword:'Angular',experience:'10',salaryMin:10000000,page:1,size:10}));
   });
+
+  it('pagination preserves filters and issues exactly one API request', async () => {
+    const harness = await RouterTestingHarness.create();
+    const router = TestBed.inject(Router);
+
+    const component = await harness.navigateByUrl(
+      '/jobs/search?keyword=Angular&location=Quy%20Nhon&jobType=FULL_TIME&experience=10&salaryMin=10000000',
+      SearchJobs
+    );
+
+    const before = searchJobs.mock.calls.length;
+
+    searchJobs.mockReturnValue(of({
+      ...result,
+      page: 1
+    }));
+
+    const next = harness.routeNativeElement!
+      .querySelector<HTMLButtonElement>('app-pagination .page-buttons button:last-child')!;
+
+    next.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(component.page()).toBe(1);
+
+    expect(searchJobs).toHaveBeenCalledTimes(before + 1);
+
+    expect(searchJobs).toHaveBeenLastCalledWith({
+      keyword: 'Angular',
+      location: 'Quy Nhon',
+      jobType: 'FULL_TIME',
+      experience: '10',
+      salaryMin: 10000000,
+      page: 1,
+      size: 10
+    });
+
+    const params = router.parseUrl(router.url).queryParams;
+
+    expect(params).toMatchObject({
+      keyword: 'Angular',
+      location: 'Quy Nhon',
+      jobType: 'FULL_TIME',
+      experience: '10',
+      salaryMin: '10000000',
+      page: '1'
+    });
+  });
   it('clearing filters clears the URL and formatted salary', async () => {
     const harness = await RouterTestingHarness.create();
     const c = await harness.navigateByUrl('/jobs/search?keyword=Java&salaryMin=1000000&page=2',SearchJobs);
