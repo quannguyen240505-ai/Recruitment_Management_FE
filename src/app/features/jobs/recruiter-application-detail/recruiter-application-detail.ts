@@ -1,5 +1,5 @@
 
-import { DatePipe } from '@angular/common';
+import { ApiDate } from '../../../shared/ui/api-date';
 import {
     HttpErrorResponse,
     HttpResponse
@@ -31,14 +31,14 @@ import {
     RecruiterApplicationService
 } from '../../../core/services/recruiter-application.service';
 
-import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { WorkspaceLayout } from '../../../shared/layout/workspace-layout/workspace-layout';
 import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { UiCard } from '../../../shared/ui/card/ui-card';
 import { PageState } from '../../../shared/ui/page-state/page-state';
 @Component({
     selector: 'app-recruiter-application-detail',
     standalone: true,
-    imports: [RouterLink, DatePipe, AppShell, RecruitlyButton, UiCard, PageState],
+    imports: [RouterLink, ApiDate, WorkspaceLayout, RecruitlyButton, UiCard, PageState],
     templateUrl: './recruiter-application-detail.html',
     styleUrl: './recruiter-application-detail.css'
 })

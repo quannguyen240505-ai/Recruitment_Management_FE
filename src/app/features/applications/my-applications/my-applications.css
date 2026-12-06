@@ -1,6 +1,6 @@
 :host { display: block; }
 * { box-sizing: border-box; }
-main {
+.applications-page {
   width: min(var(--layout-max), calc(100% - 2 * var(--layout-gutter)));
   margin-inline: auto;
   padding-block: var(--space-6) var(--space-12);

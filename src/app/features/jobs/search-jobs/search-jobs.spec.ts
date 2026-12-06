@@ -69,6 +69,7 @@ describe('SearchJobs - SCRUM-144', () => {
             isAuthenticated: authState,
             getCurrentRole: () => null,
             currentRole: () => authState() ? 'CANDIDATE' : null,
+            getDisplayName: () => "",
             logout: logoutMock
           }
         }
@@ -459,7 +460,7 @@ describe('SearchJobs - SCRUM-144', () => {
 
     expect(
       fixture.nativeElement.querySelector(
-        'app-shared-header button[aria-controls="recruitly-account"]'
+        'app-workspace-layout button[aria-controls="workspace-account"]'
       )
     ).toBeNull();
   });
@@ -469,13 +470,13 @@ describe('SearchJobs - SCRUM-144', () => {
     fixture.detectChanges();
 
     const logoutButton = fixture.nativeElement.querySelector(
-      'app-shared-header button[aria-controls="recruitly-account"]'
+      'app-workspace-layout button[aria-controls="workspace-account"]'
     );
 
     expect(logoutButton).not.toBeNull();
     (logoutButton as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('#recruitly-account button')?.textContent).toContain('Đăng xuất');
+    expect(fixture.nativeElement.querySelector('#workspace-account button')?.textContent).toContain('Đăng xuất');
 
     expect(
       fixture.nativeElement.querySelector(
@@ -489,14 +490,14 @@ describe('SearchJobs - SCRUM-144', () => {
     fixture.detectChanges();
 
     const logoutButton = fixture.nativeElement.querySelector(
-      'app-shared-header button[aria-controls="recruitly-account"]'
+      'app-workspace-layout button[aria-controls="workspace-account"]'
     ) as HTMLButtonElement;
 
     expect(logoutButton).not.toBeNull();
 
     logoutButton.click();
     fixture.detectChanges();
-    const logout: HTMLButtonElement = fixture.nativeElement.querySelector('#recruitly-account button');
+    const logout: HTMLButtonElement = fixture.nativeElement.querySelector('#workspace-account button');
     expect(logout).not.toBeNull();
     logout.click();
     fixture.detectChanges();

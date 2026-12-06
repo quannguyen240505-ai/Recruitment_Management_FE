@@ -11,7 +11,7 @@ import { CvManagement } from './cv-management';
 describe('CvManagement - SCRUM-170', () => {
   let fixture: ComponentFixture<CvManagement>;
   let component: CvManagement;
-  const auth = { clearSession: vi.fn(), isAuthenticated: () => true, currentRole: () => 'CANDIDATE', logout: vi.fn() };
+  const auth = { clearSession: vi.fn(), isAuthenticated: () => true, currentRole: () => 'CANDIDATE', getDisplayName: () => "", logout: vi.fn() };
   const api = {
     list: vi.fn(), upload: vi.fn(), download: vi.fn(), replace: vi.fn(), remove: vi.fn()
   };
@@ -37,13 +37,14 @@ describe('CvManagement - SCRUM-170', () => {
     component.chooseFile({ target: input } as unknown as Event);
   }
 
-  it('renders exactly one shared shell, header, main and footer', () => {
+  it('renders one workspace topbar and main', () => {
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
-    for (const selector of ['app-shell', 'header', 'main', 'footer']) {
+    for (const selector of ['app-workspace-layout', 'header', 'main']) {
       expect(root.querySelectorAll(selector)).toHaveLength(1);
     }
-    expect(root.querySelector('header a.brand')?.getAttribute('href')).toBe('/');
+    expect(root.querySelectorAll("footer")).toHaveLength(0);
+    expect(root.querySelector('.workspace-sidebar a.brand')?.getAttribute('href')).toBe('/');
   });
 
   it('creates and loads CV list on initialization', () => {

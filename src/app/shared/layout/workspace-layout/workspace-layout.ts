@@ -16,6 +16,8 @@ import { RecruitlyButton } from '../../ui/recruitly-button';
 })
 export class WorkspaceLayout {
   readonly pageTitle = input.required<string>();
+  readonly logoutTarget = input<string | null>('/login');
+  readonly contentOwnsSpacing = input(false);
 
   private readonly router = inject(Router);
   private readonly auth = inject(Auth);
@@ -126,7 +128,8 @@ export class WorkspaceLayout {
     if (this.logoutPending() || !this.auth.isAuthenticated()) return;
     this.logoutPending.set(true);
     try {
-      if (await this.router.navigateByUrl('/login')) this.auth.logout();
+      const target = this.logoutTarget();
+      if (!target || await this.router.navigateByUrl(target)) this.auth.logout();
     } finally {
       this.logoutPending.set(false);
     }

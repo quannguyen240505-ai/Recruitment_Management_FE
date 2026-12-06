@@ -4,7 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { CreateJobRequest, JobService, JobType } from '../../../core/services/job';
-import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { WorkspaceLayout } from '../../../shared/layout/workspace-layout/workspace-layout';
 import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { FormField } from '../../../shared/ui/form-field/form-field';
 import { UiCard } from '../../../shared/ui/card/ui-card';
@@ -15,7 +15,7 @@ import { UiCard } from '../../../shared/ui/card/ui-card';
   imports: [
     ReactiveFormsModule,
     RouterLink,
-    AppShell,
+    WorkspaceLayout,
     RecruitlyButton,
     FormField,
     UiCard

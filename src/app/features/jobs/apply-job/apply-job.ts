@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { ApiDate } from '../../../shared/ui/api-date';
 import { UiDialog } from '../../../shared/ui/dialog/ui-dialog';
 import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { PageState } from '../../../shared/ui/page-state/page-state';
@@ -14,7 +14,7 @@ import { JobApplication, JobApplicationsService } from '../../../core/services/j
 
 type ViewerRole = 'GUEST' | 'CANDIDATE' | 'OTHER';
 
-@Component({selector:'app-apply-job',standalone:true,imports:[DatePipe,RouterLink,UiDialog,RecruitlyButton,PageState],
+@Component({selector:'app-apply-job',standalone:true,imports:[ApiDate,RouterLink,UiDialog,RecruitlyButton,PageState],
   templateUrl:'./apply-job.html',styleUrl:'./apply-job.css'})
 export class ApplyJob {
   statusLabel(status: string): string {

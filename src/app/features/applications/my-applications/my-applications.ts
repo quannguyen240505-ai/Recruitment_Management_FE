@@ -1,8 +1,8 @@
-import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { WorkspaceLayout } from '../../../shared/layout/workspace-layout/workspace-layout';
 import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { PageState } from '../../../shared/ui/page-state/page-state';
 import { Pagination } from '../../../shared/ui/pagination/pagination';
-import { DatePipe } from '@angular/common';
+import { ApiDate } from '../../../shared/ui/api-date';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
     Component,
@@ -25,7 +25,7 @@ import {
 @Component({
     selector: 'app-my-applications',
     standalone: true,
-    imports: [RouterLink, DatePipe, AppShell, RecruitlyButton, PageState, Pagination],
+    imports: [RouterLink, ApiDate, WorkspaceLayout, RecruitlyButton, PageState, Pagination],
     templateUrl: './my-applications.html',
     styleUrl: './my-applications.css'
 })

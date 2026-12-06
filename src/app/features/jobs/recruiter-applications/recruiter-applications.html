@@ -1,6 +1,6 @@
-<app-shell logoutTarget="/login">
+<app-workspace-layout [contentOwnsSpacing]="true" pageTitle="Ứng viên theo tin">
 
-    <main class="page-content">
+    <div class="page-content">
         <a routerLink="/recruiter/jobs" class="back-link">
             ← Quay lại tin tuyển dụng
         </a>
@@ -178,7 +178,7 @@
                             </td>
 
                             <td>
-                                {{ item.appliedAtUtc | date:'dd/MM/yyyy HH:mm' }}
+                                {{ item.appliedAtUtc | apiDate:'dd/MM/yyyy HH:mm' }}
                             </td>
 
                             <td>
@@ -211,5 +211,5 @@
     (pageSizeChange)="changePageSize($event)">
 </app-pagination>
         </app-ui-card>
-</main>
-</app-shell>
+</div>
+</app-workspace-layout>

@@ -1,6 +1,6 @@
-<app-shell logoutTarget="/login">
+<app-workspace-layout [contentOwnsSpacing]="true" pageTitle="Quản lý tin tuyển dụng">
 
-    <main class="page-content">
+    <div class="page-content">
 
         <!-- BACK NAVIGATION -->
         <a routerLink="/dashboard" class="back-link">
@@ -278,11 +278,11 @@
                             </td>
 
                             <td>
-                                {{ job.createdAt | date:'dd/MM/yyyy' }}
+                                {{ job.createdAt | apiDate:'dd/MM/yyyy' }}
                             </td>
 
                             <td>
-                                {{ job.deadline | date:'dd/MM/yyyy' }}
+                                {{ job.deadline | apiDate:'dd/MM/yyyy':'calendar' }}
                             </td>
 
                             <!-- JOB ACTIONS -->
@@ -365,7 +365,7 @@
 
         </app-ui-card>
 
-    </main>
+    </div>
 
     <!-- CLOSE JOB CONFIRMATION -->
     @if (selectedJob(); as jobToClose) {
@@ -375,4 +375,4 @@
 
     }
 
-</app-shell>
+</app-workspace-layout>

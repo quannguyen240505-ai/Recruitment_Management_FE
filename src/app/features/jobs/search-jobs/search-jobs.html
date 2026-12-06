@@ -1,9 +1,10 @@
-<app-shell>
-  <main class="content">
-    <nav class="breadcrumb" aria-label="Đường dẫn">
+<app-public-workspace-layout #layout pageTitle="Tìm việc">
+  <div class="content">
+    @if (layout.publicView()) {    <nav class="breadcrumb" aria-label="Đường dẫn">
       <a routerLink="/">Trang chủ</a><span aria-hidden="true">/</span>
       <span aria-current="page">Việc làm</span>
     </nav>
+    }
     <div class="page-heading">
       <h1>Tìm kiếm việc làm phù hợp</h1>
       <p>Tìm vị trí tuyển dụng theo nhu cầu của bạn.</p>
@@ -87,7 +88,7 @@
                   <div class="job-bottom" cardActions>
                     <div class="compensation">
                       <strong>{{ formatSalary(job.salaryMin, job.salaryMax) }}</strong>
-                      <p>Hạn nộp: {{ job.deadline | date:'dd/MM/yyyy' }}</p>
+                      <p>Hạn nộp: {{ job.deadline | apiDate:'dd/MM/yyyy':'calendar' }}</p>
                     </div>
                     <div class="job-actions">
                       <app-favorite-toggle [jobId]="job.jobId" />
@@ -106,5 +107,5 @@
           (pageChange)="goToPage($event)" />
       </section>
     </div>
-  </main>
-</app-shell>
+  </div>
+</app-public-workspace-layout>

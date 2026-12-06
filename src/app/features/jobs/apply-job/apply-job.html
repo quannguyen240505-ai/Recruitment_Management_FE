@@ -10,7 +10,7 @@
     } @else if (existing(); as application) {
       <div class="applied-state" role="status" tabindex="-1">
         <strong>✓ Đã ứng tuyển</strong>
-        <span>Trạng thái: {{ statusLabel(application.status) }} · {{ application.appliedAtUtc | date:'dd/MM/yyyy' }}</span>
+        <span>Trạng thái: {{ statusLabel(application.status) }} · {{ application.appliedAtUtc | apiDate:'dd/MM/yyyy' }}</span>
       </div>
     } @else if (!available()) {
       <button recruitlyButton="primary" class="apply-button" type="button" disabled>Đã ngừng nhận hồ sơ</button>
@@ -45,7 +45,7 @@
         @for (cv of cvs(); track cv.cvId) {
           <label class="cv-option" [class.selected]="selectedCvId() === cv.cvId">
             <input type="radio" name="applyCv" [value]="cv.cvId" [checked]="selectedCvId() === cv.cvId" (change)="selectCv(cv.cvId)" />
-            <span class="cv-info"><strong>{{ cv.originalFileName }}</strong><small>Tải lên {{ cv.uploadedAtUtc | date:'dd/MM/yyyy' }}</small></span>
+            <span class="cv-info"><strong>{{ cv.originalFileName }}</strong><small>Tải lên {{ cv.uploadedAtUtc | apiDate:'dd/MM/yyyy' }}</small></span>
           </label>
         }
       </fieldset>

@@ -1,8 +1,8 @@
 import type { SearchJobItem } from '../../../core/services/job';
-import { DatePipe } from '@angular/common';
+import { ApiDate } from '../../../shared/ui/api-date';
 import { FavoriteToggle } from '../favorite-toggle/favorite-toggle';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { PublicWorkspaceLayout } from '../../../shared/layout/workspace-layout/public-workspace-layout';
 import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { FormField } from '../../../shared/ui/form-field/form-field';
 import { UiCard } from '../../../shared/ui/card/ui-card';
@@ -31,7 +31,7 @@ import {
 @Component({
   selector: 'app-search-jobs',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, FavoriteToggle, AppShell,
+  imports: [FormsModule, RouterLink, ApiDate, FavoriteToggle, PublicWorkspaceLayout,
     RecruitlyButton, FormField, UiCard, Pagination, PageState],
   templateUrl: './search-jobs.html',
   styleUrl: './search-jobs.css'

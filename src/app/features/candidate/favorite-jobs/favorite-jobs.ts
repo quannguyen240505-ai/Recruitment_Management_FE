@@ -1,8 +1,8 @@
-import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { WorkspaceLayout } from '../../../shared/layout/workspace-layout/workspace-layout';
 import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { UiCard } from '../../../shared/ui/card/ui-card';
 import { PageState } from '../../../shared/ui/page-state/page-state';
-import { DatePipe } from '@angular/common';
+import { ApiDate } from '../../../shared/ui/api-date';
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FavoriteJob } from '../../../core/models/favorite-job.models';
@@ -12,7 +12,7 @@ import { FavoriteToggle } from '../../jobs/favorite-toggle/favorite-toggle';
 @Component({
   selector: 'app-favorite-jobs',
   standalone: true,
-  imports: [RouterLink, DatePipe, FavoriteToggle, AppShell, RecruitlyButton, UiCard, PageState],
+  imports: [RouterLink, ApiDate, FavoriteToggle, WorkspaceLayout, RecruitlyButton, UiCard, PageState],
   templateUrl: './favorite-jobs.html',
   styleUrl: './favorite-jobs.css'
 })

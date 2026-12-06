@@ -1,6 +1,6 @@
-<app-shell logoutTarget="/login">
+<app-workspace-layout [contentOwnsSpacing]="true" pageTitle="Chi tiết ứng viên">
 
-    <main class="page-content">
+    <div class="page-content">
 
         <!-- Navigation -->
         <a [routerLink]="['/recruiter/jobs', jobId, 'applications']" queryParamsHandling="preserve" class="back-link">
@@ -126,7 +126,7 @@
                 <div>
                     <dt>Ngày ứng tuyển</dt>
                     <dd>
-                        {{ item.appliedAtUtc | date:'dd/MM/yyyy HH:mm' }}
+                        {{ item.appliedAtUtc | apiDate:'dd/MM/yyyy HH:mm' }}
                     </dd>
                 </div>
 
@@ -266,5 +266,5 @@
 
         }
 
-    </main>
-</app-shell>
+    </div>
+</app-workspace-layout>

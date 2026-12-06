@@ -1,5 +1,5 @@
-<app-shell logoutTarget="/login">
-<main class="application-detail-page">
+<app-workspace-layout [contentOwnsSpacing]="true" pageTitle="Chi tiết ứng tuyển">
+<div class="application-detail-page">
 
     <!-- Tiêu đề -->
     <nav class="breadcrumb" aria-label="Điều hướng">
@@ -93,7 +93,7 @@
                     <strong>
                         {{
                         item.appliedAtUtc
-                        | date:'dd/MM/yyyy HH:mm'
+                        | apiDate:'dd/MM/yyyy HH:mm'
                         }}
                     </strong>
                 </div>
@@ -204,5 +204,5 @@
     </div>
     }
 
-</main>
-</app-shell>
+</div>
+</app-workspace-layout>

@@ -4,7 +4,11 @@ import { CloseJobDialog } from './close-job-dialog';
 
 
 describe('CloseJobDialog', () => {
+  let descriptors: Array<readonly [string, PropertyDescriptor | undefined]>;
+
   beforeEach(async () => {
+    descriptors = ['showModal', 'close'].map(key =>
+      [key, Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, key)] as const);
     vi.stubGlobal('HTMLDialogElement', HTMLDialogElement);
 
     Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
@@ -32,8 +36,10 @@ describe('CloseJobDialog', () => {
     try {
       TestBed.resetTestingModule();
     } finally {
-      Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
-      Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
+      for (const [key, descriptor] of descriptors) {
+        if (descriptor) Object.defineProperty(HTMLDialogElement.prototype, key, descriptor);
+        else Reflect.deleteProperty(HTMLDialogElement.prototype, key);
+      }
 
       vi.unstubAllGlobals();
       vi.restoreAllMocks();

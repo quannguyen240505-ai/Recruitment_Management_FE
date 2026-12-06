@@ -46,7 +46,7 @@
       </div>
     </header>
 
-    <main #content id="workspace-content" tabindex="-1"><ng-content /></main>
+    <main #content id="workspace-content" tabindex="-1" [class.page-spacing]="contentOwnsSpacing()"><ng-content /></main>
   </div>
 </div>
 

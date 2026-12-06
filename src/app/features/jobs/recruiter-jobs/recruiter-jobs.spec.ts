@@ -86,7 +86,7 @@ describe('RecruiterJobs - SCRUM-141 / SCRUM-194', () => {
           useValue: {
             clearSession,
             isAuthenticated: vi.fn(() => true),
-            currentRole: vi.fn(() => 'RECRUITER'),
+            currentRole: vi.fn(() => 'RECRUITER'), getDisplayName: () => "",
             logout: vi.fn()
           }
         },
@@ -343,7 +343,7 @@ describe('RecruiterJobs - SCRUM-141 / SCRUM-194', () => {
 
     expect(component.selectedJob()?.jobId).toBe('job-001');
 
-    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    const dialog = fixture.nativeElement.querySelector('app-close-job-dialog dialog') as HTMLDialogElement;
 
     expect(dialog).not.toBeNull();
     expect(dialog.open).toBe(true);
@@ -372,7 +372,7 @@ describe('RecruiterJobs - SCRUM-141 / SCRUM-194', () => {
     expect(component.jobs()[0].status).toBe('OPEN');
 
     expect(
-      fixture.nativeElement.querySelector('dialog')
+      fixture.nativeElement.querySelector('app-close-job-dialog dialog')
     ).toBeNull();
   });
 

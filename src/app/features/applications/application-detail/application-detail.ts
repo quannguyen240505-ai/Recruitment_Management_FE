@@ -1,7 +1,7 @@
-import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { WorkspaceLayout } from '../../../shared/layout/workspace-layout/workspace-layout';
 import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { PageState } from '../../../shared/ui/page-state/page-state';
-import { DatePipe } from '@angular/common';
+import { ApiDate } from '../../../shared/ui/api-date';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import {
@@ -32,7 +32,7 @@ import {
 @Component({
     selector: 'app-application-detail',
     standalone: true,
-    imports: [RouterLink, DatePipe, AppShell, RecruitlyButton, PageState],
+    imports: [RouterLink, ApiDate, WorkspaceLayout, RecruitlyButton, PageState],
     templateUrl: './application-detail.html',
     styleUrl: './application-detail.css'
 })

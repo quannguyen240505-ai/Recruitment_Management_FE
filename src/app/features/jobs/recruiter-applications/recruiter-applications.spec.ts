@@ -115,7 +115,7 @@ describe('RecruiterApplications - SCRUM-187', () => {
                 {
                     provide: Auth,
                     useValue: {
-                        clearSession, isAuthenticated: () => true, currentRole: () => 'RECRUITER', logout: vi.fn()
+                        clearSession, isAuthenticated: () => true, currentRole: () => 'RECRUITER', getDisplayName: () => "", logout: vi.fn()
                     }
                 },
                 {

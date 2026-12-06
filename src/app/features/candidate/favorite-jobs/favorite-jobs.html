@@ -1,9 +1,9 @@
-<app-shell logoutTarget="/login">
-<main class="saved-page">
+<app-workspace-layout [contentOwnsSpacing]="true" pageTitle="Việc làm đã lưu">
+<div class="saved-page">
 
 
   <div class="container">
-    <nav class="breadcrumb" aria-label="Đường dẫn"><a routerLink="/">Trang chủ</a><span aria-hidden="true">/</span><span aria-current="page">Việc làm đã lưu</span></nav><section class="intro">
+<section class="intro">
       <div>
 
         <h1>Việc làm đã lưu</h1>
@@ -30,7 +30,7 @@
               <div class="identity-text">
                 <span class="company">{{ item.companyName }}</span>
                 <h2>{{ item.title }}</h2>
-                <div class="meta"><span>{{ item.location }}</span><span>{{ jobTypeLabel(item.jobType) }}</span><span>Lưu {{ item.savedAtUtc | date:'dd/MM/yyyy' }}</span></div>
+                <div class="meta"><span>{{ item.location }}</span><span>{{ jobTypeLabel(item.jobType) }}</span><span>Lưu {{ item.savedAtUtc | apiDate:'dd/MM/yyyy' }}</span></div>
               </div>
             </div>
             <div class="actions">
@@ -47,5 +47,5 @@
       </section>
     }
   </div>
-</main>
-</app-shell>
+</div>
+</app-workspace-layout>

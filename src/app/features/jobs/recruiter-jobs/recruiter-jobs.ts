@@ -1,5 +1,5 @@
 
-import { DatePipe } from '@angular/common';
+import { ApiDate } from '../../../shared/ui/api-date';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import {
@@ -27,7 +27,7 @@ import {
 } from '../../../core/services/job';
 
 import { CloseJobDialog } from './close-job-dialog/close-job-dialog';
-import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { WorkspaceLayout } from '../../../shared/layout/workspace-layout/workspace-layout';
 import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { UiCard } from '../../../shared/ui/card/ui-card';
 import { TableFrame } from '../../../shared/ui/table-frame/table-frame';
@@ -41,9 +41,9 @@ type StatusFilter = JobStatus | 'ALL';
   standalone: true,
   imports: [
     RouterLink,
-    DatePipe,
+    ApiDate,
     CloseJobDialog,
-    AppShell,
+    WorkspaceLayout,
     RecruitlyButton,
     UiCard,
     TableFrame,

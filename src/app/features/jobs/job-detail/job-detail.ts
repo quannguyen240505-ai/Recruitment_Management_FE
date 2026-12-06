@@ -1,5 +1,5 @@
-import { DatePipe } from '@angular/common';
-import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { ApiDate } from '../../../shared/ui/api-date';
+import { PublicWorkspaceLayout } from '../../../shared/layout/workspace-layout/public-workspace-layout';
 import { UiCard } from '../../../shared/ui/card/ui-card';
 import { PageState } from '../../../shared/ui/page-state/page-state';
 import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
@@ -32,7 +32,7 @@ import {
 @Component({
   selector: 'app-job-detail',
   standalone: true,
-  imports: [RouterLink, DatePipe, FavoriteToggle, ApplyJob, AppShell, UiCard, PageState, RecruitlyButton],
+  imports: [RouterLink, ApiDate, FavoriteToggle, ApplyJob, PublicWorkspaceLayout, UiCard, PageState, RecruitlyButton],
   templateUrl: './job-detail.html',
   styleUrl: './job-detail.css'
 })

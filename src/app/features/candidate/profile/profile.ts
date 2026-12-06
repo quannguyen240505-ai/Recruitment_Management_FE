@@ -1,4 +1,4 @@
-import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { WorkspaceLayout } from '../../../shared/layout/workspace-layout/workspace-layout';
 import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { UiCard } from '../../../shared/ui/card/ui-card';
 import { FormField } from '../../../shared/ui/form-field/form-field';
@@ -26,7 +26,7 @@ const dateRange = (control: AbstractControl): ValidationErrors | null => {
 
 @Component({
   selector: 'app-candidate-profile', standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, AppShell, RecruitlyButton, UiCard, FormField, PageState],
+  imports: [ReactiveFormsModule, RouterLink, WorkspaceLayout, RecruitlyButton, UiCard, FormField, PageState],
   templateUrl: './profile.html', styleUrl: './profile.css'
 })
 export class Profile implements OnInit {

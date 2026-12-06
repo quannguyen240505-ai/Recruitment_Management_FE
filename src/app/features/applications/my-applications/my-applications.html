@@ -1,5 +1,5 @@
-<app-shell logoutTarget="/login">
-<main class="applications-page">
+<app-workspace-layout [contentOwnsSpacing]="true" pageTitle="Đơn ứng tuyển">
+<div class="applications-page">
 
     <!-- Tiêu đề trang -->
     <nav class="page-navigation" aria-label="Điều hướng">
@@ -71,7 +71,7 @@
                     <div class="application-meta">
                         <span>
                             Ngày ứng tuyển:
-                            {{ application.appliedAtUtc | date:'dd/MM/yyyy HH:mm' }}
+                            {{ application.appliedAtUtc | apiDate:'dd/MM/yyyy HH:mm' }}
                         </span>
 
                         <span>
@@ -137,5 +137,5 @@
     <app-pagination class="applications-pagination" [page]="page()" [totalPages]="totalPages()"
         [indexBase]="1" [busy]="loading()" [disabled]="!!error()"
         (pageChange)="goToPage($event)" />
-</main>
-</app-shell>
+</div>
+</app-workspace-layout>

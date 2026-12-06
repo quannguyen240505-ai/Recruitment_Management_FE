@@ -1,6 +1,6 @@
-<app-shell logoutTarget="/login">
+<app-workspace-layout [contentOwnsSpacing]="true" pageTitle="Chỉnh sửa tin tuyển dụng">
 
-  <main class="main-content">
+  <div class="main-content">
 
     <!-- BACK NAVIGATION -->
     <a class="back-link" routerLink="/recruiter/jobs">
@@ -24,9 +24,9 @@
       </div>
 
       @if (job()) {
-      <span class="status-badge" [class.status-open]="canEdit()" [class.status-locked]="!canEdit()">
+      <span class="status-badge" [class.status-open]="job()?.status === 'OPEN'" [class.status-paused]="job()?.status === 'PAUSED'" [class.status-locked]="job()?.status === 'CLOSED'">
         <span class="status-dot"></span>
-        {{ job()!.status }}
+        {{ statusLabel(job()!.status) }}
       </span>
       }
     </section>
@@ -123,19 +123,19 @@
 
                 <!-- TITLE -->
                 <app-form-field controlId="edit-title" label="Chức danh công việc" class="full-width" [required]="true" [error]="invalid('title') ? 'Vui lòng nhập chức danh công việc.' : ''" #titleField="recruitlyField">
-<input id="edit-title" type="text" formControlName="title" placeholder="Ví dụ: Backend Developer"
+<input id="edit-title" type="text" formControlName="title" required placeholder="Ví dụ: Backend Developer"
                     [class.field-invalid]="invalid('title')" [attr.aria-invalid]="titleField.invalid()" [attr.aria-describedby]="titleField.describedBy()" />
 </app-form-field>
 
                 <!-- CATEGORY -->
                 <app-form-field controlId="edit-category" label="Category ID" [required]="true" hint="Sử dụng mã danh mục có trên hệ thống." [error]="invalid('categoryId') ? 'Vui lòng nhập Category ID.' : ''" #categoryIdField="recruitlyField">
-<input id="edit-category" type="text" formControlName="categoryId" placeholder="Nhập mã danh mục"
+<input id="edit-category" type="text" formControlName="categoryId" required placeholder="Nhập mã danh mục"
                     [class.field-invalid]="invalid('categoryId')" [attr.aria-invalid]="categoryIdField.invalid()" [attr.aria-describedby]="categoryIdField.describedBy()" />
 </app-form-field>
 
                 <!-- JOB TYPE -->
                 <app-form-field controlId="edit-type" label="Loại công việc" [required]="true" [error]="invalid('jobType') ? 'Vui lòng chọn loại công việc.' : ''" #jobTypeField="recruitlyField">
-<select id="edit-type" formControlName="jobType" [class.field-invalid]="invalid('jobType')"
+<select id="edit-type" formControlName="jobType" required [class.field-invalid]="invalid('jobType')"
                     [attr.aria-invalid]="jobTypeField.invalid()" [attr.aria-describedby]="jobTypeField.describedBy()">
 
                     <option value="">Chọn loại công việc</option>
@@ -151,13 +151,13 @@
 
                 <!-- LOCATION -->
                 <app-form-field controlId="edit-location" label="Địa điểm" [required]="true" [error]="invalid('location') ? 'Vui lòng nhập địa điểm làm việc.' : ''" #locationField="recruitlyField">
-<input id="edit-location" type="text" formControlName="location" placeholder="Ví dụ: Quy Nhơn"
+<input id="edit-location" type="text" formControlName="location" required placeholder="Ví dụ: Quy Nhơn"
                     [class.field-invalid]="invalid('location')" [attr.aria-invalid]="locationField.invalid()" [attr.aria-describedby]="locationField.describedBy()" />
 </app-form-field>
 
                 <!-- EXPERIENCE -->
                 <app-form-field controlId="edit-experience" label="Kinh nghiệm" [required]="true" [error]="invalid('experience') ? 'Vui lòng nhập yêu cầu kinh nghiệm.' : ''" #experienceField="recruitlyField">
-<input id="edit-experience" type="text" formControlName="experience" placeholder="Ví dụ: 1–2 năm"
+<input id="edit-experience" type="text" formControlName="experience" required placeholder="Ví dụ: 1–2 năm"
                     [class.field-invalid]="invalid('experience')" [attr.aria-invalid]="experienceField.invalid()" [attr.aria-describedby]="experienceField.describedBy()" />
 </app-form-field>
 
@@ -207,14 +207,14 @@
 
                 <!-- NUMBER OF POSITIONS -->
                 <app-form-field controlId="edit-positions" label="Số lượng tuyển" [required]="true" [error]="invalid('numberOfPositions') ? 'Số lượng tuyển phải là số nguyên lớn hơn 0.' : ''" #numberOfPositionsField="recruitlyField">
-<input id="edit-positions" type="number" min="1" step="1" formControlName="numberOfPositions"
+<input id="edit-positions" type="number" min="1" step="1" formControlName="numberOfPositions" required
                     [class.field-invalid]="invalid('numberOfPositions')"
                     [attr.aria-invalid]="numberOfPositionsField.invalid()" [attr.aria-describedby]="numberOfPositionsField.describedBy()" />
 </app-form-field>
 
                 <!-- DEADLINE -->
                 <app-form-field controlId="edit-deadline" label="Hạn nộp" [required]="true" hint="Hạn nộp phải sau ngày hiện tại (UTC)." [error]="invalid('deadline') ? 'Vui lòng chọn hạn nộp hợp lệ.' : ''" #deadlineField="recruitlyField">
-<input id="edit-deadline" type="date" [min]="minDeadline" formControlName="deadline"
+<input id="edit-deadline" type="date" [min]="minDeadline" formControlName="deadline" required
                     [class.field-invalid]="invalid('deadline')" [attr.aria-invalid]="deadlineField.invalid()" [attr.aria-describedby]="deadlineField.describedBy()" />
 </app-form-field>
 
@@ -236,20 +236,20 @@
 
                 <!-- SKILLS -->
                 <app-form-field controlId="edit-skills" label="Skill IDs" class="full-width" [required]="true" hint="Nhập ID kỹ năng có thật, phân cách bằng dấu phẩy và không được trùng nhau." [error]="invalid('skillIdsText') ? 'Vui lòng nhập ít nhất một Skill ID.' : ''" #skillIdsTextField="recruitlyField">
-<input id="edit-skills" type="text" formControlName="skillIdsText" placeholder="SK-CSHARP, SK-JAVA"
+<input id="edit-skills" type="text" formControlName="skillIdsText" required placeholder="SK-CSHARP, SK-JAVA"
                     [class.field-invalid]="invalid('skillIdsText')" [attr.aria-invalid]="skillIdsTextField.invalid()" [attr.aria-describedby]="skillIdsTextField.describedBy()" />
 </app-form-field>
 
                 <!-- DESCRIPTION -->
                 <app-form-field controlId="edit-description" label="Mô tả công việc" class="full-width" [required]="true" [error]="invalid('description') ? 'Vui lòng nhập mô tả công việc.' : ''" #descriptionField="recruitlyField">
-<textarea id="edit-description" rows="6" formControlName="description"
+<textarea id="edit-description" rows="6" formControlName="description" required
                     placeholder="Mô tả nhiệm vụ và trách nhiệm chính..." [class.field-invalid]="invalid('description')"
                     [attr.aria-invalid]="descriptionField.invalid()" [attr.aria-describedby]="descriptionField.describedBy()"></textarea>
 </app-form-field>
 
                 <!-- REQUIREMENTS -->
                 <app-form-field controlId="edit-requirements" label="Yêu cầu ứng viên" class="full-width" [required]="true" [error]="invalid('requirements') ? 'Vui lòng nhập yêu cầu ứng viên.' : ''" #requirementsField="recruitlyField">
-<textarea id="edit-requirements" rows="6" formControlName="requirements"
+<textarea id="edit-requirements" rows="6" formControlName="requirements" required
                     placeholder="Nhập yêu cầu về kỹ năng và kinh nghiệm..."
                     [class.field-invalid]="invalid('requirements')"
                     [attr.aria-invalid]="requirementsField.invalid()" [attr.aria-describedby]="requirementsField.describedBy()"></textarea>
@@ -324,8 +324,8 @@
             <div class="meta-item">
               <dt>Trạng thái</dt>
               <dd>
-                <span class="status-badge" [class.status-open]="canEdit()" [class.status-locked]="!canEdit()">
-                  {{ job()!.status }}
+                <span class="status-badge" [class.status-open]="job()?.status === 'OPEN'" [class.status-paused]="job()?.status === 'PAUSED'" [class.status-locked]="job()?.status === 'CLOSED'">
+                  {{ statusLabel(job()!.status) }}
                 </span>
               </dd>
             </div>
@@ -408,6 +408,6 @@
 
     }
 
-  </main>
+  </div>
 
-  </app-shell>
+  </app-workspace-layout>

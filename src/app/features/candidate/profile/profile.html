@@ -1,8 +1,8 @@
-<app-shell logoutTarget="/login">
-<main class="profile-page">
+<app-workspace-layout [contentOwnsSpacing]="true" pageTitle="Hồ sơ cá nhân">
+<div class="profile-page">
 
   <div class="content">
-    <nav class="breadcrumb" aria-label="Đường dẫn"><a routerLink="/">Trang chủ</a><span aria-hidden="true">/</span><span aria-current="page">Hồ sơ cá nhân</span></nav>
+
     <div class="intro">
       <div class="avatar" aria-hidden="true">{{ profile()?.fullName?.slice(0, 1) || 'C' }}</div>
       <div class="intro-copy"><h1>Hồ sơ cá nhân</h1><p class="muted">Quản lý thông tin và kinh nghiệm của bạn.</p></div>
@@ -81,5 +81,5 @@
       </div>
     }
   </div>
-</main>
-</app-shell>
+</div>
+</app-workspace-layout>

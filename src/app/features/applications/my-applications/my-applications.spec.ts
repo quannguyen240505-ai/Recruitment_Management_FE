@@ -49,7 +49,7 @@ describe('SCRUM-182: MyApplications UI', () => {
                 provideRouter([]),
                 {
                     provide: Auth,
-                    useValue: { clearSession, isAuthenticated: () => true, currentRole: () => 'CANDIDATE', logout: vi.fn() }
+                    useValue: { clearSession, isAuthenticated: () => true, currentRole: () => 'CANDIDATE', getDisplayName: () => "", logout: vi.fn() }
                 },
                 {
                     provide: MyApplicationsService,
@@ -66,11 +66,11 @@ describe('SCRUM-182: MyApplications UI', () => {
         fixture.detectChanges();
     });
 
-    it('renders exactly one shared header, footer and main', () => {
+    it('renders one workspace topbar and main', () => {
         const root = fixture.nativeElement as HTMLElement;
-        expect(root.querySelectorAll('app-shell')).toHaveLength(1);
+        expect(root.querySelectorAll('app-workspace-layout')).toHaveLength(1);
         expect(root.querySelectorAll('header')).toHaveLength(1);
-        expect(root.querySelectorAll('footer')).toHaveLength(1);
+        expect(root.querySelectorAll('footer')).toHaveLength(0);
         expect(root.querySelectorAll('main')).toHaveLength(1);
         expect(root.querySelectorAll('app-pagination')).toHaveLength(1);
     });

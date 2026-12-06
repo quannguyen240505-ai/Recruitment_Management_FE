@@ -22,14 +22,14 @@ import {
   UpdateJobRequest
 } from '../../../core/services/job';
 
-import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { WorkspaceLayout } from '../../../shared/layout/workspace-layout/workspace-layout';
 import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { FormField } from '../../../shared/ui/form-field/form-field';
 import { UiCard } from '../../../shared/ui/card/ui-card';
 @Component({
   selector: 'app-edit-job',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, AppShell, RecruitlyButton, FormField, UiCard],
+  imports: [ReactiveFormsModule, RouterLink, WorkspaceLayout, RecruitlyButton, FormField, UiCard],
   templateUrl: './edit-job.html',
   styleUrls: ['./edit-job.css']
 })
@@ -55,6 +55,15 @@ export class EditJob {
   readonly errorMessage = signal('');
   readonly job = signal<RecruiterJobEditDetail | null>(null);
   readonly minDeadline = this.utcDateAfter(1);
+
+  protected statusLabel(status: string): string {
+    switch (status) {
+      case 'OPEN': return 'Đang tuyển';
+      case 'PAUSED': return 'Tạm dừng';
+      case 'CLOSED': return 'Đã đóng';
+      default: return 'Không xác định';
+    }
+  }
 
   readonly canEdit = computed(() => {
     const data = this.job();

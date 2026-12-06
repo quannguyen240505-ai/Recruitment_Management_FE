@@ -391,6 +391,8 @@ textarea {
   background: #dcfce7;
   border-color: #bbf7d0;
 }
+.status-paused { background: #fffbeb; color: #92400e; }
+
 .status-locked {
   color: #991b1b;
   background: #fef2f2;
