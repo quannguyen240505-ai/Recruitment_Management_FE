@@ -14,7 +14,7 @@ import { SharedHeader } from '../shared-header/shared-header';
     <a class="skip-link" href="#recruitly-content" (click)="skipToContent($event)">Đến nội dung chính</a>
     <app-shared-header [model]="navigation()" [logoutPending]="logoutPending()" (logoutRequested)="logout()" />
     <div #content class="content" id="recruitly-content" tabindex="-1"><ng-content /></div>
-    <app-shared-footer />
+    <ng-content select="[appShellFooter]"><app-shared-footer /></ng-content>
   `,
   styleUrl: './app-shell.css',
 })

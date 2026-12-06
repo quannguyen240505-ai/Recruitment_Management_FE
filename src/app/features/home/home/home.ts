@@ -1,5 +1,5 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -11,7 +11,7 @@ import { JobService, SearchJobItem } from '../../../core/services/job';
 
 @Component({
   selector: 'app-home', standalone: true,
-  imports: [RouterLink, ReactiveFormsModule, DatePipe, AppShell, RecruitlyButton],
+  imports: [RouterLink, ReactiveFormsModule, DatePipe, DecimalPipe, AppShell, RecruitlyButton],
   templateUrl: './home.html', styleUrl: './home.css'
 })
 export class Home implements OnInit {
@@ -25,6 +25,7 @@ export class Home implements OnInit {
   readonly loading = signal(false);
   readonly error = signal('');
   readonly role = this.auth.currentRole;
+  readonly year = new Date().getFullYear();
   readonly candidateLinks = [
     { path: 'candidate/profile', label: 'Hồ sơ cá nhân' },
     { path: 'candidate/applications', label: 'Đơn ứng tuyển' },

@@ -72,6 +72,12 @@ describe('Recruitly UI foundation', () => {
     expect(root.querySelectorAll('footer')).toHaveLength(1);
   });
 
+  it('replaces the default footer with the projected Home footer', async () => {
+    const { root } = await openHome();
+    expect(root.querySelector('footer.landing-footer')).not.toBeNull();
+    expect(root.querySelector('app-shared-footer')).toBeNull();
+  });
+
   it('uses the same primary auth button contract for Login and Register', async () => {
     const { root } = await openHome();
     const links = root.querySelectorAll('.auth-actions a');
@@ -204,6 +210,12 @@ describe('AppShell protected route integration', () => {
     const logout = root.querySelector<HTMLButtonElement>('#recruitly-account button')!;
     return { auth, fixture, logout, root, router };
   }
+
+  it('renders the default shared footer when no footer is projected', async () => {
+    const { root } = await openProtected();
+    expect(root.querySelectorAll('footer')).toHaveLength(1);
+    expect(root.querySelector('app-shared-footer footer')).not.toBeNull();
+  });
 
   it('clears the session after successful navigation and focuses the new page heading', async () => {
     const { auth, fixture, logout, root, router } = await openProtected();

@@ -1,63 +1,170 @@
 <app-shell logoutTarget="/">
   <main>
-    <section class="hero">
-      <div class="shell hero-inner">
-        <div class="intro">
-          <p class="eyebrow">RECRUITLY / CƠ HỘI NGHỀ NGHIỆP</p>
-          <h1>Tìm việc phù hợp.<br><span>Vững bước tương lai.</span></h1>
-          <p class="lead">Khám phá cơ hội việc làm đang tuyển, tìm kiếm theo vị trí và địa điểm, kết nối với nhà tuyển dụng.</p>
-          <form class="search" [formGroup]="searchForm" (ngSubmit)="search()">
-            <div><label for="home-keyword">Từ khóa</label><input id="home-keyword" formControlName="keyword" type="search" placeholder="Ví dụ: Angular Developer"></div>
-            <div><label for="home-location">Địa điểm</label><input id="home-location" formControlName="location" placeholder="Ví dụ: Quy Nhơn"></div>
-            <button recruitlyButton="primary" type="submit">Tìm việc làm</button>
+    <section class="hero" aria-labelledby="home-heading">
+      <div class="shell hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">NỀN TẢNG TUYỂN DỤNG RECRUITLY</p>
+          <h1 id="home-heading">Tìm công việc<br> <span>dành cho bạn.</span></h1>
+          <p class="lead">Khám phá việc làm theo vị trí và địa điểm. Quản lý CV và theo dõi đơn ứng tuyển trên cùng một nền tảng.</p>
+          <form class="search" [formGroup]="searchForm" (ngSubmit)="search()" aria-label="Tìm kiếm việc làm">
+            <div class="search-field">
+              <label for="home-keyword">Vị trí công việc</label>
+              <input id="home-keyword" formControlName="keyword" type="search" placeholder="VD: Kế toán, Lập trình viên">
+            </div>
+            <div class="search-field">
+              <label for="home-location">Địa điểm</label>
+              <input id="home-location" formControlName="location" placeholder="VD: Hà Nội">
+            </div>
+            <button recruitlyButton="primary" type="submit">Tìm việc <span aria-hidden="true">→</span></button>
           </form>
         </div>
-        <aside class="hero-aside" aria-label="Thông tin việc làm">
-          <p class="eyebrow">CƠ HỘI NGHỀ NGHIỆP</p>
-          @if (!loading() && !error()) { <strong>{{ total() }}</strong><p>Việc làm phù hợp trong hệ thống</p> }
-          @else { <p>Khám phá các vị trí tuyển dụng</p> }
-          <a routerLink="/jobs/search">Khám phá tất cả việc làm →</a>
-        </aside>
+        <div class="hero-media">
+          <img src="recruitly-home-hero.jpg" alt="" width="1200" height="900" fetchpriority="high">
+          @if (!loading() && !error() && total() > 0) {
+            <a class="hero-count" routerLink="/jobs/search">
+              <span class="count-mark" aria-hidden="true"></span>
+              <span><strong>{{ total() | number }}</strong> việc làm đang tuyển</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          }
+        </div>
       </div>
     </section>
-    @if (auth.isAuthenticated()) {
+
+    @if (auth.isAuthenticated() && (role() === 'CANDIDATE' || role() === 'RECRUITER')) {
       <section class="shell shortcuts" aria-label="Lối tắt tài khoản">
         <h2>Công cụ của bạn</h2>
-        @if (role() === 'CANDIDATE') {
-          @for (link of candidateLinks; track link.path) {
-            <a recruitlyButton="secondary" [routerLink]="['/' + link.path]">{{ link.label }}</a>
+        <div class="shortcut-links">
+          @if (role() === 'CANDIDATE') {
+            @for (link of candidateLinks; track link.path) {
+              <a recruitlyButton="secondary" [routerLink]="['/' + link.path]">{{ link.label }}</a>
+            }
+            <a recruitlyButton="secondary" routerLink="/jobs/search">Tìm việc làm</a>
+          } @else {
+            <a recruitlyButton="secondary" routerLink="/recruiter/jobs">Quản lý tin tuyển dụng</a>
+            <a recruitlyButton="primary" routerLink="/recruiter/jobs/create">Tạo tin tuyển dụng</a>
+            @if (hasRecruiterApplicationsRoute) {
+              <a recruitlyButton="secondary" routerLink="/recruiter/jobs">Xem ứng viên theo tin tuyển dụng</a>
+            }
           }
-          <a recruitlyButton="secondary" routerLink="/jobs/search">Tìm việc làm</a>
-        } @else if (role() === 'RECRUITER') {
-          <a recruitlyButton="secondary" routerLink="/recruiter/jobs">Quản lý tin tuyển dụng</a>
-          <a recruitlyButton="primary" routerLink="/recruiter/jobs/create">Tạo tin tuyển dụng</a>
-          @if (hasRecruiterApplicationsRoute) {
-            <a recruitlyButton="secondary" routerLink="/recruiter/jobs">Xem ứng viên theo tin tuyển dụng</a>
-          }
-        }
+        </div>
       </section>
     }
+
     <section class="shell listings" aria-labelledby="jobs-heading">
-      <div class="section-head"><div><p class="eyebrow">KHÁM PHÁ CƠ HỘI</p><h2 id="jobs-heading">Việc làm đang tuyển</h2><p class="muted">Danh sách cập nhật từ hệ thống tuyển dụng.</p></div><a routerLink="/jobs/search">Xem tất cả →</a></div>
+      <div class="section-head">
+        <div>
+          <h2 id="jobs-heading">Việc làm đang tuyển</h2>
+          <p>Cơ hội từ các nhà tuyển dụng trên Recruitly.</p>
+        </div>
+        <a recruitlyButton="secondary" routerLink="/jobs/search">Xem tất cả việc làm <span aria-hidden="true">→</span></a>
+      </div>
       @if (loading()) {
-        <div class="state" role="status">Đang tải việc làm...</div>
+        <div class="state" role="status">Đang tải việc làm…</div>
       } @else if (error()) {
-        <div class="state" role="alert"><p>{{ error() }}</p><button recruitlyButton="secondary" type="button" (click)="loadJobs()">Thử lại</button></div>
+        <div class="state">
+          <p role="alert">{{ error() }}</p>
+          <button recruitlyButton="secondary" type="button" (click)="loadJobs()">Thử lại</button>
+        </div>
       } @else if (jobs().length === 0) {
-        <div class="state"><p>Hiện chưa có việc làm.</p><a routerLink="/jobs/search">Đến trang tìm kiếm</a></div>
+        <div class="state">
+          <p role="status">Hiện chưa có việc làm.</p>
+          <a recruitlyButton="secondary" routerLink="/jobs/search">Đến trang tìm kiếm</a>
+        </div>
       } @else {
         <div class="job-grid">
           @for (job of jobs(); track job.jobId) {
             <article class="job-card">
-              <div class="company"><span class="company-icon" aria-hidden="true">{{ job.companyName.charAt(0).toUpperCase() }}</span><span>{{ job.companyName }}</span></div>
+              <div class="company">
+                <span class="company-icon" aria-hidden="true">{{ job.companyName.charAt(0).toUpperCase() }}</span>
+                <span>{{ job.companyName }}</span>
+              </div>
               <h3><a [routerLink]="['/jobs', job.jobId]">{{ job.title }}</a></h3>
-              <div class="tags"><span>{{ job.location }}</span><span>{{ jobTypeLabel(job.jobType) }}</span></div>
-              <p class="salary">{{ formatSalary(job.salaryMin, job.salaryMax) }}</p>
-              <div class="card-foot"><small>Hạn nộp: {{ job.deadline | date:'dd/MM/yyyy' }}</small><a [routerLink]="['/jobs', job.jobId]">Chi tiết →</a></div>
+              <dl class="job-facts">
+                <div><dt>Địa điểm</dt><dd>{{ job.location }}</dd></div>
+                <div><dt>Hình thức</dt><dd>{{ jobTypeLabel(job.jobType) }}</dd></div>
+              </dl>
+              <div class="card-foot">
+                <p class="salary">{{ formatSalary(job.salaryMin, job.salaryMax) }}</p>
+                <small>Hạn nộp {{ job.deadline | date:'dd/MM/yyyy' }}</small>
+                <a class="detail-link" [routerLink]="['/jobs', job.jobId]"
+                  [attr.aria-label]="'Xem chi tiết: ' + job.title">Chi tiết <span aria-hidden="true">→</span></a>
+              </div>
             </article>
           }
         </div>
       }
     </section>
+
+    <section class="benefits" aria-labelledby="benefits-heading">
+      <div class="shell">
+        <h2 id="benefits-heading">Từ tìm việc đến ứng tuyển</h2>
+        <div class="benefits-grid">
+          <article>
+            <span class="benefit-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4.5 4.5"/></svg></span>
+            <h3>Tìm việc theo nhu cầu</h3>
+            <p>Lọc theo vị trí, địa điểm và hình thức làm việc để thu hẹp lựa chọn.</p>
+          </article>
+          <article>
+            <span class="benefit-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6"/></svg></span>
+            <h3>Quản lý CV</h3>
+            <p>Tải lên và chọn CV phù hợp với từng công việc bạn muốn ứng tuyển.</p>
+          </article>
+          <article>
+            <span class="benefit-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2 M9 13l2 2 4-4"/></svg></span>
+            <h3>Theo dõi đơn ứng tuyển</h3>
+            <p>Xem các đơn đã gửi và tiến độ xử lý từ nhà tuyển dụng.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell cta-wrap" aria-labelledby="cta-heading">
+      <div class="cta">
+        @if (role() === 'RECRUITER') {
+          <div><h2 id="cta-heading">Tìm người phù hợp cho đội ngũ</h2><p>Tạo tin mới và quản lý ứng viên theo từng vị trí tuyển dụng.</p></div>
+          <a recruitlyButton="primary" routerLink="/recruiter/jobs/create">Tạo tin tuyển dụng <span aria-hidden="true">→</span></a>
+        } @else {
+          <div><h2 id="cta-heading">Bắt đầu tìm công việc tiếp theo</h2><p>Khám phá vị trí đang tuyển và chọn cơ hội phù hợp với bạn.</p></div>
+          @if (auth.isAuthenticated()) {
+            <a recruitlyButton="primary" routerLink="/jobs/search">Khám phá việc làm <span aria-hidden="true">→</span></a>
+          } @else {
+            <a recruitlyButton="primary" routerLink="/register">Tạo tài khoản ứng viên <span aria-hidden="true">→</span></a>
+          }
+        }
+      </div>
+    </section>
   </main>
+  <footer appShellFooter class="landing-footer">
+    <div class="shell">
+      <div class="footer-grid">
+        <div>
+          <a class="footer-brand" routerLink="/" aria-label="Recruitly – Trang chủ"><span aria-hidden="true">R</span> Recruitly</a>
+          <p>Nền tảng kết nối ứng viên và nhà tuyển dụng.</p>
+        </div>
+        <nav aria-label="Khám phá Recruitly">
+          <h2>Khám phá</h2>
+          <a routerLink="/">Trang chủ</a>
+          <a routerLink="/jobs/search">Tìm việc</a>
+        </nav>
+        <nav aria-label="Liên kết tài khoản">
+          <h2>Tài khoản</h2>
+          @if (!auth.isAuthenticated()) {
+            <a routerLink="/login">Đăng nhập</a>
+            <a routerLink="/register">Đăng ký ứng viên</a>
+          } @else {
+            <a routerLink="/dashboard">Tổng quan</a>
+            @if (role() === 'CANDIDATE') {
+              @for (link of candidateLinks; track link.path) {
+                <a [routerLink]="['/' + link.path]">{{ link.label }}</a>
+              }
+            } @else if (role() === 'RECRUITER') {
+              <a routerLink="/recruiter/jobs">Quản lý tin tuyển dụng</a>
+            }
+          }
+        </nav>
+      </div>
+      <p class="copyright">© {{ year }} Recruitly</p>
+    </div>
+  </footer>
 </app-shell>
