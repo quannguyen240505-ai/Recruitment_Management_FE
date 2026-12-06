@@ -1,36 +1,23 @@
+<app-shell logoutTarget="/login">
 <main class="saved-page">
-  <header class="saved-nav">
-    <a class="brand" routerLink="/jobs/search"><span class="brand-mark">R</span><strong>Recruitly</strong></a>
-    <div class="nav-links">
-      <a routerLink="/jobs/search">Tìm việc</a>
-      <a routerLink="/dashboard">Dashboard</a>
-    </div>
-  </header>
+
 
   <div class="container">
-    <section class="intro">
+    <nav class="breadcrumb" aria-label="Đường dẫn"><a routerLink="/">Trang chủ</a><span aria-hidden="true">/</span><span aria-current="page">Việc làm đã lưu</span></nav><section class="intro">
       <div>
-        <p class="overline">YOUR PERSONAL SHORTLIST</p>
-        <h1>Việc làm yêu thích<span class="gold-dot">.</span></h1>
+
+        <h1>Việc làm đã lưu</h1>
         <p class="sub">Giữ những cơ hội quan tâm ở một nơi để quay lại bất cứ lúc nào.</p>
       </div>
-      <button type="button" class="refresh" (click)="refresh()" [disabled]="favorites.loading()">Làm mới danh sách</button>
+      <button recruitlyButton="secondary" type="button" class="refresh" (click)="refresh()" [disabled]="favorites.loading()">Làm mới danh sách</button>
     </section>
 
     @if (favorites.loading() && !favorites.loaded()) {
-      <section class="state" role="status"><span class="pulse"></span><h2>Đang tải việc làm đã lưu...</h2></section>
+      <app-page-state kind="loading" title="Đang tải việc làm đã lưu..." />
     } @else if (favorites.loadError()) {
-      <section class="state" role="alert">
-        <h2>Không thể tải danh sách</h2><p>{{ favorites.loadError() }}</p>
-        <button type="button" (click)="refresh()">Thử lại</button>
-      </section>
+      <app-page-state kind="error" title="Không thể tải danh sách" [description]="favorites.loadError()" actionLabel="Thử lại" (actionRequested)="refresh()" />
     } @else if (favorites.items().length === 0) {
-      <section class="state empty">
-        <span class="empty-star" aria-hidden="true">☆</span>
-        <h2>Chưa có việc làm nào được lưu</h2>
-        <p>Khi thấy một công việc phù hợp, hãy nhấn “Lưu tin” để thêm vào đây.</p>
-        <a class="primary" routerLink="/jobs/search">Khám phá việc làm</a>
-      </section>
+      <app-page-state kind="empty" title="Chưa có việc làm nào được lưu" description="Khi thấy một công việc phù hợp, hãy nhấn Lưu tin để thêm vào đây."><a pageStateAction recruitlyButton="primary" routerLink="/jobs/search">Khám phá việc làm</a></app-page-state>
     } @else {
       <div class="list-summary">
         <span>{{ favorites.items().length }} công việc đã lưu</span>
@@ -38,26 +25,27 @@
       </div>
       <section class="saved-list" aria-label="Danh sách việc làm yêu thích">
         @for (item of favorites.items(); track item.jobId) {
-          <article class="saved-card">
+          <app-ui-card><article class="saved-card">
             <div class="identity"><span class="company-mark">{{ item.companyName.charAt(0) }}</span>
               <div class="identity-text">
                 <span class="company">{{ item.companyName }}</span>
                 <h2>{{ item.title }}</h2>
-                <div class="meta"><span>{{ item.location }}</span><span>{{ item.jobType }}</span><span>Lưu {{ item.savedAtUtc | date:'dd/MM/yyyy' }}</span></div>
+                <div class="meta"><span>{{ item.location }}</span><span>{{ jobTypeLabel(item.jobType) }}</span><span>Lưu {{ item.savedAtUtc | date:'dd/MM/yyyy' }}</span></div>
               </div>
             </div>
             <div class="actions">
               <span class="status" [class.closed]="!item.isAcceptingApplications">{{ statusText(item) }}</span>
               <app-favorite-toggle [jobId]="item.jobId" />
               @if (item.isAcceptingApplications) {
-                <a class="detail" [routerLink]="['/jobs', item.jobId]">Xem chi tiết</a>
+                <a class="detail" recruitlyButton="primary" [routerLink]="['/jobs', item.jobId]">Xem chi tiết</a>
               } @else {
                 <span class="inactive-note">Không còn nhận hồ sơ</span>
               }
             </div>
-          </article>
+          </article></app-ui-card>
         }
       </section>
     }
   </div>
 </main>
+</app-shell>

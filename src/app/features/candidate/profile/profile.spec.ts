@@ -14,7 +14,7 @@ const p: CandidateProfile = { candidateProfileId: 1, fullName: 'Candidate A', em
 describe('Profile', () => {
   let component: Profile;
   let fixture: ComponentFixture<Profile>;
-  const auth = { updateProfileIdentity: vi.fn(), clearSession: vi.fn() };
+  const auth = { updateProfileIdentity: vi.fn(), clearSession: vi.fn(), isAuthenticated: () => true, currentRole: () => 'CANDIDATE', logout: vi.fn() };
   const api = { get: vi.fn(), create: vi.fn(), update: vi.fn(), saveEducation: vi.fn(), saveExperience: vi.fn(), replaceSkills: vi.fn(), searchSkills: vi.fn() };
   beforeEach(async () => {
     vi.resetAllMocks();
@@ -24,6 +24,30 @@ describe('Profile', () => {
   });
   function existing() { api.get.mockReturnValue(of(p)); component.load(); }
   function missing() { api.get.mockReturnValue(throwError(() => ({ status: 404, error: { code: 'RESOURCE_NOT_FOUND' } }))); component.load(); }
+  it('renders exactly one shared shell, header, main and footer', () => {
+    api.get.mockReturnValue(of(p));
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    for (const selector of ['app-shell', 'header', 'main', 'footer']) {
+      expect(root.querySelectorAll(selector)).toHaveLength(1);
+    }
+    expect(root.querySelector('header a.brand')?.getAttribute('href')).toBe('/');
+  });
+
+  it('associates personal form labels with unique input IDs', () => {
+    api.get.mockReturnValue(of(p));
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const fields = Array.from(root.querySelectorAll('app-form-field'));
+    const ids = fields.map(field => field.querySelector('input, select, textarea')?.id);
+    expect(ids).toHaveLength(20);
+    expect(ids.every(Boolean)).toBe(true);
+    expect(new Set(ids).size).toBe(ids.length);
+    fields.forEach((field, index) => {
+      expect(field.querySelector('label')?.htmlFor).toBe(ids[index]);
+    });
+  });
+
   it('loads existing profile', () => { existing(); expect(component.form.controls.fullName.value).toBe('Candidate A'); expect(component.ready()).toBe(true); });
   it('shows empty form only for explicit missing profile', () => { missing(); expect(component.ready()).toBe(true); expect(component.profile()).toBeNull(); });
   it('does not mistake missing API route for empty profile', () => { api.get.mockReturnValue(throwError(() => ({ status: 404 }))); component.load(); expect(component.ready()).toBe(false); });

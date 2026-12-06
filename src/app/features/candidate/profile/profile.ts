@@ -1,3 +1,8 @@
+import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
+import { UiCard } from '../../../shared/ui/card/ui-card';
+import { FormField } from '../../../shared/ui/form-field/form-field';
+import { PageState } from '../../../shared/ui/page-state/page-state';
 import { Component, DestroyRef, HostListener, OnInit, inject, signal } from '@angular/core';
 import { Auth } from '../../../core/services/auth';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -21,7 +26,7 @@ const dateRange = (control: AbstractControl): ValidationErrors | null => {
 
 @Component({
   selector: 'app-candidate-profile', standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AppShell, RecruitlyButton, UiCard, FormField, PageState],
   templateUrl: './profile.html', styleUrl: './profile.css'
 })
 export class Profile implements OnInit {

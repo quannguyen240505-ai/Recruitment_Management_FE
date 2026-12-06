@@ -1,67 +1,69 @@
+<app-shell logoutTarget="/login">
 <main class="profile-page">
-  <header class="topbar"><a routerLink="/dashboard" class="brand">Recruitly</a><nav aria-label="Điều hướng"><a routerLink="/jobs/search">Tìm việc</a><a routerLink="/dashboard">Dashboard</a></nav></header>
+
   <div class="content">
-    <a class="back" routerLink="/dashboard">← Quay lại Dashboard</a>
-    <div class="intro"><div class="avatar" aria-hidden="true">{{ profile()?.fullName?.slice(0, 1) || 'C' }}</div><div><p class="eyebrow">ỨNG VIÊN / HỒ SƠ</p><h1>Hồ sơ cá nhân</h1><p class="muted">Quản lý thông tin và kinh nghiệm của bạn.</p></div></div>
+    <nav class="breadcrumb" aria-label="Đường dẫn"><a routerLink="/">Trang chủ</a><span aria-hidden="true">/</span><span aria-current="page">Hồ sơ cá nhân</span></nav>
+    <div class="intro"><div class="avatar" aria-hidden="true">{{ profile()?.fullName?.slice(0, 1) || 'C' }}</div><div><h1>Hồ sơ cá nhân</h1><p class="muted">Quản lý thông tin và kinh nghiệm của bạn.</p></div></div>
     @if (error()) { <div class="alert error" role="alert">{{ error() }} @if (unauthorized()) { <a routerLink="/login">Đăng nhập lại</a> }</div> }
     @if (notice()) { <div class="alert success" role="status">{{ notice() }}</div> }
-    @if (ready() && !loading()) { <button type="button" [disabled]="busy() || skillLoading()" (click)="load()">Tải lại hồ sơ</button> }
-    @if (loading()) { <section class="panel" role="status">Đang tải hồ sơ…</section> }
-    @else if (!ready()) { <button type="button" (click)="load()">Thử tải lại</button> }
+    @if (ready() && !loading()) { <button recruitlyButton="secondary" type="button" [disabled]="busy() || skillLoading()" (click)="load()">Tải lại hồ sơ</button> }
+    @if (loading()) { <app-page-state kind="loading" title="Đang tải hồ sơ…" /> }
+    @else if (!ready()) { <button recruitlyButton="secondary" type="button" (click)="load()">Thử tải lại</button> }
     @else {
       @if (!profile()) { <p class="alert">Bạn chưa có hồ sơ. Điền thông tin bên dưới để tạo hồ sơ mới.</p> }
       <div class="layout">
         <aside class="panel summary"><h2>{{ profile()?.fullName || 'Hồ sơ mới' }}</h2><p>{{ profile()?.headline || 'Chưa có chức danh' }}</p><p class="muted">{{ profile()?.email || 'Email lấy từ tài khoản sau khi tạo hồ sơ.' }}</p><hr><p>Thông tin cá nhân</p><p>Học vấn</p><p>Kinh nghiệm</p><p>Kỹ năng</p></aside>
         <div class="sections">
-          <section class="panel"><h2>Thông tin cá nhân</h2><p class="muted">Dấu * là trường bắt buộc.</p>
+          <app-ui-card class="panel"><h2>Thông tin cá nhân</h2><p class="muted">Dấu * là trường bắt buộc.</p>
             <form [formGroup]="form" (ngSubmit)="save()">
               <fieldset [disabled]="busy() || unauthorized()"><div class="fields">
-                <label class="field">Họ và tên *<input formControlName="fullName" autocomplete="name" maxlength="150" required>@if (form.controls.fullName.touched && form.controls.fullName.invalid) { <small>Nhập họ tên, tối đa 150 ký tự.</small> }</label>
-                <label class="field">Số điện thoại<input formControlName="phone" type="tel" autocomplete="tel" maxlength="20">@if (form.controls.phone.touched && form.controls.phone.invalid) { <small>Nhập 9–15 chữ số, có thể bắt đầu bằng +.</small> }</label>
-                <label class="field">Ngày sinh<input formControlName="dateOfBirth" type="date" [max]="today">@if (form.controls.dateOfBirth.touched && form.controls.dateOfBirth.invalid) { <small>Ngày sinh không được ở tương lai.</small> }</label>
-                <label class="field">Địa điểm<input formControlName="location" maxlength="255">@if (form.controls.location.touched && form.controls.location.invalid) { <small>Tối đa 255 ký tự.</small> }</label>
-                <label class="field wide">Chức danh<input formControlName="headline" maxlength="255">@if (form.controls.headline.touched && form.controls.headline.invalid) { <small>Tối đa 255 ký tự.</small> }</label>
-                <label class="field wide">Giới thiệu bản thân<textarea formControlName="summary" rows="4" maxlength="2000"></textarea>@if (form.controls.summary.touched && form.controls.summary.invalid) { <small>Tối đa 2.000 ký tự.</small> }</label>
-              </div><div class="actions"><button class="primary" type="submit">{{ busy() ? 'Đang xử lý…' : (profile() ? 'Lưu thay đổi' : 'Tạo hồ sơ') }}</button></div></fieldset>
+                <app-form-field controlId="profile-fullName-1767" label="Họ và tên" #field1767="recruitlyField" [required]="true" [error]="form.controls.fullName.touched && form.controls.fullName.invalid ? 'Nhập họ tên, tối đa 150 ký tự.' : null"><input id="profile-fullName-1767" [attr.aria-describedby]="field1767.describedBy()" [attr.aria-invalid]="field1767.invalid() ? 'true' : null" formControlName="fullName" autocomplete="name" maxlength="150" required></app-form-field>
+                <app-form-field controlId="profile-phone-2023" label="Số điện thoại" #field2023="recruitlyField" [error]="form.controls.phone.touched && form.controls.phone.invalid ? 'Nhập 9–15 chữ số, có thể bắt đầu bằng +.' : null"><input id="profile-phone-2023" [attr.aria-describedby]="field2023.describedBy()" [attr.aria-invalid]="field2023.invalid() ? 'true' : null" formControlName="phone" type="tel" autocomplete="tel" maxlength="20"></app-form-field>
+                <app-form-field controlId="profile-dateOfBirth-2282" label="Ngày sinh" #field2282="recruitlyField" [error]="form.controls.dateOfBirth.touched && form.controls.dateOfBirth.invalid ? 'Ngày sinh không được ở tương lai.' : null"><input id="profile-dateOfBirth-2282" [attr.aria-describedby]="field2282.describedBy()" [attr.aria-invalid]="field2282.invalid() ? 'true' : null" formControlName="dateOfBirth" type="date" [max]="today"></app-form-field>
+                <app-form-field controlId="profile-location-2529" label="Địa điểm" #field2529="recruitlyField" [error]="form.controls.location.touched && form.controls.location.invalid ? 'Tối đa 255 ký tự.' : null"><input id="profile-location-2529" [attr.aria-describedby]="field2529.describedBy()" [attr.aria-invalid]="field2529.invalid() ? 'true' : null" formControlName="location" maxlength="255"></app-form-field>
+                <app-form-field controlId="profile-headline-2740" label="Chức danh" #field2740="recruitlyField" class="wide" [error]="form.controls.headline.touched && form.controls.headline.invalid ? 'Tối đa 255 ký tự.' : null"><input id="profile-headline-2740" [attr.aria-describedby]="field2740.describedBy()" [attr.aria-invalid]="field2740.invalid() ? 'true' : null" formControlName="headline" maxlength="255"></app-form-field>
+                <app-form-field controlId="profile-summary-2957" label="Giới thiệu bản thân" #field2957="recruitlyField" class="wide" [error]="form.controls.summary.touched && form.controls.summary.invalid ? 'Tối đa 2.000 ký tự.' : null"><textarea id="profile-summary-2957" [attr.aria-describedby]="field2957.describedBy()" [attr.aria-invalid]="field2957.invalid() ? 'true' : null" formControlName="summary" rows="4" maxlength="2000"></textarea></app-form-field>
+              </div><div class="actions"><button recruitlyButton="primary" class="primary" type="submit">{{ busy() ? 'Đang xử lý…' : (profile() ? 'Lưu thay đổi' : 'Tạo hồ sơ') }}</button></div></fieldset>
             </form>
-          </section>
+          </app-ui-card>
           @if (profile(); as p) {
-            <section class="panel"><h2>Học vấn</h2>
+            <app-ui-card class="panel"><h2>Học vấn</h2>
               @for (e of p.educations; track e.educationId) {
-                <div class="entry"><div><strong>{{ e.schoolName }}</strong><p>{{ e.degree }} {{ e.major }}</p><p class="muted">{{ e.startDate }} – {{ e.endDate || 'Hiện tại' }}</p><p>{{ e.description }}</p></div><div class="actions"><button type="button" [disabled]="busy() || unauthorized()" (click)="editEducation(e)">Sửa</button><button type="button" [disabled]="busy() || unauthorized()" (click)="removeEducation(e.educationId)">Xóa</button></div></div>
+                <div class="entry"><div><strong>{{ e.schoolName }}</strong><p>{{ e.degree }} {{ e.major }}</p><p class="muted">{{ e.startDate }} – {{ e.endDate || 'Hiện tại' }}</p><p>{{ e.description }}</p></div><div class="actions"><button recruitlyButton="secondary" type="button" [disabled]="busy() || unauthorized()" (click)="editEducation(e)">Sửa</button><button recruitlyButton="danger" type="button" [disabled]="busy() || unauthorized()" (click)="removeEducation(e.educationId)">Xóa</button></div></div>
               } @empty { <p class="muted">Chưa có thông tin học vấn.</p> }
               <form [formGroup]="educationForm" (ngSubmit)="saveEducation()"><fieldset [disabled]="busy() || unauthorized()"><div class="fields">
-                <label class="field wide">Trường *<input formControlName="schoolName" maxlength="255" required></label>
-                <label class="field">Bằng cấp<input formControlName="degree" maxlength="100"></label><label class="field">Chuyên ngành<input formControlName="major" maxlength="150"></label>
-                <label class="field">Bắt đầu *<input formControlName="startDate" type="date" required></label><label class="field">Kết thúc<input formControlName="endDate" type="date"></label>
-                <label class="field wide">Mô tả<textarea formControlName="description" rows="2" maxlength="2000"></textarea></label></div>
+                <app-form-field controlId="profile-schoolName-4262" label="Trường" #field4262="recruitlyField" class="wide" [required]="true"><input id="profile-schoolName-4262" [attr.aria-describedby]="field4262.describedBy()" [attr.aria-invalid]="field4262.invalid() ? 'true' : null" formControlName="schoolName" maxlength="255" required></app-form-field>
+                <app-form-field controlId="profile-degree-4382" label="Bằng cấp" #field4382="recruitlyField"><input id="profile-degree-4382" [attr.aria-describedby]="field4382.describedBy()" [attr.aria-invalid]="field4382.invalid() ? 'true' : null" formControlName="degree" maxlength="100"></app-form-field><app-form-field controlId="profile-major-4467" label="Chuyên ngành" #field4467="recruitlyField"><input id="profile-major-4467" [attr.aria-describedby]="field4467.describedBy()" [attr.aria-invalid]="field4467.invalid() ? 'true' : null" formControlName="major" maxlength="150"></app-form-field>
+                <app-form-field controlId="profile-startDate-4572" label="Bắt đầu" #field4572="recruitlyField" [required]="true"><input id="profile-startDate-4572" [attr.aria-describedby]="field4572.describedBy()" [attr.aria-invalid]="field4572.invalid() ? 'true' : null" formControlName="startDate" type="date" required></app-form-field><app-form-field controlId="profile-endDate-4666" label="Kết thúc" #field4666="recruitlyField"><input id="profile-endDate-4666" [attr.aria-describedby]="field4666.describedBy()" [attr.aria-invalid]="field4666.invalid() ? 'true' : null" formControlName="endDate" type="date"></app-form-field>
+                <app-form-field controlId="profile-description-4765" label="Mô tả" #field4765="recruitlyField" class="wide"><textarea id="profile-description-4765" [attr.aria-describedby]="field4765.describedBy()" [attr.aria-invalid]="field4765.invalid() ? 'true' : null" formControlName="description" rows="2" maxlength="2000"></textarea></app-form-field></div>
                 @if (educationForm.touched && educationForm.invalid) { <small>{{ educationForm.hasError('dateRange') ? 'Ngày kết thúc không được trước ngày bắt đầu.' : 'Kiểm tra trường bắt buộc và giới hạn độ dài.' }}</small> }
-                <div class="actions"><button class="primary" type="submit">{{ educationId() === null ? 'Thêm học vấn' : 'Lưu học vấn' }}</button>@if (educationId() !== null) { <button type="button" (click)="cancelEducation()">Hủy</button> }</div></fieldset></form>
-            </section>
-            <section class="panel"><h2>Kinh nghiệm</h2>
+                <div class="actions"><button recruitlyButton="primary" class="primary" type="submit">{{ educationId() === null ? 'Thêm học vấn' : 'Lưu học vấn' }}</button>@if (educationId() !== null) { <button recruitlyButton="secondary" type="button" (click)="cancelEducation()">Hủy</button> }</div></fieldset></form>
+            </app-ui-card>
+            <app-ui-card class="panel"><h2>Kinh nghiệm</h2>
               @for (e of p.experiences; track e.experienceId) {
-                <div class="entry"><div><strong>{{ e.jobTitle }}</strong><p>{{ e.companyName }}</p><p class="muted">{{ e.startDate }} – {{ e.endDate || 'Hiện tại' }}</p><p>{{ e.description }}</p></div><div class="actions"><button type="button" [disabled]="busy() || unauthorized()" (click)="editExperience(e)">Sửa</button><button type="button" [disabled]="busy() || unauthorized()" (click)="removeExperience(e.experienceId)">Xóa</button></div></div>
+                <div class="entry"><div><strong>{{ e.jobTitle }}</strong><p>{{ e.companyName }}</p><p class="muted">{{ e.startDate }} – {{ e.endDate || 'Hiện tại' }}</p><p>{{ e.description }}</p></div><div class="actions"><button recruitlyButton="secondary" type="button" [disabled]="busy() || unauthorized()" (click)="editExperience(e)">Sửa</button><button recruitlyButton="danger" type="button" [disabled]="busy() || unauthorized()" (click)="removeExperience(e.experienceId)">Xóa</button></div></div>
               } @empty { <p class="muted">Chưa có kinh nghiệm làm việc.</p> }
               <form [formGroup]="experienceForm" (ngSubmit)="saveExperience()"><fieldset [disabled]="busy() || unauthorized()"><div class="fields">
-                <label class="field">Công ty *<input formControlName="companyName" maxlength="255" required></label><label class="field">Vị trí *<input formControlName="jobTitle" maxlength="150" required></label>
-                <label class="field">Bắt đầu *<input formControlName="startDate" type="date" required></label><label class="field">Kết thúc<input formControlName="endDate" type="date"></label>
-                <label class="field wide">Mô tả<textarea formControlName="description" rows="2" maxlength="2000"></textarea></label></div>
+                <app-form-field controlId="profile-companyName-6224" label="Công ty" #field6224="recruitlyField" [required]="true"><input id="profile-companyName-6224" [attr.aria-describedby]="field6224.describedBy()" [attr.aria-invalid]="field6224.invalid() ? 'true' : null" formControlName="companyName" maxlength="255" required></app-form-field><app-form-field controlId="profile-jobTitle-6324" label="Vị trí" #field6324="recruitlyField" [required]="true"><input id="profile-jobTitle-6324" [attr.aria-describedby]="field6324.describedBy()" [attr.aria-invalid]="field6324.invalid() ? 'true' : null" formControlName="jobTitle" maxlength="150" required></app-form-field>
+                <app-form-field controlId="profile-startDate-6437" label="Bắt đầu" #field6437="recruitlyField" [required]="true"><input id="profile-startDate-6437" [attr.aria-describedby]="field6437.describedBy()" [attr.aria-invalid]="field6437.invalid() ? 'true' : null" formControlName="startDate" type="date" required></app-form-field><app-form-field controlId="profile-endDate-6531" label="Kết thúc" #field6531="recruitlyField"><input id="profile-endDate-6531" [attr.aria-describedby]="field6531.describedBy()" [attr.aria-invalid]="field6531.invalid() ? 'true' : null" formControlName="endDate" type="date"></app-form-field>
+                <app-form-field controlId="profile-description-6630" label="Mô tả" #field6630="recruitlyField" class="wide"><textarea id="profile-description-6630" [attr.aria-describedby]="field6630.describedBy()" [attr.aria-invalid]="field6630.invalid() ? 'true' : null" formControlName="description" rows="2" maxlength="2000"></textarea></app-form-field></div>
                 @if (experienceForm.touched && experienceForm.invalid) { <small>{{ experienceForm.hasError('dateRange') ? 'Ngày kết thúc không được trước ngày bắt đầu.' : 'Kiểm tra trường bắt buộc và giới hạn độ dài.' }}</small> }
-                <div class="actions"><button class="primary" type="submit">{{ experienceId() === null ? 'Thêm kinh nghiệm' : 'Lưu kinh nghiệm' }}</button>@if (experienceId() !== null) { <button type="button" (click)="cancelExperience()">Hủy</button> }</div></fieldset></form>
-            </section>
-            <section class="panel"><h2>Kỹ năng</h2><p class="muted">Chọn kỹ năng từ danh mục hệ thống. Bấm Lưu kỹ năng để cập nhật danh sách.</p>
-              <div class="chips">@for (s of draftSkills(); track s.skillId) { <span class="chip">{{ s.skillName }} {{ s.proficiency || '' }} <button type="button" [disabled]="busy() || unauthorized()" (click)="removeSkill(s.skillId)" [attr.aria-label]="'Bỏ ' + s.skillName">×</button></span> } @empty { <p class="muted">Chưa chọn kỹ năng.</p> }</div>
+                <div class="actions"><button recruitlyButton="primary" class="primary" type="submit">{{ experienceId() === null ? 'Thêm kinh nghiệm' : 'Lưu kinh nghiệm' }}</button>@if (experienceId() !== null) { <button recruitlyButton="secondary" type="button" (click)="cancelExperience()">Hủy</button> }</div></fieldset></form>
+            </app-ui-card>
+            <app-ui-card class="panel"><h2>Kỹ năng</h2><p class="muted">Chọn kỹ năng từ danh mục hệ thống. Bấm Lưu kỹ năng để cập nhật danh sách.</p>
+              <div class="chips">@for (s of draftSkills(); track s.skillId) { <span class="chip">{{ s.skillName }} {{ s.proficiency || '' }} <button recruitlyButton="text" type="button" [disabled]="busy() || unauthorized()" (click)="removeSkill(s.skillId)" [attr.aria-label]="'Bỏ ' + s.skillName">×</button></span> } @empty { <p class="muted">Chưa chọn kỹ năng.</p> }</div>
               <form [formGroup]="skillForm" (ngSubmit)="addSkill()"><fieldset [disabled]="busy() || unauthorized()"><div class="fields">
-                <label class="field">Tìm kỹ năng<input formControlName="q"></label><div class="actions"><button type="button" [disabled]="skillLoading()" (click)="searchSkills()">{{ skillLoading() ? 'Đang tìm…' : 'Tìm trong danh mục' }}</button></div>
-                <label class="field">Kỹ năng<select formControlName="skillId" required><option value="">Chọn kỹ năng</option>@for (s of catalog(); track s.skillId) { <option [value]="s.skillId">{{ s.skillName }}</option> }</select></label><label class="field">Mức độ<input formControlName="proficiency" maxlength="50" placeholder="Ví dụ: Intermediate"></label></div>
+                <app-form-field controlId="profile-q-7941" label="Tìm kỹ năng" #field7941="recruitlyField"><input id="profile-q-7941" [attr.aria-describedby]="field7941.describedBy()" [attr.aria-invalid]="field7941.invalid() ? 'true' : null" formControlName="q"></app-form-field><div class="actions"><button recruitlyButton="secondary" type="button" [disabled]="skillLoading()" (click)="searchSkills()">{{ skillLoading() ? 'Đang tìm…' : 'Tìm trong danh mục' }}</button></div>
+                <app-form-field controlId="profile-skillId-8193" label="Kỹ năng" #field8193="recruitlyField" [required]="true"><select id="profile-skillId-8193" [attr.aria-describedby]="field8193.describedBy()" [attr.aria-invalid]="field8193.invalid() ? 'true' : null" formControlName="skillId" required><option value="">Chọn kỹ năng</option>@for (s of catalog(); track s.skillId) { <option [value]="s.skillId">{{ s.skillName }}</option> }</select></app-form-field><app-form-field controlId="profile-proficiency-8416" label="Mức độ" #field8416="recruitlyField"><input id="profile-proficiency-8416" [attr.aria-describedby]="field8416.describedBy()" [attr.aria-invalid]="field8416.invalid() ? 'true' : null" formControlName="proficiency" maxlength="50" placeholder="Ví dụ: Intermediate"></app-form-field></div>
                 @if (skillError()) { <small role="alert">{{ skillError() }}</small> }
                 @if (skillNotice()) { <p class="muted" role="status">{{ skillNotice() }}</p> }
                 @if (skillForm.touched && skillForm.invalid) { <small>Chọn kỹ năng và nhập mức độ tối đa 50 ký tự.</small> }
-                <div class="actions"><button type="submit">Thêm / cập nhật lựa chọn</button><button class="primary" type="button" (click)="saveSkills()">Lưu kỹ năng</button></div></fieldset></form>
-            </section>
-          } @else { <section class="panel muted">Hãy tạo hồ sơ trước khi thêm học vấn, kinh nghiệm và kỹ năng.</section> }
+                <div class="actions"><button recruitlyButton="secondary" type="submit">Thêm / cập nhật lựa chọn</button><button recruitlyButton="primary" class="primary" type="button" (click)="saveSkills()">Lưu kỹ năng</button></div></fieldset></form>
+            </app-ui-card>
+          } @else { <app-ui-card class="muted">Hãy tạo hồ sơ trước khi thêm học vấn, kinh nghiệm và kỹ năng.</app-ui-card> }
         </div>
       </div>
     }
   </div>
 </main>
+</app-shell>
