@@ -8,7 +8,8 @@ import {
 import { RouterLink } from '@angular/router';
 import { finalize, map, takeWhile, timer } from 'rxjs';
 
-import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { AuthLayout } from '../auth-layout/auth-layout';
+import { AuthStateHeading } from '../auth-layout/auth-state-heading';
 import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { FormField } from '../../../shared/ui/form-field/form-field';
 import { UiCard } from '../../../shared/ui/card/ui-card';
@@ -18,9 +19,9 @@ import { Auth } from '../../../core/services/auth';
 
 @Component({
   selector: 'app-forgot-password',
-  imports: [ReactiveFormsModule, RouterLink, AppShell, RecruitlyButton, FormField, UiCard, PageState],
+  imports: [ReactiveFormsModule, RouterLink, AuthLayout, AuthStateHeading, RecruitlyButton, FormField, UiCard, PageState],
   templateUrl: './forgot-password.html',
-  styleUrl: '../auth-page.css'
+  styleUrls: ['../auth-visual.css', '../auth-recovery.css']
 })
 export class ForgotPassword {
   private readonly fb = inject(FormBuilder);

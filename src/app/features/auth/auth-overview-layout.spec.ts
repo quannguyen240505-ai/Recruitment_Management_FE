@@ -27,6 +27,8 @@ describe('Authentication and overview layouts', () => {
   it.each([
     ['/login', 'Đăng nhập'],
     ['/register', 'Tạo tài khoản'],
+    ['/forgot-password', 'Quên mật khẩu'],
+    ['/reset-password', 'Đặt lại mật khẩu'],
   ] as const)('mounts the standalone auth layout on %s', async (path, heading) => {
     const fixture = TestBed.createComponent(App);
     const router = TestBed.inject(Router);
@@ -45,8 +47,6 @@ describe('Authentication and overview layouts', () => {
 
 
   it.each([
-    ['/forgot-password', 'Quên mật khẩu', false],
-    ['/reset-password', 'Đặt lại mật khẩu', false],
     ['/change-password', 'Đổi mật khẩu', true],
     ['/dashboard', 'Tổng quan', true],
   ] as const)('mounts one shared header and footer on %s', async (path, heading, signedIn) => {
@@ -67,6 +67,9 @@ describe('Authentication and overview layouts', () => {
     expect(root.querySelector('main h1')?.textContent?.trim()).toBe(heading);
     expect(root.querySelector('header a.brand')?.getAttribute('href')).toBe('/');
     expect(!!root.querySelector('header a[href="/register"]')).toBe(!signedIn);
+    if (path === '/change-password') {
+      expect(root.querySelector('app-shell app-auth-layout .stage.embedded')).not.toBeNull();
+    }
     if (path === '/dashboard') {
       expect(root.querySelector('header a[aria-current="page"]')?.getAttribute('href')).toBe('/dashboard');
     }

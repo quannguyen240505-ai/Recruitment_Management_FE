@@ -10,7 +10,8 @@ import {
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
-import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { AuthLayout } from '../auth-layout/auth-layout';
+import { AuthStateHeading } from '../auth-layout/auth-state-heading';
 import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { FormField } from '../../../shared/ui/form-field/form-field';
 import { UiCard } from '../../../shared/ui/card/ui-card';
@@ -29,9 +30,9 @@ function passwordMatch(
 
 @Component({
   selector: 'app-reset-password',
-  imports: [ReactiveFormsModule, RouterLink, AppShell, RecruitlyButton, FormField, UiCard, PageState],
+  imports: [ReactiveFormsModule, RouterLink, AuthLayout, AuthStateHeading, RecruitlyButton, FormField, UiCard, PageState],
   templateUrl: './reset-password.html',
-  styleUrls: ['../auth-page.css', './reset-password.css']
+  styleUrls: ['../auth-visual.css', '../auth-recovery.css', './reset-password.css']
 })
 export class ResetPassword {
   private readonly fb = inject(FormBuilder);

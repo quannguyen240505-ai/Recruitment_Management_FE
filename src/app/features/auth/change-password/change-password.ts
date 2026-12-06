@@ -18,6 +18,8 @@ import {
 
 import { RouterLink } from '@angular/router';
 
+import { AuthLayout } from '../auth-layout/auth-layout';
+import { AuthStateHeading } from '../auth-layout/auth-state-heading';
 import { AppShell } from '../../../shared/layout/app-shell/app-shell';
 import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { FormField } from '../../../shared/ui/form-field/form-field';
@@ -63,11 +65,13 @@ const passwordValidator: ValidatorFn = (
   selector: 'app-change-password',
   standalone: true,
   imports: [
+    AuthLayout,
+    AuthStateHeading,
     ReactiveFormsModule,
     RouterLink, AppShell, RecruitlyButton, FormField, UiCard, PageState
   ],
   templateUrl: './change-password.html',
-  styleUrl: '../auth-page.css'
+  styleUrls: ['../auth-visual.css', '../auth-recovery.css']
 })
 export class ChangePassword {
   private readonly auth = inject(Auth);
