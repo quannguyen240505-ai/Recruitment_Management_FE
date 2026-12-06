@@ -54,6 +54,8 @@ describe('SCRUM-175 FavoriteJobs page QA', () => {
           isAuthenticated: () => !!localStorage.getItem('access_token'),
           getCurrentRole: () => JSON.parse(localStorage.getItem('auth_user') ?? 'null')?.role ?? null,
           getCandidateSessionKey: () => localStorage.getItem('auth_user'),
+          currentRole: () => JSON.parse(localStorage.getItem('auth_user') ?? 'null')?.role ?? null,
+          logout: vi.fn(),
           clearSession: vi.fn()
         } },
         { provide: FavoriteJobsStore, useValue: store }
@@ -64,6 +66,15 @@ describe('SCRUM-175 FavoriteJobs page QA', () => {
   });
 
   afterEach(() => localStorage.clear());
+
+  it('renders exactly one shared shell, header, main and footer', () => {
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    for (const selector of ['app-shell', 'header', 'main', 'footer']) {
+      expect(root.querySelectorAll(selector)).toHaveLength(1);
+    }
+    expect(root.querySelector('header a.brand')?.getAttribute('href')).toBe('/');
+  });
 
   it('requests the favorites list when the page is created', () => {
     fixture.detectChanges();
@@ -93,7 +104,7 @@ describe('SCRUM-175 FavoriteJobs page QA', () => {
     const alert = fixture.nativeElement.querySelector('[role="alert"]');
     expect(alert).not.toBeNull();
     expect(alert.textContent).toContain('Backend QA error');
-    const retry = alert.querySelector('button') as HTMLButtonElement;
+    const retry = fixture.nativeElement.querySelector('app-page-state button') as HTMLButtonElement;
     retry.click();
     expect(store.load).toHaveBeenCalledWith(true);
   });
@@ -113,6 +124,7 @@ describe('SCRUM-175 FavoriteJobs page QA', () => {
     expect(text).toContain('1 công việc đã lưu');
     expect(text).toContain('Frontend Angular Developer');
     expect(text).toContain('Recruitly QA Company');
+    expect(text).toContain('Toàn thời gian');
     expect(text).toContain('Đang tuyển');
     expect(fixture.nativeElement.querySelector('a[href="/jobs/qa-job-001"]')).not.toBeNull();
   });

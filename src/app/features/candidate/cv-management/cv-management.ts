@@ -1,3 +1,7 @@
+import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
+import { UiCard } from '../../../shared/ui/card/ui-card';
+import { PageState } from '../../../shared/ui/page-state/page-state';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
@@ -12,7 +16,7 @@ import { CvService } from '../../../core/services/cv';
 @Component({
   selector: 'app-cv-management',
   standalone: true,
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, AppShell, RecruitlyButton, UiCard, PageState],
   templateUrl: './cv-management.html',
   styleUrl: './cv-management.css'
 })

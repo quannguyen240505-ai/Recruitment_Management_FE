@@ -1,207 +1,80 @@
-<main class="detail-page">
-  <div class="container">
+<app-shell>
+  <main class="detail-page">
+    <div class="container">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a routerLink="/">Trang chủ</a><span aria-hidden="true">/</span>
+        <a routerLink="/jobs/search" [queryParams]="searchQueryParams">Việc làm</a>
+        <span aria-hidden="true">/</span><span aria-current="page">Chi tiết</span>
+      </nav>
+      <a routerLink="/jobs/search" [queryParams]="searchQueryParams" class="back-link" recruitlyButton="text">← Về danh sách công việc</a>
 
-    <header class="page-header">
-      <a routerLink="/jobs/search" [queryParams]="searchQueryParams" class="brand">
-        <span class="brand-icon">R</span>
-        <span>
-          <strong>Recruitly</strong>
-          <small>Recruitment Platform</small>
-        </span>
-      </a>
+      @if (loading() || error()) {
+        <app-page-state [kind]="loading() ? 'loading' : 'error'"
+          [title]="loading() ? 'Đang tải công việc...' : 'Không thể hiển thị công việc'"
+          [description]="loading() ? 'Hệ thống đang lấy thông tin tuyển dụng.' : error()"
+          [actionLabel]="loading() ? undefined : 'Thử lại'" (actionRequested)="retry()" />
+      } @else if (job(); as item) {
+        <app-ui-card variant="outlined" class="job-header">
+          <div class="identity">
+            <span class="company-avatar" aria-hidden="true">{{ item.company.name.charAt(0).toUpperCase() }}</span>
+            <div class="identity-text">
+              <span class="status-badge" [class.status-open]="item.status === 'OPEN'">{{ getStatusLabel(item.status) }}</span>
+              <h1>{{ item.title }}</h1>
+              <p>{{ displayCompanyName(item.company.name) }} · Nơi làm việc: {{ item.location }}</p>
+            </div>
+          </div>
+          <p class="salary">{{ formatSalary(item.salaryMin, item.salaryMax) }}</p>
+          <div class="job-tags">
+            <span>{{ getJobTypeLabel(item.jobType) }}</span><span>{{ experienceLabel(item.experience) }}</span><span>{{ item.numberOfPositions }} vị trí</span>
+          </div>
+          <div class="job-actions" cardActions>
+            <app-apply-job [jobId]="item.jobId" [status]="item.status" [deadline]="item.deadline" />
+            <app-favorite-toggle [jobId]="item.jobId" />
+          </div>
+        </app-ui-card>
 
-      <a routerLink="/jobs/search" [queryParams]="searchQueryParams" class="back-link">
-        ← Về danh sách công việc
-      </a>
-    </header>
-
-    @if (loading()) {
-    <section class="state-card" role="status">
-      <div class="spinner" aria-hidden="true"></div>
-      <h2>Đang tải công việc...</h2>
-      <p>Hệ thống đang lấy thông tin tuyển dụng.</p>
-    </section>
-
-    } @else if (error()) {
-    <section class="state-card" role="alert">
-      <div class="state-icon">!</div>
-
-      <h2>Không thể hiển thị công việc</h2>
-      <p>{{ error() }}</p>
-
-      <div class="state-actions">
-        <button type="button" (click)="retry()">
-          Thử lại
-        </button>
-
-        <a routerLink="/jobs/search" [queryParams]="searchQueryParams">
-          Về danh sách công việc
-        </a>
-      </div>
-    </section>
-
-    } @else if (job(); as item) {
-
-    <div class="breadcrumb">
-      <span>Recruitly</span>
-      <span>/</span>
-      <span>Job Details</span>
-    </div>
-
-    <section class="job-header">
-      <div class="header-content">
-        <span class="status-badge" [class.status-open]="item.status === 'OPEN'">
-          {{ getStatusLabel(item.status) }}
-        </span>
-
-        <h1>{{ item.title }}</h1>
-
-        <p class="company-subtitle">
-          {{ displayCompanyName(item.company.name) }} · Nơi làm việc: {{ item.location }}
-        </p>
-
-        <app-favorite-toggle [jobId]="item.jobId" />
-        <app-apply-job [jobId]="item.jobId" [status]="item.status" [deadline]="item.deadline" />
-
-        <div class="job-tags">
-          <span>{{ getJobTypeLabel(item.jobType) }}</span>
-          <span>{{ item.experience }}</span>
-          <span>{{ item.numberOfPositions }} vị trí</span>
+        <div class="detail-layout">
+          <article class="main-column">
+            <app-ui-card heading="Mô tả công việc"><p class="description">{{ item.description }}</p></app-ui-card>
+            <app-ui-card heading="Yêu cầu ứng viên"><p class="description">{{ item.requirements }}</p></app-ui-card>
+            <app-ui-card heading="Kỹ năng yêu cầu">
+              @if (item.skills.length > 0) {
+                <div class="job-tags">@for (skill of item.skills; track skill.skillId) { <span>{{ skill.name }}</span> }</div>
+              } @else { <p class="muted">Chưa cập nhật kỹ năng yêu cầu.</p> }
+            </app-ui-card>
+          </article>
+          <aside class="side-column" aria-label="Thông tin tuyển dụng và doanh nghiệp">
+            <app-ui-card heading="Thông tin tuyển dụng">
+              <dl class="facts">
+                <div><dt>Địa điểm</dt><dd>{{ item.location }}</dd></div>
+                <div><dt>Hình thức làm việc</dt><dd>{{ getJobTypeLabel(item.jobType) }}</dd></div>
+                <div><dt>Kinh nghiệm</dt><dd>{{ experienceLabel(item.experience) }}</dd></div>
+                <div><dt>Số lượng tuyển</dt><dd>{{ item.numberOfPositions }}</dd></div>
+                <div><dt>Mức lương</dt><dd>{{ formatSalary(item.salaryMin, item.salaryMax) }}</dd></div>
+                <div><dt>Hạn nộp hồ sơ</dt><dd>{{ item.deadline | date:'dd/MM/yyyy' }}</dd></div>
+              </dl>
+            </app-ui-card>
+            <app-ui-card heading="Thông tin doanh nghiệp">
+              <p class="company-name">{{ displayCompanyName(item.company.name) }}</p>
+              @if (hasRealCompanyAddress(item.company.address)) {
+                <p class="muted">Địa chỉ: {{ item.company.address }}</p>
+              }
+              @if (item.company.website) {
+                <a [href]="item.company.website" target="_blank" rel="noopener noreferrer" recruitlyButton="secondary">Truy cập website</a>
+              }
+            </app-ui-card>
+            <app-ui-card heading="Thông tin bổ sung">
+              <dl class="facts">
+                <div><dt>Ngày đăng</dt><dd>{{ item.createdAt | date:'dd/MM/yyyy' }}</dd></div>
+                <div><dt>Trạng thái</dt><dd>{{ getStatusLabel(item.status) }}</dd></div>
+                <div><dt>Mã tin tuyển dụng</dt><dd class="job-id">{{ item.jobId }}</dd></div>
+              </dl>
+            </app-ui-card>
+          </aside>
         </div>
-      </div>
-    </section>
-
-    <div class="detail-layout">
-
-      <article class="main-card">
-        <section class="content-section">
-          <h2>Thông tin tuyển dụng</h2>
-
-          <div class="information-grid">
-            <div class="info-item">
-              <span>Địa điểm</span>
-              <strong>{{ item.location }}</strong>
-            </div>
-
-            <div class="info-item">
-              <span>Hình thức làm việc</span>
-              <strong>
-                {{ getJobTypeLabel(item.jobType) }}
-              </strong>
-            </div>
-
-            <div class="info-item">
-              <span>Kinh nghiệm</span>
-              <strong>{{ item.experience }}</strong>
-            </div>
-
-            <div class="info-item">
-              <span>Số lượng tuyển</span>
-              <strong>{{ item.numberOfPositions }}</strong>
-            </div>
-
-            <div class="info-item">
-              <span>Mức lương</span>
-              <strong>
-                {{ formatSalary(item.salaryMin, item.salaryMax) }}
-              </strong>
-            </div>
-
-            <div class="info-item">
-              <span>Hạn nộp hồ sơ</span>
-              <strong>
-                {{ item.deadline | date:'dd/MM/yyyy' }}
-              </strong>
-            </div>
-          </div>
-        </section>
-
-        <section class="content-section">
-          <h2>Mô tả công việc</h2>
-          <p class="description">
-            {{ item.description }}
-          </p>
-        </section>
-
-        <section class="content-section">
-          <h2>Yêu cầu ứng viên</h2>
-          <p class="description">
-            {{ item.requirements }}
-          </p>
-        </section>
-
-        <section class="content-section">
-          <h2>Kỹ năng yêu cầu</h2>
-
-          @if (item.skills.length > 0) {
-          <div class="skills-list">
-            @for (skill of item.skills; track skill.skillId) {
-            <span class="skill-tag">
-              {{ skill.name }}
-            </span>
-            }
-          </div>
-          } @else {
-          <p class="muted">
-            Chưa cập nhật kỹ năng yêu cầu.
-          </p>
-          }
-        </section>
-      </article>
-
-      <aside class="side-column">
-        <section class="side-card">
-          <div class="company-avatar" aria-hidden="true">
-            {{ item.company.name.charAt(0) }}
-          </div>
-
-          <h2>{{ displayCompanyName(item.company.name) }}</h2>
-
-          <p class="muted">Thông tin doanh nghiệp</p>
-
-          @if (hasRealCompanyAddress(item.company.address)) {
-          <div class="company-field">
-            <span>Địa chỉ</span>
-            <p>{{ item.company.address }}</p>
-          </div>
-          }
-
-          @if (item.company.website) {
-          <div class="company-field">
-            <span>Website</span>
-            <a [href]="item.company.website" target="_blank" rel="noopener noreferrer">
-              Truy cập website
-            </a>
-          </div>
-          }
-        </section>
-
-        <section class="side-card">
-          <h2>Thông tin bổ sung</h2>
-
-          <div class="company-field">
-            <span>Ngày đăng</span>
-            <strong>
-              {{ item.createdAt | date:'dd/MM/yyyy' }}
-            </strong>
-          </div>
-
-          <div class="company-field">
-            <span>Trạng thái</span>
-            <strong>
-              {{ getStatusLabel(item.status) }}
-            </strong>
-          </div>
-
-          <div class="company-field">
-            <span>Mã tin tuyển dụng</span>
-            <p class="job-id">{{ item.jobId }}</p>
-          </div>
-        </section>
-      </aside>
-
+      } @else {
+        <app-page-state kind="empty" title="Không có thông tin công việc" actionLabel="Thử lại" (actionRequested)="retry()" />
+      }
     </div>
-    }
-
-  </div>
-</main>
+  </main>
+</app-shell>

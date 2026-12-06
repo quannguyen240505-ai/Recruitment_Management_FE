@@ -1,4 +1,6 @@
-
+import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
+import { PageState } from '../../../shared/ui/page-state/page-state';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -30,7 +32,7 @@ import {
 @Component({
     selector: 'app-application-detail',
     standalone: true,
-    imports: [RouterLink, DatePipe],
+    imports: [RouterLink, DatePipe, AppShell, RecruitlyButton, PageState],
     templateUrl: './application-detail.html',
     styleUrl: './application-detail.css'
 })
@@ -151,6 +153,10 @@ export class ApplicationDetail {
                     }
                 }
             });
+    }
+
+    displayCompanyName(name: string): string {
+        return name.replace(/\s*\(LOCAL\)\s*$/i, '').trim();
     }
 
     // Chuyển trạng thái sang tiếng Việt

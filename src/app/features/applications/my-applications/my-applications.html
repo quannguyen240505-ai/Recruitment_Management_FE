@@ -1,7 +1,14 @@
+<app-shell logoutTarget="/login">
 <main class="applications-page">
 
     <!-- Tiêu đề trang -->
-    <header class="page-header">
+    <nav class="page-navigation" aria-label="Điều hướng">
+        <a routerLink="/">Trang chủ</a>
+        <span>/</span>
+        <span>Lịch sử ứng tuyển</span>
+    </nav>
+
+    <div class="page-header">
         <div>
             <h1>Lịch sử ứng tuyển</h1>
             <p>
@@ -10,52 +17,29 @@
             </p>
         </div>
 
-        <button type="button" class="btn-refresh" (click)="refresh()" [disabled]="loading()">
+        <button type="button" class="btn-refresh" recruitlyButton="secondary" [busy]="loading()" (click)="refresh()" [disabled]="loading()">
             Làm mới
         </button>
-    </header>
+    </div>
 
     <!-- Điều hướng -->
-    <nav class="page-navigation" aria-label="Điều hướng">
-        <a routerLink="/dashboard">Dashboard</a>
-        <span>/</span>
-        <span>Lịch sử ứng tuyển</span>
-    </nav>
+
 
     <!-- Trạng thái đang tải -->
     @if (loading()) {
-    <section class="state-container" role="status">
-        <div class="loading-spinner"></div>
-        <p>Đang tải lịch sử ứng tuyển...</p>
-    </section>
+    <app-page-state kind="loading" title="Đang tải lịch sử ứng tuyển..." />
     }
 
     <!-- Trạng thái lỗi -->
     @else if (error()) {
-    <section class="state-container error-state" role="alert">
-        <h2>Không thể tải dữ liệu</h2>
-        <p>{{ error() }}</p>
-
-        <button type="button" class="btn-primary" (click)="refresh()">
-            Thử lại
-        </button>
-    </section>
+    <app-page-state kind="error" title="Không thể tải dữ liệu" [description]="error()" actionLabel="Thử lại" (actionRequested)="refresh()" />
     }
 
     <!-- Chưa có hồ sơ -->
     @else if (applications().length === 0) {
-    <section class="state-container empty-state">
-        <h2>Bạn chưa có hồ sơ ứng tuyển</h2>
-
-        <p>
-            Hãy tìm kiếm công việc phù hợp và ứng tuyển
-            để theo dõi tiến trình tại đây.
-        </p>
-
-        <a routerLink="/jobs/search" class="btn-primary">
-            Tìm kiếm việc làm
-        </a>
-    </section>
+    <app-page-state kind="empty" title="Bạn chưa có hồ sơ ứng tuyển" description="Hãy tìm kiếm công việc phù hợp và ứng tuyển để theo dõi tiến trình tại đây.">
+        <a pageStateAction routerLink="/jobs/search" recruitlyButton="primary">Tìm kiếm việc làm</a>
+    </app-page-state>
     }
 
     <!-- Danh sách ứng tuyển -->
@@ -81,7 +65,7 @@
                     <h3>{{ application.jobTitle }}</h3>
 
                     <p class="company-name">
-                        {{ application.companyName }}
+                        {{ displayCompanyName(application.companyName) }}
                     </p>
 
                     <div class="application-meta">
@@ -113,7 +97,7 @@
                             <strong class="cv-label">CV đã nộp</strong>
 
                             @if (application.cvId) {
-                            <span class="cv-reference">
+                            <span class="cv-reference" [attr.title]="application.cvId">
                                 {{ application.cvId }}
                             </span>
                             } @else {
@@ -131,7 +115,7 @@
                         {{ getStatusLabel(application.status) }}
                     </span>
 
-                    <a class="btn-detail" [routerLink]="[
+                    <a class="btn-detail" recruitlyButton="secondary" [routerLink]="[
                   '/candidate/applications',
                   application.applicationId
                 ]">
@@ -145,26 +129,13 @@
 
         </div>
 
-        <!-- Phân trang -->
-        @if (totalPages() > 1) {
-        <nav class="pagination" aria-label="Phân trang hồ sơ">
 
-            <button type="button" (click)="goToPage(page() - 1)" [disabled]="page() <= 1 || loading()">
-                Trang trước
-            </button>
-
-            <span class="page-info">
-                Trang {{ page() }} / {{ totalPages() }}
-            </span>
-
-            <button type="button" (click)="goToPage(page() + 1)" [disabled]="page() >= totalPages() || loading()">
-                Trang sau
-            </button>
-
-        </nav>
-        }
 
     </section>
     }
 
+    <app-pagination class="applications-pagination" [page]="page()" [totalPages]="totalPages()"
+        [indexBase]="1" [busy]="loading()" [disabled]="!!error()"
+        (pageChange)="goToPage($event)" />
 </main>
+</app-shell>

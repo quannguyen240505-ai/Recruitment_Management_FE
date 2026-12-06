@@ -49,7 +49,7 @@ describe('SCRUM-182: MyApplications UI', () => {
                 provideRouter([]),
                 {
                     provide: Auth,
-                    useValue: { clearSession }
+                    useValue: { clearSession, isAuthenticated: () => true, currentRole: () => 'CANDIDATE', logout: vi.fn() }
                 },
                 {
                     provide: MyApplicationsService,
@@ -64,6 +64,43 @@ describe('SCRUM-182: MyApplications UI', () => {
         fixture = TestBed.createComponent(MyApplications);
         component = fixture.componentInstance;
         fixture.detectChanges();
+    });
+
+    it('renders exactly one shared header, footer and main', () => {
+        const root = fixture.nativeElement as HTMLElement;
+        expect(root.querySelectorAll('app-shell')).toHaveLength(1);
+        expect(root.querySelectorAll('header')).toHaveLength(1);
+        expect(root.querySelectorAll('footer')).toHaveLength(1);
+        expect(root.querySelectorAll('main')).toHaveLength(1);
+        expect(root.querySelectorAll('app-pagination')).toHaveLength(1);
+    });
+
+    it('preserves pagination focus and blocks repeated requests while loading', () => {
+        getMyApplications.mockReturnValue(of({ ...mockResponse, totalCount: 25 }));
+        component.refresh();
+        fixture.detectChanges();
+        const root = fixture.nativeElement as HTMLElement;
+        const next = root.querySelectorAll<HTMLButtonElement>('app-pagination button')[1];
+        const pending = new Subject<MyApplicationsResponse>();
+        getMyApplications.mockReturnValue(pending.asObservable());
+        const count = getMyApplications.mock.calls.length;
+        next.focus();
+        expect(document.activeElement).toBe(next);
+        next.click();
+        fixture.detectChanges();
+        expect(component.loading()).toBe(true);
+        expect(root.querySelectorAll('app-pagination button')[1]).toBe(next);
+        expect(document.activeElement).toBe(next);
+        expect(next.getAttribute('aria-disabled')).toBe('true');
+        next.click();
+        expect(getMyApplications).toHaveBeenCalledTimes(count + 1);
+        expect(getMyApplications).toHaveBeenLastCalledWith(2, 10);
+        pending.next({ ...mockResponse, totalCount: 25, page: 2 });
+        pending.complete();
+        fixture.detectChanges();
+        expect(component.page()).toBe(2);
+        expect(document.activeElement).toBe(next);
+        expect(next.getAttribute('aria-disabled')).toBe('false');
     });
 
     // TEST 1: Component khởi tạo thành công
