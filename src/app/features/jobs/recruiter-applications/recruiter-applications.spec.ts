@@ -188,10 +188,54 @@ describe('RecruiterApplications - SCRUM-187', () => {
         const text = fixture.nativeElement.textContent;
 
         expect(text).toContain('Alice Nguyen');
-
         expect(text).toContain('alice@example.com');
-
         expect(text).toContain('Đã ứng tuyển');
+        expect(text).toContain('CV đã nộp');
+        expect(text).toContain('CV-01');
+    });
+    // SCRUM-199: Verify submitted CV column
+    it('should display the submitted CV column', () => {
+        const headers = Array.from(
+            fixture.nativeElement.querySelectorAll('thead th')
+        ).map((header: any) => header.textContent.trim());
+
+        expect(headers).toContain('CV đã nộp');
+
+        const cvCell = fixture.nativeElement.querySelector(
+            'tbody .cv-cell'
+        );
+
+        expect(cvCell).not.toBeNull();
+        expect(cvCell.textContent).toContain('CV-01');
+    });
+    // SCRUM-199: Handle missing CV information
+    it('should handle missing CV information', () => {
+        const response = mockResponse();
+
+        getApplications.mockReturnValue(
+            of({
+                ...response,
+                items: [
+                    {
+                        ...response.items[0],
+                        cvId: null
+                    }
+                ]
+            })
+        );
+
+        component.loadApplications();
+        fixture.detectChanges();
+
+        const cvCell = fixture.nativeElement.querySelector(
+            'tbody .cv-cell'
+        );
+
+        expect(cvCell).not.toBeNull();
+
+        expect(cvCell.textContent).toContain(
+            'Không có thông tin CV'
+        );
     });
 
     it('should search by candidate name', () => {

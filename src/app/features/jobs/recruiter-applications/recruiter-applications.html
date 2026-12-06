@@ -15,7 +15,7 @@
 
         <section class="page-heading">
             <div>
-                <p class="eyebrow">RECRUITER DASHBOARD</p>
+                <p class="eyebrow">QUẢN LÝ TUYỂN DỤNG</p>
                 <h1>Danh sách ứng viên</h1>
 
                 @if (jobTitle()) {
@@ -30,17 +30,43 @@
 
         <section class="summary-grid">
             <div class="summary-card">
-                <span>Tổng hồ sơ theo bộ lọc</span>
-                <strong>{{ totalCount() }}</strong>
+                <div class="summary-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                </div>
+
+                <div class="summary-content">
+                    <span>Tổng hồ sơ theo bộ lọc</span>
+                    <strong>{{ totalCount() }}</strong>
+                </div>
             </div>
 
             <div class="summary-card">
-                <span>Trang hiện tại</span>
-                <strong>{{ currentPage() }}</strong>
+                <div class="summary-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="3" width="16" height="18" rx="2" />
+                        <path d="M8 8h8M8 12h8M8 16h5" />
+                    </svg>
+                </div>
+
+                <div class="summary-content">
+                    <span>Trang hiện tại</span>
+                    <strong>{{ currentPage() }}</strong>
+                </div>
             </div>
         </section>
 
         <section class="applications-card">
+            <div class="table-heading">
+                <h2>Hồ sơ ứng viên</h2>
+                <p>Tìm kiếm và theo dõi hồ sơ ứng tuyển.</p>
+            </div>
             <form class="filters" (ngSubmit)="applyFilters()">
                 <div class="field">
                     <label for="search">Tìm kiếm ứng viên</label>
@@ -104,11 +130,11 @@
                 <table>
                     <thead>
                         <tr>
-                            <th>Ứng viên</th>
-                            <th>Email</th>
-                            <th>Trạng thái</th>
-                            <th>Ngày ứng tuyển</th>
-                            <th>Thao tác</th>
+                            <th scope="col">Ứng viên</th>
+                            <th scope="col">CV đã nộp</th>
+                            <th scope="col">Trạng thái</th>
+                            <th scope="col">Ngày ứng tuyển</th>
+                            <th scope="col">Thao tác</th>
                         </tr>
                     </thead>
 
@@ -116,10 +142,48 @@
                         @for (item of items(); track item.applicationId) {
                         <tr>
                             <td>
-                                <strong>{{ item.candidateName }}</strong>
+                                <div class="candidate-info">
+                                    <div class="candidate-avatar" aria-hidden="true">
+                                        {{ item.candidateName.charAt(0).toUpperCase() }}
+                                    </div>
+
+                                    <div class="candidate-identity">
+                                        <strong class="candidate-name">
+                                            {{ item.candidateName }}
+                                        </strong>
+
+                                        <span class="candidate-email">
+                                            {{ item.candidateEmail }}
+                                        </span>
+                                    </div>
+                                </div>
                             </td>
 
-                            <td>{{ item.candidateEmail }}</td>
+                            <td class="cv-cell">
+                                @if (item.cvId) {
+                                <div class="submitted-cv">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                                        aria-hidden="true">
+                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                        <polyline points="14 2 14 8 20 8" />
+                                        <line x1="8" y1="13" x2="16" y2="13" />
+                                        <line x1="8" y1="17" x2="16" y2="17" />
+                                    </svg>
+
+                                    <div class="cv-content">
+                                        <span class="cv-label">CV đã nộp</span>
+                                        <span class="cv-reference">
+                                            {{ item.cvId }}
+                                        </span>
+                                    </div>
+                                </div>
+                                } @else {
+                                <span class="cv-unavailable">
+                                    Không có thông tin CV
+                                </span>
+                                }
+                            </td>
 
                             <td>
                                 <span class="status-badge" [attr.data-status]="item.status">
