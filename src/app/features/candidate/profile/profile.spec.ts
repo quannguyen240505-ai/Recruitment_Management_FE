@@ -48,6 +48,37 @@ describe('Profile', () => {
     });
   });
 
+  it('places refresh in the intro and focuses the selected section without submitting a form', () => {
+    api.get.mockReturnValue(of(p));
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.intro .profile-refresh')?.textContent).toContain('Tải lại hồ sơ');
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('.profile-section-nav button'));
+    expect(buttons).toHaveLength(4);
+    for (const button of buttons) {
+      const heading = root.querySelector<HTMLElement>('#' + button.dataset['profileSection'])!;
+      expect(heading).not.toBeNull();
+      expect(heading.tabIndex).toBe(-1);
+      expect(button.type).toBe('button');
+      const focus = vi.spyOn(heading, 'focus').mockImplementation(() => {});
+      button.click();
+      expect(focus).toHaveBeenCalledOnce();
+      focus.mockRestore();
+    }
+    expect(api.update).not.toHaveBeenCalled();
+    expect(api.create).not.toHaveBeenCalled();
+  });
+
+  it('offers only existing section targets before the profile has been created', () => {
+    api.get.mockReturnValue(throwError(() => ({ status: 404, error: { code: 'RESOURCE_NOT_FOUND' } })));
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('.profile-section-nav button'));
+    expect(buttons.map(button => button.dataset['profileSection'])).toEqual(['profile-personal']);
+    expect(root.querySelector('#profile-personal')).not.toBeNull();
+    expect(root.querySelector('#profile-education')).toBeNull();
+  });
+
   it('loads existing profile', () => { existing(); expect(component.form.controls.fullName.value).toBe('Candidate A'); expect(component.ready()).toBe(true); });
   it('shows empty form only for explicit missing profile', () => { missing(); expect(component.ready()).toBe(true); expect(component.profile()).toBeNull(); });
   it('does not mistake missing API route for empty profile', () => { api.get.mockReturnValue(throwError(() => ({ status: 404 }))); component.load(); expect(component.ready()).toBe(false); });

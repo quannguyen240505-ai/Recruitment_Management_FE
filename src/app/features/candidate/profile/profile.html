@@ -3,18 +3,34 @@
 
   <div class="content">
     <nav class="breadcrumb" aria-label="Đường dẫn"><a routerLink="/">Trang chủ</a><span aria-hidden="true">/</span><span aria-current="page">Hồ sơ cá nhân</span></nav>
-    <div class="intro"><div class="avatar" aria-hidden="true">{{ profile()?.fullName?.slice(0, 1) || 'C' }}</div><div><h1>Hồ sơ cá nhân</h1><p class="muted">Quản lý thông tin và kinh nghiệm của bạn.</p></div></div>
+    <div class="intro">
+      <div class="avatar" aria-hidden="true">{{ profile()?.fullName?.slice(0, 1) || 'C' }}</div>
+      <div class="intro-copy"><h1>Hồ sơ cá nhân</h1><p class="muted">Quản lý thông tin và kinh nghiệm của bạn.</p></div>
+      @if (ready() && !loading()) { <button class="profile-refresh" recruitlyButton="secondary" type="button" [disabled]="busy() || skillLoading()" (click)="load()">Tải lại hồ sơ</button> }
+    </div>
     @if (error()) { <div class="alert error" role="alert">{{ error() }} @if (unauthorized()) { <a routerLink="/login">Đăng nhập lại</a> }</div> }
     @if (notice()) { <div class="alert success" role="status">{{ notice() }}</div> }
-    @if (ready() && !loading()) { <button recruitlyButton="secondary" type="button" [disabled]="busy() || skillLoading()" (click)="load()">Tải lại hồ sơ</button> }
     @if (loading()) { <app-page-state kind="loading" title="Đang tải hồ sơ…" /> }
     @else if (!ready()) { <button recruitlyButton="secondary" type="button" (click)="load()">Thử tải lại</button> }
     @else {
       @if (!profile()) { <p class="alert">Bạn chưa có hồ sơ. Điền thông tin bên dưới để tạo hồ sơ mới.</p> }
       <div class="layout">
-        <aside class="panel summary"><h2>{{ profile()?.fullName || 'Hồ sơ mới' }}</h2><p>{{ profile()?.headline || 'Chưa có chức danh' }}</p><p class="muted">{{ profile()?.email || 'Email lấy từ tài khoản sau khi tạo hồ sơ.' }}</p><hr><p>Thông tin cá nhân</p><p>Học vấn</p><p>Kinh nghiệm</p><p>Kỹ năng</p></aside>
-        <div class="sections">
-          <app-ui-card class="panel"><h2>Thông tin cá nhân</h2><p class="muted">Dấu * là trường bắt buộc.</p>
+        <aside class="panel summary">
+          <h2>{{ profile()?.fullName || 'Hồ sơ mới' }}</h2>
+          <p>{{ profile()?.headline || 'Chưa có chức danh' }}</p>
+          <p class="muted profile-email">{{ profile()?.email || 'Email lấy từ tài khoản sau khi tạo hồ sơ.' }}</p>
+          <hr>
+          <nav class="profile-section-nav" aria-label="Các mục hồ sơ">
+            <button recruitlyButton="text" type="button" data-profile-section="profile-personal" (click)="focusSection(profileSections, 'profile-personal')">Thông tin cá nhân</button>
+            @if (profile()) {
+              <button recruitlyButton="text" type="button" data-profile-section="profile-education" (click)="focusSection(profileSections, 'profile-education')">Học vấn</button>
+              <button recruitlyButton="text" type="button" data-profile-section="profile-experience" (click)="focusSection(profileSections, 'profile-experience')">Kinh nghiệm</button>
+              <button recruitlyButton="text" type="button" data-profile-section="profile-skills" (click)="focusSection(profileSections, 'profile-skills')">Kỹ năng</button>
+            }
+          </nav>
+        </aside>
+        <div class="sections" #profileSections>
+          <app-ui-card class="panel"><h2 id="profile-personal" tabindex="-1">Thông tin cá nhân</h2><p class="muted">Dấu * là trường bắt buộc.</p>
             <form [formGroup]="form" (ngSubmit)="save()">
               <fieldset [disabled]="busy() || unauthorized()"><div class="fields">
                 <app-form-field controlId="profile-fullName-1767" label="Họ và tên" #field1767="recruitlyField" [required]="true" [error]="form.controls.fullName.touched && form.controls.fullName.invalid ? 'Nhập họ tên, tối đa 150 ký tự.' : null"><input id="profile-fullName-1767" [attr.aria-describedby]="field1767.describedBy()" [attr.aria-invalid]="field1767.invalid() ? 'true' : null" formControlName="fullName" autocomplete="name" maxlength="150" required></app-form-field>
@@ -27,7 +43,7 @@
             </form>
           </app-ui-card>
           @if (profile(); as p) {
-            <app-ui-card class="panel"><h2>Học vấn</h2>
+            <app-ui-card class="panel"><h2 id="profile-education" tabindex="-1">Học vấn</h2>
               @for (e of p.educations; track e.educationId) {
                 <div class="entry"><div><strong>{{ e.schoolName }}</strong><p>{{ e.degree }} {{ e.major }}</p><p class="muted">{{ e.startDate }} – {{ e.endDate || 'Hiện tại' }}</p><p>{{ e.description }}</p></div><div class="actions"><button recruitlyButton="secondary" type="button" [disabled]="busy() || unauthorized()" (click)="editEducation(e)">Sửa</button><button recruitlyButton="danger" type="button" [disabled]="busy() || unauthorized()" (click)="removeEducation(e.educationId)">Xóa</button></div></div>
               } @empty { <p class="muted">Chưa có thông tin học vấn.</p> }
@@ -39,7 +55,7 @@
                 @if (educationForm.touched && educationForm.invalid) { <small>{{ educationForm.hasError('dateRange') ? 'Ngày kết thúc không được trước ngày bắt đầu.' : 'Kiểm tra trường bắt buộc và giới hạn độ dài.' }}</small> }
                 <div class="actions"><button recruitlyButton="primary" class="primary" type="submit">{{ educationId() === null ? 'Thêm học vấn' : 'Lưu học vấn' }}</button>@if (educationId() !== null) { <button recruitlyButton="secondary" type="button" (click)="cancelEducation()">Hủy</button> }</div></fieldset></form>
             </app-ui-card>
-            <app-ui-card class="panel"><h2>Kinh nghiệm</h2>
+            <app-ui-card class="panel"><h2 id="profile-experience" tabindex="-1">Kinh nghiệm</h2>
               @for (e of p.experiences; track e.experienceId) {
                 <div class="entry"><div><strong>{{ e.jobTitle }}</strong><p>{{ e.companyName }}</p><p class="muted">{{ e.startDate }} – {{ e.endDate || 'Hiện tại' }}</p><p>{{ e.description }}</p></div><div class="actions"><button recruitlyButton="secondary" type="button" [disabled]="busy() || unauthorized()" (click)="editExperience(e)">Sửa</button><button recruitlyButton="danger" type="button" [disabled]="busy() || unauthorized()" (click)="removeExperience(e.experienceId)">Xóa</button></div></div>
               } @empty { <p class="muted">Chưa có kinh nghiệm làm việc.</p> }
@@ -50,7 +66,7 @@
                 @if (experienceForm.touched && experienceForm.invalid) { <small>{{ experienceForm.hasError('dateRange') ? 'Ngày kết thúc không được trước ngày bắt đầu.' : 'Kiểm tra trường bắt buộc và giới hạn độ dài.' }}</small> }
                 <div class="actions"><button recruitlyButton="primary" class="primary" type="submit">{{ experienceId() === null ? 'Thêm kinh nghiệm' : 'Lưu kinh nghiệm' }}</button>@if (experienceId() !== null) { <button recruitlyButton="secondary" type="button" (click)="cancelExperience()">Hủy</button> }</div></fieldset></form>
             </app-ui-card>
-            <app-ui-card class="panel"><h2>Kỹ năng</h2><p class="muted">Chọn kỹ năng từ danh mục hệ thống. Bấm Lưu kỹ năng để cập nhật danh sách.</p>
+            <app-ui-card class="panel"><h2 id="profile-skills" tabindex="-1">Kỹ năng</h2><p class="muted">Chọn kỹ năng từ danh mục hệ thống. Bấm Lưu kỹ năng để cập nhật danh sách.</p>
               <div class="chips">@for (s of draftSkills(); track s.skillId) { <span class="chip">{{ s.skillName }} {{ s.proficiency || '' }} <button recruitlyButton="text" type="button" [disabled]="busy() || unauthorized()" (click)="removeSkill(s.skillId)" [attr.aria-label]="'Bỏ ' + s.skillName">×</button></span> } @empty { <p class="muted">Chưa chọn kỹ năng.</p> }</div>
               <form [formGroup]="skillForm" (ngSubmit)="addSkill()"><fieldset [disabled]="busy() || unauthorized()"><div class="fields">
                 <app-form-field controlId="profile-q-7941" label="Tìm kỹ năng" #field7941="recruitlyField"><input id="profile-q-7941" [attr.aria-describedby]="field7941.describedBy()" [attr.aria-invalid]="field7941.invalid() ? 'true' : null" formControlName="q"></app-form-field><div class="actions"><button recruitlyButton="secondary" type="button" [disabled]="skillLoading()" (click)="searchSkills()">{{ skillLoading() ? 'Đang tìm…' : 'Tìm trong danh mục' }}</button></div>

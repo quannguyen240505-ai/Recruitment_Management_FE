@@ -17,6 +17,19 @@ type ViewerRole = 'GUEST' | 'CANDIDATE' | 'OTHER';
 @Component({selector:'app-apply-job',standalone:true,imports:[DatePipe,RouterLink,UiDialog,RecruitlyButton,PageState],
   templateUrl:'./apply-job.html',styleUrl:'./apply-job.css'})
 export class ApplyJob {
+  statusLabel(status: string): string {
+    switch (status) {
+      case 'APPLIED': return 'Đã ứng tuyển';
+      case 'UNDER_REVIEW': return 'Đang xem xét';
+      case 'SHORTLISTED': return 'Đã vào danh sách chọn lọc';
+      case 'INTERVIEW': return 'Phỏng vấn';
+      case 'ACCEPTED': return 'Được chấp nhận';
+      case 'REJECTED': return 'Bị từ chối';
+      case 'CANCELLED': return 'Đã hủy';
+      default: return status;
+    }
+  }
+
   readonly jobId = input.required<string>();
   readonly status = input<string>('OPEN');
   readonly deadline = input<string>('');

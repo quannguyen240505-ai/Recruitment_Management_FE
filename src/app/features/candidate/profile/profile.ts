@@ -30,6 +30,10 @@ const dateRange = (control: AbstractControl): ValidationErrors | null => {
   templateUrl: './profile.html', styleUrl: './profile.css'
 })
 export class Profile implements OnInit {
+  focusSection(container: HTMLElement, id: string): void {
+    container.querySelector<HTMLElement>('#' + id)?.focus();
+  }
+
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly api = inject(CandidateProfileApi);
   private readonly auth = inject(Auth);

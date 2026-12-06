@@ -56,6 +56,25 @@ describe('SCRUM-178 ApplyJob modal', () => {
     http.expectNone(appUrl);
   });
 
+  it.each([
+    ['APPLIED', 'Đã ứng tuyển'],
+    ['UNDER_REVIEW', 'Đang xem xét'],
+    ['SHORTLISTED', 'Đã vào danh sách chọn lọc'],
+    ['INTERVIEW', 'Phỏng vấn'],
+    ['ACCEPTED', 'Được chấp nhận'],
+    ['REJECTED', 'Bị từ chối'],
+    ['CANCELLED', 'Đã hủy'],
+    ['FUTURE_STATUS', 'FUTURE_STATUS']
+  ])('renders application status %s without changing the API value', (status, label) => {
+    candidate();
+    const f = mount();
+    http.expectOne(appUrl).flush([{ ...application, status }]);
+    f.detectChanges();
+    const text = f.nativeElement.querySelector('.applied-state span').textContent as string;
+    expect(text).toContain('Trạng thái: ' + label + ' ·');
+    expect(f.componentInstance.existing()?.status).toBe(status);
+  });
+
   it('shows already-applied state from server', () => {
     candidate();
     const f = mount();
