@@ -27,7 +27,7 @@ import {
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './edit-job.html',
-  styleUrls: ['../create-job/create-job.css', './edit-job.css']
+  styleUrls: ['./edit-job.css']
 })
 export class EditJob {
   private readonly fb = inject(FormBuilder);
