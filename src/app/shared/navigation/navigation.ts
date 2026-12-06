@@ -1,4 +1,4 @@
-import { PRIMARY_OUTLET, Router } from '@angular/router';
+import { PRIMARY_OUTLET, Route, Router } from '@angular/router';
 
 export interface NavigationLink {
   readonly label: string;
@@ -35,6 +35,15 @@ const recruiterJobs: LinkConfig = {
   label: 'Quản lý tin', path: '/recruiter/jobs', groups: ['/recruiter/jobs'],
 };
 
+export function hasRegisteredPrimaryRoute(routes: readonly Route[], path: string, prefix = ''): boolean {
+  return routes.some(route => {
+    if (route.outlet && route.outlet !== PRIMARY_OUTLET) return false;
+    const fullPath = [prefix, route.path].filter(Boolean).join('/');
+    return (fullPath === path && !!(route.component || route.loadComponent || route.children || route.loadChildren))
+      || (!!route.children && hasRegisteredPrimaryRoute(route.children, path, fullPath));
+  });
+}
+
 export function createNavigationModel(
   router: Router, url: string, signedIn: boolean, role: string | null,
 ): NavigationModel {
@@ -54,9 +63,7 @@ export function createNavigationModel(
   }
 
   const toLinks = (links: readonly LinkConfig[]): NavigationLink[] => links
-    .filter(({ path }) => path === '/' || router.config.some(
-      route => route.path === path.slice(1) && (route.component || route.loadComponent || route.children || route.loadChildren),
-    ))
+    .filter(({ path }) => path === '/' || hasRegisteredPrimaryRoute(router.config, path.slice(1)))
     .map(({ label, path, groups }) => {
       const current = currentPath === path;
       const active = current || !!groups?.some(group => currentPath.startsWith(group + '/'));
@@ -64,4 +71,44 @@ export function createNavigationModel(
     });
 
   return { primaryLinks: toLinks(primary), accountLinks: toLinks(account), signedIn };
+}
+
+const createRecruiterJob: LinkConfig = { label: 'Tạo tin tuyển dụng', path: '/recruiter/jobs/create' };
+
+function availableWorkspaceLink(router: Router, config: LinkConfig, routePath: string, currentPath: string): NavigationLink[] {
+  const registered = hasRegisteredPrimaryRoute(router.config, routePath);
+  if (!registered) return [];
+  const current = config.path === currentPath;
+  return [{ label: config.label, path: config.path, current,
+    active: current || !!config.groups?.some(group => currentPath.startsWith(group + '/')) }];
+}
+
+export function createWorkspaceNavigationModel(
+  router: Router, url: string, signedIn: boolean, role: string | null,
+): NavigationModel {
+  const navigation = createNavigationModel(router, url, signedIn, role);
+  const byPath = new Map([...navigation.primaryLinks, ...navigation.accountLinks].map(link => [link.path, link]));
+  const select = (links: readonly LinkConfig[]) => links.flatMap(link => byPath.get(link.path) ?? []);
+  if (!signedIn || role !== 'RECRUITER') {
+    const links = signedIn && role === 'CANDIDATE'
+      ? [dashboard, ...candidateAccount, jobs, ...candidatePrimary, home] : [dashboard, jobs, home];
+    return { ...navigation, primaryLinks: select(links), accountLinks: select([changePassword]) };
+  }
+
+  const segments = router.parseUrl(url).root.children[PRIMARY_OUTLET]?.segments ?? [];
+  const currentPath = '/' + segments.map(segment => segment.path).join('/');
+  const createLink = availableWorkspaceLink(router, createRecruiterJob, 'recruiter/jobs/create', currentPath);
+  const jobId = segments[0]?.path === 'recruiter' && segments[1]?.path === 'jobs' &&
+    ['applications', 'edit'].includes(segments[3]?.path ?? '') ? segments[2]?.path : undefined;
+  const applicationsPath = jobId ? '/recruiter/jobs/' + jobId + '/applications' : '';
+  const scopedLinks = jobId ? availableWorkspaceLink(router, {
+    label: 'Ứng viên theo tin',
+    path: applicationsPath,
+    groups: [applicationsPath],
+  }, 'recruiter/jobs/:jobId/applications', currentPath) : [];
+  const primaryLinks = [...select([dashboard, recruiterJobs]), ...createLink, ...scopedLinks, ...select([jobs, home])];
+  const contextualActive = [...createLink, ...scopedLinks].some(link => link.active);
+  return { ...navigation, primaryLinks: primaryLinks.map(link =>
+    contextualActive && link.path === recruiterJobs.path ? { ...link, active: false } : link),
+    accountLinks: select([changePassword]) };
 }
