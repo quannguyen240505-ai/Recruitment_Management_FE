@@ -24,7 +24,7 @@ describe('Home - SCRUM-167', () => {
   let router: Router;
   const state = signal(false);
   let role: string | null;
-  const auth = { isAuthenticated: state, getCurrentRole: vi.fn(() => role),
+  const auth = { isAuthenticated: state, currentRole: () => role,
     logout: vi.fn(() => { role = null; state.set(false); }) };
   const searchJobs = vi.fn();
 
@@ -105,10 +105,11 @@ describe('Home - SCRUM-167', () => {
     expect(render().querySelector('[role="alert"]')).toBeNull();
     expect(component.jobs()).toHaveLength(1);
   });
-  it('logout clears role and returns to Guest UI at Home', () => {
+  it('logout clears role and returns to Guest UI at Home', async () => {
     role = 'RECRUITER'; state.set(true); render();
     const navigate = vi.spyOn(router,'navigate').mockResolvedValue(true);
-    component.logout();
+    render().querySelector<HTMLButtonElement>('#recruitly-account button')!.click();
+    await fixture.whenStable();
     expect(auth.logout).toHaveBeenCalledOnce(); expect(navigate).toHaveBeenCalledWith(['/']);
     const el = render(); expect(el.querySelector('a[href="/login"]')).not.toBeNull();
     expect(el.querySelector('a[href="/recruiter/jobs"]')).toBeNull();

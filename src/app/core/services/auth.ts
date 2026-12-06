@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
@@ -38,6 +38,13 @@ export class Auth {
   readonly isAuthenticated = signal<boolean>(
     this.hasAccessToken()
   );
+  /** Reactive role for presentation; guards continue to use the existing role check. */
+  readonly currentRole = computed(() => {
+    this.sessionRevision();
+    this.credentialRevision();
+    return this.isAuthenticated() ? this.getCurrentRole() : null;
+  });
+
 
   // 1. Login bằng Username/Password
   login(request: LoginRequest): Observable<LoginResponse> {

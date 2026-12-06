@@ -1,79 +1,63 @@
-<header class="site-header">
-  <div class="shell header-inner">
-    <a class="brand" routerLink="/" aria-label="Recruitly – Trang chủ"><span class="brand-icon">R</span><span>Recruitly<small>Recruitment Platform</small></span></a>
-    <nav class="nav" aria-label="Điều hướng chính">
-      <a routerLink="/">Trang chủ</a><a routerLink="/jobs/search">Việc làm</a>
-      @if (!auth.isAuthenticated()) {
-        <a class="login" routerLink="/login">Đăng nhập</a><a class="primary" routerLink="/register">Đăng ký</a>
-      } @else {
-        @if (role() === 'CANDIDATE') {
-          @for (link of candidateLinks; track link.path) { <a [routerLink]="['/' + link.path]">{{ link.label }}</a> }
-        }
-        @if (role() === 'RECRUITER') { <a routerLink="/recruiter/jobs">My Jobs</a> }
-        <a routerLink="/change-password">Đổi mật khẩu</a><button class="outline" type="button" (click)="logout()">Đăng xuất</button>
-      }
-    </nav>
-  </div>
-</header>
-<main>
-  <section class="hero">
-    <div class="shell hero-inner">
-      <div class="intro">
-        <p class="eyebrow">RECRUITLY / CAREER OPPORTUNITIES</p>
-        <h1>Tìm việc phù hợp.<br><span>Vững bước tương lai.</span></h1>
-        <p class="lead">Khám phá cơ hội việc làm đang tuyển, tìm kiếm theo vị trí và địa điểm, kết nối với nhà tuyển dụng.</p>
-        <form class="search" [formGroup]="searchForm" (ngSubmit)="search()">
-          <div><label for="home-keyword">Từ khóa</label><input id="home-keyword" formControlName="keyword" type="search" placeholder="Ví dụ: Angular Developer"></div>
-          <div><label for="home-location">Địa điểm</label><input id="home-location" formControlName="location" placeholder="Ví dụ: Quy Nhơn"></div>
-          <button class="primary" type="submit">Tìm việc làm</button>
-        </form>
+<app-shell logoutTarget="/">
+  <main>
+    <section class="hero">
+      <div class="shell hero-inner">
+        <div class="intro">
+          <p class="eyebrow">RECRUITLY / CƠ HỘI NGHỀ NGHIỆP</p>
+          <h1>Tìm việc phù hợp.<br><span>Vững bước tương lai.</span></h1>
+          <p class="lead">Khám phá cơ hội việc làm đang tuyển, tìm kiếm theo vị trí và địa điểm, kết nối với nhà tuyển dụng.</p>
+          <form class="search" [formGroup]="searchForm" (ngSubmit)="search()">
+            <div><label for="home-keyword">Từ khóa</label><input id="home-keyword" formControlName="keyword" type="search" placeholder="Ví dụ: Angular Developer"></div>
+            <div><label for="home-location">Địa điểm</label><input id="home-location" formControlName="location" placeholder="Ví dụ: Quy Nhơn"></div>
+            <button recruitlyButton="primary" type="submit">Tìm việc làm</button>
+          </form>
+        </div>
+        <aside class="hero-aside" aria-label="Thông tin việc làm">
+          <p class="eyebrow">CƠ HỘI NGHỀ NGHIỆP</p>
+          @if (!loading() && !error()) { <strong>{{ total() }}</strong><p>Việc làm phù hợp trong hệ thống</p> }
+          @else { <p>Khám phá các vị trí tuyển dụng</p> }
+          <a routerLink="/jobs/search">Khám phá tất cả việc làm →</a>
+        </aside>
       </div>
-      <aside class="hero-aside" aria-label="Thông tin việc làm">
-        <p class="eyebrow">CƠ HỘI NGHỀ NGHIỆP</p>
-        @if (!loading() && !error()) { <strong>{{ total() }}</strong><p>Việc làm phù hợp trong hệ thống</p> }
-        @else { <p>Khám phá các vị trí tuyển dụng</p> }
-        <a routerLink="/jobs/search">Khám phá tất cả việc làm →</a>
-      </aside>
-    </div>
-  </section>
-  @if (auth.isAuthenticated()) {
-    <section class="shell shortcuts" aria-label="Lối tắt tài khoản">
-      <h2>Công cụ của bạn</h2>
-      @if (role() === 'CANDIDATE') {
-        @for (link of candidateLinks; track link.path) {
-          <a class="outline" [routerLink]="['/' + link.path]">{{ link.label }}</a>
+    </section>
+    @if (auth.isAuthenticated()) {
+      <section class="shell shortcuts" aria-label="Lối tắt tài khoản">
+        <h2>Công cụ của bạn</h2>
+        @if (role() === 'CANDIDATE') {
+          @for (link of candidateLinks; track link.path) {
+            <a recruitlyButton="secondary" [routerLink]="['/' + link.path]">{{ link.label }}</a>
+          }
+          <a recruitlyButton="secondary" routerLink="/jobs/search">Tìm việc làm</a>
+        } @else if (role() === 'RECRUITER') {
+          <a recruitlyButton="secondary" routerLink="/recruiter/jobs">Quản lý tin tuyển dụng</a>
+          <a recruitlyButton="primary" routerLink="/recruiter/jobs/create">Tạo tin tuyển dụng</a>
+          @if (hasRecruiterApplicationsRoute) {
+            <a recruitlyButton="secondary" routerLink="/recruiter/jobs">Xem ứng viên theo tin tuyển dụng</a>
+          }
         }
-        <a class="outline" routerLink="/jobs/search">Tìm việc làm</a>
-      } @else if (role() === 'RECRUITER') {
-        <a class="outline" routerLink="/recruiter/jobs">Quản lý tin tuyển dụng (My Jobs)</a>
-        <a class="primary" routerLink="/recruiter/jobs/create">Tạo tin tuyển dụng</a>
-        @if (hasRecruiterApplicationsRoute) {
-          <a class="outline" routerLink="/recruiter/jobs">Xem ứng viên qua My Jobs</a>
-        }
+      </section>
+    }
+    <section class="shell listings" aria-labelledby="jobs-heading">
+      <div class="section-head"><div><p class="eyebrow">KHÁM PHÁ CƠ HỘI</p><h2 id="jobs-heading">Việc làm đang tuyển</h2><p class="muted">Danh sách cập nhật từ hệ thống tuyển dụng.</p></div><a routerLink="/jobs/search">Xem tất cả →</a></div>
+      @if (loading()) {
+        <div class="state" role="status">Đang tải việc làm...</div>
+      } @else if (error()) {
+        <div class="state" role="alert"><p>{{ error() }}</p><button recruitlyButton="secondary" type="button" (click)="loadJobs()">Thử lại</button></div>
+      } @else if (jobs().length === 0) {
+        <div class="state"><p>Hiện chưa có việc làm.</p><a routerLink="/jobs/search">Đến trang tìm kiếm</a></div>
+      } @else {
+        <div class="job-grid">
+          @for (job of jobs(); track job.jobId) {
+            <article class="job-card">
+              <div class="company"><span class="company-icon" aria-hidden="true">{{ job.companyName.charAt(0).toUpperCase() }}</span><span>{{ job.companyName }}</span></div>
+              <h3><a [routerLink]="['/jobs', job.jobId]">{{ job.title }}</a></h3>
+              <div class="tags"><span>{{ job.location }}</span><span>{{ jobTypeLabel(job.jobType) }}</span></div>
+              <p class="salary">{{ formatSalary(job.salaryMin, job.salaryMax) }}</p>
+              <div class="card-foot"><small>Hạn nộp: {{ job.deadline | date:'dd/MM/yyyy' }}</small><a [routerLink]="['/jobs', job.jobId]">Chi tiết →</a></div>
+            </article>
+          }
+        </div>
       }
     </section>
-  }
-  <section class="shell listings" aria-labelledby="jobs-heading">
-    <div class="section-head"><div><p class="eyebrow">KHÁM PHÁ CƠ HỘI</p><h2 id="jobs-heading">Việc làm đang tuyển</h2><p class="muted">Danh sách cập nhật từ hệ thống tuyển dụng.</p></div><a routerLink="/jobs/search">Xem tất cả →</a></div>
-    @if (loading()) {
-      <div class="state" role="status">Đang tải việc làm...</div>
-    } @else if (error()) {
-      <div class="state" role="alert"><p>{{ error() }}</p><button class="outline" type="button" (click)="loadJobs()">Thử lại</button></div>
-    } @else if (jobs().length === 0) {
-      <div class="state"><p>Hiện chưa có việc làm.</p><a routerLink="/jobs/search">Đến trang tìm kiếm</a></div>
-    } @else {
-      <div class="job-grid">
-        @for (job of jobs(); track job.jobId) {
-          <article class="job-card">
-            <div class="company"><span class="company-icon" aria-hidden="true">{{ job.companyName.charAt(0).toUpperCase() }}</span><span>{{ job.companyName }}</span></div>
-            <h3><a [routerLink]="['/jobs', job.jobId]">{{ job.title }}</a></h3>
-            <div class="tags"><span>{{ job.location }}</span><span>{{ jobTypeLabel(job.jobType) }}</span></div>
-            <p class="salary">{{ formatSalary(job.salaryMin, job.salaryMax) }}</p>
-            <div class="card-foot"><small>Hạn nộp: {{ job.deadline | date:'dd/MM/yyyy' }}</small><a [routerLink]="['/jobs', job.jobId]">Chi tiết →</a></div>
-          </article>
-        }
-      </div>
-    }
-  </section>
-</main>
-<footer class="site-footer"><div class="shell footer-inner"><div><strong>Recruitly</strong><p>Nền tảng kết nối ứng viên và nhà tuyển dụng.</p></div><nav aria-label="Điều hướng cuối trang"><a routerLink="/">Trang chủ</a><a routerLink="/jobs/search">Việc làm</a></nav><small>© Recruitly</small></div></footer>
+  </main>
+</app-shell>
