@@ -256,6 +256,57 @@ describe('CreateJob (SCRUM-138)', () => {
     expect(JSON.parse(localStorage.getItem(draftA)!).title).toBe('Private A');
   });
 
+  it.each(['different recruiter', 'logout', 'candidate', 'new token'])(
+    'rejects a stale Create Job submission after %s', (change) => {
+      const form = TestBed.createComponent(CreateJob).componentInstance;
+      fillValid(form);
+      form.saveDraft();
+      const savedA = localStorage.getItem(draftA);
+      expect(savedA).not.toBeNull();
+      localStorage.setItem(draftB, 'other-draft');
+      createJob.mockReturnValue(NEVER);
+
+      if (change === 'different recruiter') loginAs('recruiter-b');
+      if (change === 'logout') {
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('auth_user');
+      }
+      if (change === 'candidate') loginAs('recruiter-a', 'CANDIDATE');
+      if (change === 'new token') localStorage.setItem('access_token', 'new-token');
+
+      form.submit();
+
+      expect(createJob).not.toHaveBeenCalled();
+      expect(navigate).not.toHaveBeenCalled();
+      expect(form.loading()).toBe(false);
+      expect(form.errorMessage()).toContain('Phiên đăng nhập đã thay đổi');
+      expect(localStorage.getItem(draftA)).toBe(savedA);
+      expect(localStorage.getItem(draftB)).toBe('other-draft');
+    }
+  );
+
+  it('does not navigate the new account when an earlier Create Job request succeeds', () => {
+    const form = TestBed.createComponent(CreateJob).componentInstance;
+    fillValid(form);
+    form.saveDraft();
+    expect(localStorage.getItem(draftA)).not.toBeNull();
+    localStorage.setItem(draftB, 'other-draft');
+    const response = new Subject<{ jobId: string }>();
+    createJob.mockReturnValue(response);
+    form.submit();
+    expect(createJob).toHaveBeenCalledTimes(1);
+
+    loginAs('recruiter-b');
+    response.next({ jobId: 'job-a' });
+    response.complete();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(form.loading()).toBe(false);
+    expect(form.infoMessage()).toContain('Tin đã được tạo');
+    expect(localStorage.getItem(draftA)).toBeNull();
+    expect(localStorage.getItem(draftB)).toBe('other-draft');
+  });
+
   it('không gửi nếu lương tối đa nhỏ hơn tối thiểu', () => {
     const fixture = TestBed.createComponent(CreateJob);
     fillValid(fixture.componentInstance);
