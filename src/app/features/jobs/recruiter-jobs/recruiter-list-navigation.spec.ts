@@ -44,7 +44,7 @@ describe('Recruiter list return navigation', () => {
       ]),
       { provide: Auth, useValue: {
         isAuthenticated: () => true, currentRole: () => 'RECRUITER', getCurrentRole: () => 'RECRUITER',
-        getDisplayName: () => '', logout: vi.fn(),
+        getDisplayName: () => '', getRecruiterUserId: () => 'recruiter-nav', logout: vi.fn(),
       }},
       { provide: JobService, useValue: {
         getJobCategories: () => of([{ categoryId: detail.categoryId, name: 'QA category' }]),

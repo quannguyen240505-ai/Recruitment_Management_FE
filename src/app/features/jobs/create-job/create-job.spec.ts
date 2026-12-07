@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
 import { provideRouter, Router } from '@angular/router';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { NEVER, of, Subject, throwError } from 'rxjs';
 import { CandidateProfileApi } from '../../../core/services/candidate-profile';
 import { Skill } from '../../../core/models/candidate-profile.models';
@@ -12,6 +13,17 @@ describe('CreateJob (SCRUM-138)', () => {
   const navigate = vi.fn();
   const searchSkills = vi.fn();
   const getJobCategories = vi.fn();
+  const legacyKey = 'scrum138_create_job_draft';
+  const draftA = `${legacyKey}:recruiter-a`;
+  const draftB = `${legacyKey}:recruiter-b`;
+  const loginAs = (userId: string, role = 'RECRUITER') => {
+    localStorage.setItem('auth_user', JSON.stringify({ userId, role }));
+    localStorage.setItem('access_token', 'test-token');
+  };
+  const clearStorage = () => {
+    [legacyKey, draftA, draftB, 'auth_user', 'access_token'].forEach(key => localStorage.removeItem(key));
+  };
+  afterEach(clearStorage);
 
   const deadline = (): string => {
     const date = new Date(); date.setUTCDate(date.getUTCDate() + 5);
@@ -32,12 +44,14 @@ describe('CreateJob (SCRUM-138)', () => {
     searchSkills.mockReset();
     getJobCategories.mockReset().mockReturnValue(of([{ categoryId: 'CAT-01', name: 'Engineering' }]));
 
-    localStorage.removeItem('scrum138_create_job_draft');
+    clearStorage();
+    loginAs('recruiter-a');
 
     TestBed.configureTestingModule({
       imports: [CreateJob],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
         { provide: CandidateProfileApi, useValue: { searchSkills } },
         {
           provide: JobService,
@@ -71,7 +85,7 @@ describe('CreateJob (SCRUM-138)', () => {
         { categoryId: 'CAT-02', name: 'Design' },
       ]));
     createJob.mockReturnValue(NEVER);
-    localStorage.setItem('scrum138_create_job_draft', JSON.stringify({ categoryId: 'CAT-01', title: 'Bản nháp' }));
+    localStorage.setItem(draftA, JSON.stringify({ categoryId: 'CAT-01', title: 'Bản nháp' }));
 
     const fixture = TestBed.createComponent(CreateJob);
     const component = fixture.componentInstance;
@@ -170,7 +184,7 @@ describe('CreateJob (SCRUM-138)', () => {
   });
 
   it('khôi phục bản nháp cũ và giữ tên kỹ năng trong bản nháp mới', () => {
-    const key = 'scrum138_create_job_draft';
+    const key = draftA;
     localStorage.setItem(key, JSON.stringify({ title: 'Nháp cũ', skillIdsText: 'SK-01, SK-01, SK-02' }));
     const fixture = TestBed.createComponent(CreateJob);
     fixture.componentInstance.restoreDraft();
@@ -182,6 +196,64 @@ describe('CreateJob (SCRUM-138)', () => {
     const reopened = TestBed.createComponent(CreateJob);
     reopened.componentInstance.restoreDraft();
     expect(reopened.componentInstance.form.value.skills).toEqual([{ skillId: 'SK-01', skillName: 'Angular' }]);
+  });
+
+  it('isolates recruiter drafts and never restores the unowned legacy draft', () => {
+    localStorage.setItem(legacyKey, JSON.stringify({ title: 'Unowned draft' }));
+    const a = TestBed.createComponent(CreateJob).componentInstance;
+    expect(a.hasDraft()).toBe(false);
+    a.restoreDraft();
+    expect(a.form.controls.title.value).toBe('');
+    a.form.controls.title.setValue('Private A');
+    a.saveDraft();
+
+    loginAs('recruiter-b');
+    const b = TestBed.createComponent(CreateJob).componentInstance;
+    expect(b.hasDraft()).toBe(false);
+    b.restoreDraft();
+    expect(b.form.controls.title.value).toBe('');
+    b.form.controls.title.setValue('Private B');
+    b.saveDraft();
+
+    loginAs('recruiter-a');
+    const reopened = TestBed.createComponent(CreateJob).componentInstance;
+    expect(reopened.hasDraft()).toBe(true);
+    reopened.restoreDraft();
+    expect(reopened.form.controls.title.value).toBe('Private A');
+    expect(JSON.parse(localStorage.getItem(draftB)!).title).toBe('Private B');
+    expect(localStorage.getItem(legacyKey)).not.toBeNull();
+  });
+
+  it('rejects draft operations after the account changes in an existing form', () => {
+    const a = TestBed.createComponent(CreateJob).componentInstance;
+    a.form.controls.title.setValue('Private A');
+    a.saveDraft();
+    loginAs('recruiter-b');
+    a.form.controls.title.setValue('Changed');
+    a.saveDraft();
+    expect(a.errorMessage()).not.toBe('');
+    a.restoreDraft();
+    expect(a.form.controls.title.value).toBe('Changed');
+    expect(JSON.parse(localStorage.getItem(draftA)!).title).toBe('Private A');
+    expect(localStorage.getItem(draftB)).toBeNull();
+  });
+
+  it('does not read or save recruiter drafts without a valid recruiter identity', () => {
+    localStorage.setItem(draftA, JSON.stringify({ title: 'Private A' }));
+    loginAs('recruiter-a', 'CANDIDATE');
+    const candidate = TestBed.createComponent(CreateJob).componentInstance;
+    candidate.restoreDraft();
+    expect(candidate.form.controls.title.value).toBe('');
+    candidate.saveDraft();
+    expect(candidate.errorMessage()).not.toBe('');
+    loginAs('recruiter-a');
+    localStorage.removeItem('access_token');
+    const guest = TestBed.createComponent(CreateJob).componentInstance;
+    guest.restoreDraft();
+    expect(guest.form.controls.title.value).toBe('');
+    guest.saveDraft();
+    expect(guest.errorMessage()).not.toBe('');
+    expect(JSON.parse(localStorage.getItem(draftA)!).title).toBe('Private A');
   });
 
   it('không gửi nếu lương tối đa nhỏ hơn tối thiểu', () => {
@@ -220,11 +292,15 @@ describe('CreateJob (SCRUM-138)', () => {
   });
 
   it('tạo thành công thì điều hướng tới trang chi tiết', () => {
+    localStorage.setItem(draftA, 'own-draft');
+    localStorage.setItem(draftB, 'other-recruiter-draft');
     const fixture = TestBed.createComponent(CreateJob);
     fillValid(fixture.componentInstance);
     createJob.mockReturnValue(of({ jobId: 'job-123', title: 'Frontend Developer', status: 'OPEN', createdAt: '2030-01-01' }));
     fixture.componentInstance.submit();
     expect(navigate).toHaveBeenCalledWith(['/jobs', 'job-123']);
+    expect(localStorage.getItem(draftA)).toBeNull();
+    expect(localStorage.getItem(draftB)).toBe('other-recruiter-draft');
   });
 
   it('API trả 400 thì hiển thị lỗi validation', () => {

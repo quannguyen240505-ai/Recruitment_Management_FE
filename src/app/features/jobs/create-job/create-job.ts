@@ -11,6 +11,7 @@ import { Skill } from '../../../core/models/candidate-profile.models';
 import { JobCategoryField } from '../job-category-field/job-category-field';
 import { JobSkillPicker } from '../job-skill-picker/job-skill-picker';
 import { UiCard } from '../../../shared/ui/card/ui-card';
+import { Auth } from '../../../core/services/auth';
 
 import { RECRUITER_JOB_LIST, readRecruiterListState, recruiterListQuery } from '../recruiter-jobs/recruiter-list-navigation';
 
@@ -35,7 +36,9 @@ export class CreateJob {
   private readonly jobs = inject(JobService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly draftKey = 'scrum138_create_job_draft';
+  private readonly auth = inject(Auth);
+  private readonly draftOwnerId = this.auth.getRecruiterUserId();
+  private readonly draftKey = this.draftOwnerId ? `scrum138_create_job_draft:${this.draftOwnerId}` : null;
 
   readonly listPath = RECRUITER_JOB_LIST;
   get listQuery() {
@@ -78,7 +81,7 @@ export class CreateJob {
   });
 
   constructor() {
-    try { this.hasDraft.set(!!localStorage.getItem(this.draftKey)); }
+    try { this.hasDraft.set(!!this.draftKey && !!localStorage.getItem(this.draftKey)); }
     catch { this.hasDraft.set(false); }
   }
 
@@ -104,6 +107,11 @@ export class CreateJob {
     this.errorMessage.set('');
     this.infoMessage.set('');
     try {
+      if (!this.draftKey || this.auth.getRecruiterUserId() !== this.draftOwnerId) {
+        this.hasDraft.set(false);
+        this.errorMessage.set('Phiên đăng nhập đã thay đổi. Vui lòng mở lại trang tạo tin.');
+        return;
+      }
       localStorage.setItem(this.draftKey, JSON.stringify(this.form.getRawValue()));
       this.hasDraft.set(true);
       this.infoMessage.set('Đã lưu nháp trên trình duyệt này (chưa gửi lên hệ thống).');
@@ -116,6 +124,11 @@ export class CreateJob {
     this.errorMessage.set('');
     this.infoMessage.set('');
     try {
+      if (!this.draftKey || this.auth.getRecruiterUserId() !== this.draftOwnerId) {
+        this.hasDraft.set(false);
+        this.errorMessage.set('Phiên đăng nhập đã thay đổi. Vui lòng mở lại trang tạo tin.');
+        return;
+      }
       const raw = localStorage.getItem(this.draftKey);
       if (!raw) { this.hasDraft.set(false); return; }
       const { skillIdsText, ...draft } = JSON.parse(raw);
@@ -189,7 +202,7 @@ export class CreateJob {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: result => {
-          try { localStorage.removeItem(this.draftKey); } catch { /* optional draft cleanup */ }
+          try { if (this.draftKey) localStorage.removeItem(this.draftKey); } catch { /* optional draft cleanup */ }
           this.hasDraft.set(false);
           const query = this.listQuery;
           if (this.route.snapshot.queryParamMap.get('from') === 'recruiter-jobs' || Object.keys(query).length) {

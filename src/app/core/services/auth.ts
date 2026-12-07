@@ -35,6 +35,14 @@ export class Auth {
       ? JSON.stringify([revision, id]) : null;
   }
 
+  /** Stable account identity for recruiter-owned local drafts. */
+  getRecruiterUserId(): string | null {
+    const user = this.readSessionUser();
+    const id = user?.['userId'];
+    return this.hasAccessToken() && user?.['role'] === 'RECRUITER' && typeof id === 'string' && id.trim()
+      ? id.trim() : null;
+  }
+
   readonly isAuthenticated = signal<boolean>(
     this.hasAccessToken()
   );
