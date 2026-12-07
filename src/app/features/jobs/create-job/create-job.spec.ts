@@ -1,13 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { NEVER, of, throwError } from 'rxjs';
+import { NEVER, of, Subject, throwError } from 'rxjs';
+import { CandidateProfileApi } from '../../../core/services/candidate-profile';
+import { Skill } from '../../../core/models/candidate-profile.models';
 import { CreateJob } from './create-job';
 import { JobService } from '../../../core/services/job';
 
 describe('CreateJob (SCRUM-138)', () => {
   const createJob = vi.fn();
   const navigate = vi.fn();
+  const searchSkills = vi.fn();
 
   const deadline = (): string => {
     const date = new Date(); date.setUTCDate(date.getUTCDate() + 5);
@@ -17,7 +20,7 @@ describe('CreateJob (SCRUM-138)', () => {
     title: 'Frontend Developer', categoryId: 'CAT-01', jobType: 'FULL_TIME',
     location: 'Huế', experience: '1 năm', numberOfPositions: 2,
     salaryMin: 10000000, salaryMax: 20000000,
-    deadline: deadline(), skillIdsText: 'SK-01, SK-02',
+    deadline: deadline(), skills: [{ skillId: 'SK-01', skillName: 'Angular' }, { skillId: 'SK-02', skillName: 'TypeScript' }],
     description: 'Mô tả công việc', requirements: 'Yêu cầu ứng viên'
   });
 
@@ -25,6 +28,7 @@ describe('CreateJob (SCRUM-138)', () => {
   beforeEach(() => {
     createJob.mockReset();
     navigate.mockReset();
+    searchSkills.mockReset();
 
     localStorage.removeItem('scrum138_create_job_draft');
 
@@ -32,6 +36,7 @@ describe('CreateJob (SCRUM-138)', () => {
       imports: [CreateJob],
       providers: [
         provideRouter([]),
+        { provide: CandidateProfileApi, useValue: { searchSkills } },
         {
           provide: JobService,
           useValue: { createJob }
@@ -54,6 +59,73 @@ describe('CreateJob (SCRUM-138)', () => {
     expect(fixture.componentInstance.errorMessage()).not.toBe('');
   });
 
+  it('tìm, chọn và bỏ kỹ năng qua form mà không làm mất bản nháp', () => {
+    const fixture = TestBed.createComponent(CreateJob);
+    const component = fixture.componentInstance;
+    fillValid(component);
+    component.form.patchValue({ skills: [] });
+    const request = new Subject<Skill[]>();
+    searchSkills.mockReturnValueOnce(request);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const picker = root.querySelector('app-job-skill-picker')!;
+    const query = picker.querySelector('input')!;
+    query.value = '  Angular  ';
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    query.dispatchEvent(enter);
+    fixture.detectChanges();
+
+    expect(enter.defaultPrevented).toBe(true);
+    expect(searchSkills).toHaveBeenCalledWith('Angular');
+    expect(picker.querySelector('[role=status]')?.textContent).toContain('Đang tìm');
+    request.next([{ skillId: 'SK-01', skillName: 'Angular' }]);
+    request.complete();
+    fixture.detectChanges();
+    picker.querySelector<HTMLButtonElement>('.results button')!.click();
+    fixture.detectChanges();
+
+    expect(component.form.controls.skills.value).toEqual([{ skillId: 'SK-01', skillName: 'Angular' }]);
+    expect(picker.querySelector('.results')).toBeNull();
+    picker.querySelector<HTMLButtonElement>('.selection button')!.click();
+    fixture.detectChanges();
+
+    expect(component.form.controls.skills.value).toEqual([]);
+    expect(picker.querySelector('#skill-ids-error')?.textContent).toContain('chọn ít nhất một kỹ năng');
+    expect(component.form.controls.title.value).toBe('Frontend Developer');
+    expect(createJob).not.toHaveBeenCalled();
+  });
+
+  it('phân biệt lỗi danh mục kỹ năng với kết quả rỗng và cho phép thử lại', () => {
+    searchSkills.mockReturnValueOnce(throwError(() => new Error('offline'))).mockReturnValueOnce(of([]));
+    const fixture = TestBed.createComponent(CreateJob);
+    fixture.detectChanges();
+    const picker = (fixture.nativeElement as HTMLElement).querySelector('app-job-skill-picker')!;
+    const search = picker.querySelector<HTMLButtonElement>('.search button')!;
+    search.click();
+    fixture.detectChanges();
+    expect(picker.querySelector('[role=alert]')?.textContent).toContain('Không thể tải kỹ năng');
+    search.click();
+    fixture.detectChanges();
+    expect(picker.querySelector('[role=alert]')).toBeNull();
+    expect(picker.querySelector('[role=status]')?.textContent).toContain('Không có kỹ năng');
+  });
+
+  it('khôi phục bản nháp cũ và giữ tên kỹ năng trong bản nháp mới', () => {
+    const key = 'scrum138_create_job_draft';
+    localStorage.setItem(key, JSON.stringify({ title: 'Nháp cũ', skillIdsText: 'SK-01, SK-01, SK-02' }));
+    const fixture = TestBed.createComponent(CreateJob);
+    fixture.componentInstance.restoreDraft();
+    expect(fixture.componentInstance.form.value.title).toBe('Nháp cũ');
+    expect(fixture.componentInstance.form.value.skills?.map(skill => skill.skillId)).toEqual(['SK-01', 'SK-02']);
+    fixture.componentInstance.setSkills([{ skillId: 'SK-01', skillName: 'Angular' }]);
+    fixture.componentInstance.saveDraft();
+
+    const reopened = TestBed.createComponent(CreateJob);
+    reopened.componentInstance.restoreDraft();
+    expect(reopened.componentInstance.form.value.skills).toEqual([{ skillId: 'SK-01', skillName: 'Angular' }]);
+  });
+
   it('không gửi nếu lương tối đa nhỏ hơn tối thiểu', () => {
     const fixture = TestBed.createComponent(CreateJob);
     fillValid(fixture.componentInstance);
@@ -70,10 +142,10 @@ describe('CreateJob (SCRUM-138)', () => {
     expect(createJob).not.toHaveBeenCalled();
   });
 
-  it('tách danh sách Skills và loại trùng ID', () => {
+  it('gửi skillIds và loại trùng ID', () => {
     const fixture = TestBed.createComponent(CreateJob);
     fillValid(fixture.componentInstance);
-    fixture.componentInstance.form.patchValue({ skillIdsText: 'SK-01, SK-02, SK-01' });
+    fixture.componentInstance.form.patchValue({ skills: [...fixture.componentInstance.form.controls.skills.value, { skillId: 'SK-01', skillName: 'Angular' }] });
     createJob.mockReturnValue(NEVER);
     fixture.componentInstance.submit();
     expect(createJob).toHaveBeenCalledTimes(1);

@@ -7,6 +7,8 @@ import { CreateJobRequest, JobService, JobType } from '../../../core/services/jo
 import { WorkspaceLayout } from '../../../shared/layout/workspace-layout/workspace-layout';
 import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { FormField } from '../../../shared/ui/form-field/form-field';
+import { Skill } from '../../../core/models/candidate-profile.models';
+import { JobSkillPicker } from '../job-skill-picker/job-skill-picker';
 import { UiCard } from '../../../shared/ui/card/ui-card';
 
 import { RECRUITER_JOB_LIST, readRecruiterListState, recruiterListQuery } from '../recruiter-jobs/recruiter-list-navigation';
@@ -20,7 +22,8 @@ import { RECRUITER_JOB_LIST, readRecruiterListState, recruiterListQuery } from '
     WorkspaceLayout,
     RecruitlyButton,
     FormField,
-    UiCard
+    UiCard,
+    JobSkillPicker
   ],
   templateUrl: './create-job.html',
   styleUrl: './create-job.css'
@@ -67,7 +70,7 @@ export class CreateJob {
     salaryMin: this.fb.control<number | null>(null, [Validators.min(0)]),
     salaryMax: this.fb.control<number | null>(null, [Validators.min(0)]),
     deadline: this.fb.nonNullable.control('', [Validators.required]),
-    skillIdsText: this.fb.nonNullable.control('', [Validators.required]),
+    skills: this.fb.nonNullable.control<Skill[]>([], Validators.required),
     description: this.fb.nonNullable.control('', [Validators.required]),
     requirements: this.fb.nonNullable.control('', [Validators.required])
   });
@@ -81,6 +84,13 @@ export class CreateJob {
     const date = new Date();
     date.setUTCDate(date.getUTCDate() + days);
     return date.toISOString().slice(0, 10);
+  }
+
+  setSkills(skills: Skill[]): void {
+    const control = this.form.controls.skills;
+    control.setValue(skills);
+    control.markAsDirty();
+    control.markAsTouched();
   }
 
   invalid(field: keyof typeof this.form.controls): boolean {
@@ -106,7 +116,12 @@ export class CreateJob {
     try {
       const raw = localStorage.getItem(this.draftKey);
       if (!raw) { this.hasDraft.set(false); return; }
-      this.form.patchValue(JSON.parse(raw));
+      const { skillIdsText, ...draft } = JSON.parse(raw);
+      if (!Array.isArray(draft.skills) && typeof skillIdsText === 'string') {
+        const ids = [...new Set<string>(skillIdsText.split(',').map(id => id.trim()).filter(Boolean))];
+        draft.skills = ids.map(skillId => ({ skillId, skillName: '' }));
+      }
+      this.form.patchValue(draft);
       this.infoMessage.set('Đã khôi phục nội dung nháp.');
     } catch {
       this.errorMessage.set('Dữ liệu nháp không hợp lệ hoặc không thể đọc.');
@@ -146,7 +161,7 @@ export class CreateJob {
       return;
     }
 
-    const skillIds = [...new Set(v.skillIdsText.split(',').map(x => x.trim()).filter(Boolean))];
+    const skillIds = [...new Set(v.skills.map(skill => skill.skillId.trim()).filter(Boolean))];
     if (!skillIds.length) {
       this.errorMessage.set('Phải chọn ít nhất một kỹ năng hợp lệ.');
       return;

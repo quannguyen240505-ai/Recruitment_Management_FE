@@ -214,7 +214,7 @@ describe('EditJob - SCRUM-190/191', () => {
 
     const v = component.form.getRawValue();
 
-    expect(v.skillIdsText).toBe('SK-CSHARP');
+    expect(v.skills).toEqual([{ skillId: 'SK-CSHARP', skillName: detail().skills[0].name }]);
 
     expect(v.deadline)
       .toBe(detail().deadline.slice(0, 10));
@@ -246,8 +246,8 @@ describe('EditJob - SCRUM-190/191', () => {
       })
     );
 
-    expect(component.form.value.skillIdsText)
-      .toBe('SK-CSHARP, SK-JAVA');
+    expect(component.form.value.skills?.map(skill => skill.skillId))
+      .toEqual(['SK-CSHARP', 'SK-JAVA']);
   });
 
   it('không gửi PUT khi chưa hoàn tất GET', () => {
@@ -379,7 +379,7 @@ describe('EditJob - SCRUM-190/191', () => {
     setup();
 
     component.form.patchValue({
-      skillIdsText: '  ,   '
+      skills: []
     });
 
     component.submit();
@@ -391,7 +391,7 @@ describe('EditJob - SCRUM-190/191', () => {
     setup();
 
     component.form.patchValue({
-      skillIdsText: 'SK-CSHARP, SK-CSHARP'
+      skills: [{ skillId: 'SK-CSHARP', skillName: 'C#' }, { skillId: 'SK-CSHARP', skillName: 'C#' }]
     });
 
     component.submit();
@@ -404,7 +404,7 @@ describe('EditJob - SCRUM-190/191', () => {
 
     component.form.patchValue({
       title: ' New Title ',
-      skillIdsText: ' SK-CSHARP , SK-JAVA '
+      skills: [{ skillId: ' SK-CSHARP ', skillName: 'C#' }, { skillId: 'SK-JAVA ', skillName: 'Java' }]
     });
 
     component.submit();

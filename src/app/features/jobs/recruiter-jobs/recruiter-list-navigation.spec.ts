@@ -96,7 +96,7 @@ describe('Recruiter list return navigation', () => {
     form.form.patchValue({
       title: detail.title, description: detail.description, requirements: detail.requirements,
       location: detail.location, experience: detail.experience, numberOfPositions: 1, jobType: 'FULL_TIME',
-      categoryId: detail.categoryId, deadline: detail.deadline.slice(0, 10), skillIdsText: detail.skills[0].skillId,
+      categoryId: detail.categoryId, deadline: detail.deadline.slice(0, 10), skills: detail.skills.map(skill => ({ skillId: skill.skillId, skillName: skill.name })),
     });
     form.submit();
     await stable();

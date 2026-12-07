@@ -25,13 +25,15 @@ import {
 import { WorkspaceLayout } from '../../../shared/layout/workspace-layout/workspace-layout';
 import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { FormField } from '../../../shared/ui/form-field/form-field';
+import { Skill } from '../../../core/models/candidate-profile.models';
+import { JobSkillPicker } from '../job-skill-picker/job-skill-picker';
 import { UiCard } from '../../../shared/ui/card/ui-card';
 import { RECRUITER_JOB_LIST, readRecruiterListState, recruiterListQuery } from '../recruiter-jobs/recruiter-list-navigation';
 
 @Component({
   selector: 'app-edit-job',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, WorkspaceLayout, RecruitlyButton, FormField, UiCard],
+  imports: [ReactiveFormsModule, RouterLink, WorkspaceLayout, RecruitlyButton, FormField, UiCard, JobSkillPicker],
   templateUrl: './edit-job.html',
   styleUrls: ['./edit-job.css']
 })
@@ -135,10 +137,7 @@ export class EditJob {
       Validators.required
     ),
 
-    skillIdsText: this.fb.nonNullable.control(
-      '',
-      Validators.required
-    ),
+    skills: this.fb.nonNullable.control<Skill[]>([], Validators.required),
 
     description: this.fb.nonNullable.control(
       '',
@@ -176,6 +175,13 @@ export class EditJob {
       ['/login'],
       { replaceUrl: true }
     );
+  }
+
+  setSkills(skills: Skill[]): void {
+    const control = this.form.controls.skills;
+    control.setValue(skills);
+    control.markAsDirty();
+    control.markAsTouched();
   }
 
   invalid(field: keyof typeof this.form.controls): boolean {
@@ -227,6 +233,7 @@ export class EditJob {
           }
 
           this.job.set(data);
+          if (preserveError) return;
 
           const jobType = this.jobTypes.some(
             t => t.value === data.jobType
@@ -244,9 +251,7 @@ export class EditJob {
             salaryMin: data.salaryMin,
             salaryMax: data.salaryMax,
             deadline: data.deadline.slice(0, 10),
-            skillIdsText: data.skills
-              .map(skill => skill.skillId)
-              .join(', '),
+            skills: data.skills.map(skill => ({ skillId: skill.skillId, skillName: skill.name })),
             description: data.description,
             requirements: data.requirements
           });
@@ -369,14 +374,13 @@ export class EditJob {
       return;
     }
 
-    const ids = v.skillIdsText
-      .split(',')
-      .map(s => s.trim())
+    const ids = v.skills
+      .map(skill => skill.skillId.trim())
       .filter(Boolean);
 
     if (!ids.length || new Set(ids).size !== ids.length) {
       this.errorMessage.set(
-        'Nhập ít nhất một Skill ID và không được trùng nhau.'
+        'Chọn ít nhất một kỹ năng và không chọn trùng.'
       );
       return;
     }

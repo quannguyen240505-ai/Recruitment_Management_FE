@@ -209,17 +209,9 @@
             <div class="form-grid">
 
               <!-- SKILLS -->
-              <app-form-field class="full-width" controlId="skill-ids" label="Kỹ năng yêu cầu" [required]="true"
-                hint="Sử dụng ID kỹ năng hiện có trong hệ thống, phân cách bằng dấu phẩy."
-                [error]="invalid('skillIdsText') ? 'Vui lòng nhập ít nhất một Skill ID.' : ''"
-                #skillsField="recruitlyField">
-
-                <input id="skill-ids" formControlName="skillIdsText" required type="text"
-                  placeholder="Nhập các Skill ID, cách nhau bằng dấu phẩy"
-                  [class.field-invalid]="invalid('skillIdsText')" [attr.aria-invalid]="skillsField.invalid()"
-                  [attr.aria-describedby]="skillsField.describedBy()" />
-
-              </app-form-field>
+              <app-job-skill-picker class="full-width" controlId="skill-ids"
+                  [selection]="form.controls.skills.value" [error]="invalid('skills')"
+                  (selectionChange)="setSkills($event)" />
 
               <!-- DESCRIPTION -->
               <app-form-field class="full-width" controlId="description" label="Mô tả công việc" [required]="true"
