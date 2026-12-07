@@ -8,6 +8,7 @@ import { WorkspaceLayout } from '../../../shared/layout/workspace-layout/workspa
 import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { FormField } from '../../../shared/ui/form-field/form-field';
 import { Skill } from '../../../core/models/candidate-profile.models';
+import { JobCategoryField } from '../job-category-field/job-category-field';
 import { JobSkillPicker } from '../job-skill-picker/job-skill-picker';
 import { UiCard } from '../../../shared/ui/card/ui-card';
 
@@ -23,7 +24,8 @@ import { RECRUITER_JOB_LIST, readRecruiterListState, recruiterListQuery } from '
     RecruitlyButton,
     FormField,
     UiCard,
-    JobSkillPicker
+    JobSkillPicker,
+    JobCategoryField
   ],
   templateUrl: './create-job.html',
   styleUrl: './create-job.css'

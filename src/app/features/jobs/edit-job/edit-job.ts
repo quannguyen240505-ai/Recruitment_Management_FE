@@ -26,6 +26,7 @@ import { WorkspaceLayout } from '../../../shared/layout/workspace-layout/workspa
 import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { FormField } from '../../../shared/ui/form-field/form-field';
 import { Skill } from '../../../core/models/candidate-profile.models';
+import { JobCategoryField } from '../job-category-field/job-category-field';
 import { JobSkillPicker } from '../job-skill-picker/job-skill-picker';
 import { UiCard } from '../../../shared/ui/card/ui-card';
 import { RECRUITER_JOB_LIST, readRecruiterListState, recruiterListQuery } from '../recruiter-jobs/recruiter-list-navigation';
@@ -33,7 +34,7 @@ import { RECRUITER_JOB_LIST, readRecruiterListState, recruiterListQuery } from '
 @Component({
   selector: 'app-edit-job',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, WorkspaceLayout, RecruitlyButton, FormField, UiCard, JobSkillPicker],
+  imports: [ReactiveFormsModule, RouterLink, WorkspaceLayout, RecruitlyButton, FormField, UiCard, JobSkillPicker, JobCategoryField],
   templateUrl: './edit-job.html',
   styleUrls: ['./edit-job.css']
 })

@@ -70,16 +70,7 @@
               </app-form-field>
 
               <!-- CATEGORY -->
-              <app-form-field controlId="category" label="Danh mục công việc" [required]="true"
-                hint="Sử dụng ID danh mục hiện có trong hệ thống."
-                [error]="invalid('categoryId') ? 'Vui lòng nhập danh mục công việc.' : ''"
-                #categoryField="recruitlyField">
-
-                <input id="category" formControlName="categoryId" required type="text" placeholder="Nhập Category ID hợp lệ"
-                  [class.field-invalid]="invalid('categoryId')" [attr.aria-invalid]="categoryField.invalid()"
-                  [attr.aria-describedby]="categoryField.describedBy()" />
-
-              </app-form-field>
+              <app-job-category-field controlId="category" [control]="form.controls.categoryId" />
 
               <!-- JOB TYPE -->
               <app-form-field controlId="job-type" label="Hình thức làm việc" [required]="true"

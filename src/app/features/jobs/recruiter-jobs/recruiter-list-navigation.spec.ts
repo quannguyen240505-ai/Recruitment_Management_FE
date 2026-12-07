@@ -47,6 +47,7 @@ describe('Recruiter list return navigation', () => {
         getDisplayName: () => '', logout: vi.fn(),
       }},
       { provide: JobService, useValue: {
+        getJobCategories: () => of([{ categoryId: detail.categoryId, name: 'QA category' }]),
         getRecruiterJobs, getRecruiterJobDetail: () => of(detail), getJobDetail: () => of(detail),
         createJob: () => of({ jobId: detail.jobId }), updateJob: () => of({ jobId: detail.jobId }),
       }},

@@ -128,10 +128,7 @@
 </app-form-field>
 
                 <!-- CATEGORY -->
-                <app-form-field controlId="edit-category" label="Category ID" [required]="true" hint="Sử dụng mã danh mục có trên hệ thống." [error]="invalid('categoryId') ? 'Vui lòng nhập Category ID.' : ''" #categoryIdField="recruitlyField">
-<input id="edit-category" type="text" formControlName="categoryId" required placeholder="Nhập mã danh mục"
-                    [class.field-invalid]="invalid('categoryId')" [attr.aria-invalid]="categoryIdField.invalid()" [attr.aria-describedby]="categoryIdField.describedBy()" />
-</app-form-field>
+                <app-job-category-field controlId="edit-category" [control]="form.controls.categoryId" />
 
                 <!-- JOB TYPE -->
                 <app-form-field controlId="edit-type" label="Loại công việc" [required]="true" [error]="invalid('jobType') ? 'Vui lòng chọn loại công việc.' : ''" #jobTypeField="recruitlyField">

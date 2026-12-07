@@ -17,6 +17,11 @@ export type JobStatus =
   | 'CLOSED'
   | 'PAUSED';
 
+export interface JobCategory {
+  categoryId: string;
+  name: string;
+}
+
 export interface CreateJobRequest {
   title: string;
   description: string;
@@ -141,6 +146,10 @@ export interface SearchJobsResponse {
 export class JobService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiUrl}/Jobs`;
+
+  getJobCategories(): Observable<JobCategory[]> {
+    return this.http.get<JobCategory[]>(`${environment.apiUrl}/recruiter/job-categories`);
+  }
 
   // SCRUM-138 - CREATE JOB
   createJob(

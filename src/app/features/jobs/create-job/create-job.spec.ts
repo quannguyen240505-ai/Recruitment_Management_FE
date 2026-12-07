@@ -11,6 +11,7 @@ describe('CreateJob (SCRUM-138)', () => {
   const createJob = vi.fn();
   const navigate = vi.fn();
   const searchSkills = vi.fn();
+  const getJobCategories = vi.fn();
 
   const deadline = (): string => {
     const date = new Date(); date.setUTCDate(date.getUTCDate() + 5);
@@ -29,6 +30,7 @@ describe('CreateJob (SCRUM-138)', () => {
     createJob.mockReset();
     navigate.mockReset();
     searchSkills.mockReset();
+    getJobCategories.mockReset().mockReturnValue(of([{ categoryId: 'CAT-01', name: 'Engineering' }]));
 
     localStorage.removeItem('scrum138_create_job_draft');
 
@@ -39,7 +41,7 @@ describe('CreateJob (SCRUM-138)', () => {
         { provide: CandidateProfileApi, useValue: { searchSkills } },
         {
           provide: JobService,
-          useValue: { createJob }
+          useValue: { createJob, getJobCategories }
         }
       ]
     });
@@ -57,6 +59,62 @@ describe('CreateJob (SCRUM-138)', () => {
     fixture.componentInstance.submit();
     expect(createJob).not.toHaveBeenCalled();
     expect(fixture.componentInstance.errorMessage()).not.toBe('');
+  });
+
+  it('giữ bản nháp cũ qua loading, lỗi và danh mục rỗng, rồi gửi ID của danh mục được chọn', () => {
+    const pending = new Subject<{ categoryId: string; name: string }[]>();
+    getJobCategories.mockReset()
+      .mockReturnValueOnce(pending)
+      .mockReturnValueOnce(of([]))
+      .mockReturnValueOnce(of([
+        { categoryId: 'CAT-01', name: 'Engineering' },
+        { categoryId: 'CAT-02', name: 'Design' },
+      ]));
+    createJob.mockReturnValue(NEVER);
+    localStorage.setItem('scrum138_create_job_draft', JSON.stringify({ categoryId: 'CAT-01', title: 'Bản nháp' }));
+
+    const fixture = TestBed.createComponent(CreateJob);
+    const component = fixture.componentInstance;
+    fillValid(component);
+    component.restoreDraft();
+    fixture.detectChanges();
+    const field = (fixture.nativeElement as HTMLElement).querySelector('app-job-category-field')!;
+    const select = field.querySelector('select')!;
+    expect(select.disabled).toBe(true);
+    expect(field.querySelector('[role=status]')?.textContent).toContain('Đang tải');
+    component.submit();
+    expect(createJob).not.toHaveBeenCalled();
+
+    pending.error(new Error('offline'));
+    fixture.detectChanges();
+    expect(field.querySelector('[role=alert]')?.textContent).toContain('Không thể tải');
+    field.querySelector('button')!.click();
+    fixture.detectChanges();
+    expect(field.querySelector('[role=status]')?.textContent).toContain('Chưa có danh mục');
+    expect(component.form.controls.categoryId.value).toBe('CAT-01');
+    field.querySelector('button')!.click();
+    fixture.detectChanges();
+
+    expect(select.disabled).toBe(false);
+    expect(select.selectedOptions[0].textContent).toBe('Engineering');
+    select.value = 'CAT-02';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    component.submit();
+    expect(createJob).toHaveBeenCalledWith(expect.objectContaining({ title: 'Bản nháp', categoryId: 'CAT-02' }));
+  });
+
+  it('yêu cầu chọn lại khi danh mục đã lưu không còn trong catalog', () => {
+    const fixture = TestBed.createComponent(CreateJob);
+    const component = fixture.componentInstance;
+    fillValid(component);
+    component.form.patchValue({ categoryId: 'unavailable' });
+    fixture.detectChanges();
+    const field = (fixture.nativeElement as HTMLElement).querySelector('app-job-category-field')!;
+    expect(field.querySelector('select')?.getAttribute('aria-invalid')).toBe('true');
+    expect(component.form.controls.categoryId.value).toBe('unavailable');
+    component.submit();
+    expect(createJob).not.toHaveBeenCalled();
   });
 
   it('tìm, chọn và bỏ kỹ năng qua form mà không làm mất bản nháp', () => {

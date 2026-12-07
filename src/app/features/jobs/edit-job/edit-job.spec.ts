@@ -150,6 +150,7 @@ describe('EditJob - SCRUM-190/191', () => {
         {
           provide: JobService,
           useValue: {
+            getJobCategories: () => of([{ categoryId: 'CAT-IT', name: 'Technology' }]),
             getRecruiterJobDetail,
             updateJob
           }
@@ -215,6 +216,9 @@ describe('EditJob - SCRUM-190/191', () => {
     const v = component.form.getRawValue();
 
     expect(v.skills).toEqual([{ skillId: 'SK-CSHARP', skillName: detail().skills[0].name }]);
+    const category = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>('#edit-category');
+    expect(category?.value).toBe('CAT-IT');
+    expect(category?.selectedOptions[0]?.textContent).toBe('Technology');
 
     expect(v.deadline)
       .toBe(detail().deadline.slice(0, 10));
