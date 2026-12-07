@@ -26,6 +26,7 @@ small{color:var(--color-danger);font-size:var(--type-caption)}
 .profile-email{font-size:var(--type-caption);word-break:normal;overflow-wrap:anywhere}
 .profile-section-nav{display:grid;gap:var(--space-1);min-width:0}
 .profile-section-nav button{justify-content:flex-start;text-align:left;white-space:normal;max-width:100%}
+.profile-section-nav button[aria-current="location"]{background:var(--color-selected-surface);color:var(--color-primary-hover);box-shadow:inset 3px 0 var(--color-primary);font-weight:600}
 .sections h2[tabindex]{scroll-margin-top:var(--space-6)}
 .sections h2[tabindex]:focus-visible{outline:2px solid var(--color-focus-ring);outline-offset:2px}
 @media(min-width:1024px){.layout{grid-template-columns:minmax(0,280px) minmax(0,1fr)}}
