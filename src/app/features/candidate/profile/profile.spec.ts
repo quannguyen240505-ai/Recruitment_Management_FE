@@ -14,7 +14,7 @@ const p: CandidateProfile = { candidateProfileId: 1, fullName: 'Candidate A', em
 describe('Profile', () => {
   let component: Profile;
   let fixture: ComponentFixture<Profile>;
-  const auth = { updateProfileIdentity: vi.fn(), clearSession: vi.fn() };
+  const auth = { updateProfileIdentity: vi.fn(), clearSession: vi.fn(), isAuthenticated: () => true, currentRole: () => 'CANDIDATE', getDisplayName: () => "", logout: vi.fn() };
   const api = { get: vi.fn(), create: vi.fn(), update: vi.fn(), saveEducation: vi.fn(), saveExperience: vi.fn(), replaceSkills: vi.fn(), searchSkills: vi.fn() };
   beforeEach(async () => {
     vi.resetAllMocks();
@@ -24,6 +24,112 @@ describe('Profile', () => {
   });
   function existing() { api.get.mockReturnValue(of(p)); component.load(); }
   function missing() { api.get.mockReturnValue(throwError(() => ({ status: 404, error: { code: 'RESOURCE_NOT_FOUND' } }))); component.load(); }
+  it('renders one workspace topbar and main', () => {
+    api.get.mockReturnValue(of(p));
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    for (const selector of ['app-workspace-layout', 'header', 'main']) {
+      expect(root.querySelectorAll(selector)).toHaveLength(1);
+    }
+    expect(root.querySelectorAll("footer")).toHaveLength(0);
+    expect(root.querySelector('.workspace-sidebar a.brand')?.getAttribute('href')).toBe('/');
+  });
+
+  it('associates personal form labels with unique input IDs', () => {
+    api.get.mockReturnValue(of(p));
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const fields = Array.from(root.querySelectorAll('app-form-field'));
+    const ids = fields.map(field => field.querySelector('input, select, textarea')?.id);
+    expect(ids).toHaveLength(20);
+    expect(ids.every(Boolean)).toBe(true);
+    expect(new Set(ids).size).toBe(ids.length);
+    fields.forEach((field, index) => {
+      expect(field.querySelector('label')?.htmlFor).toBe(ids[index]);
+    });
+  });
+
+  it('scrolls and focuses all four sections without submitting forms or clearing drafts', () => {
+    api.get.mockReturnValue(of(p));
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.intro .profile-refresh')?.textContent).toContain('Tải lại hồ sơ');
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('.profile-section-nav button'));
+    expect(buttons).toHaveLength(4);
+    expect(buttons[0].getAttribute('aria-current')).toBe('location');
+    component.form.controls.headline.setValue('Draft headline');
+    component.educationForm.controls.schoolName.setValue('Draft school');
+    component.experienceForm.controls.companyName.setValue('Draft company');
+    component.skillForm.controls.proficiency.setValue('Draft skill');
+    for (const button of buttons) {
+      const heading = root.querySelector<HTMLElement>('#' + button.dataset['profileSection'])!;
+      expect(heading).not.toBeNull();
+      expect(heading.tabIndex).toBe(-1);
+      expect(button.type).toBe('button');
+      const focus = vi.spyOn(heading, 'focus').mockImplementation(() => {});
+      const scroll = vi.fn();
+      Object.defineProperty(heading, 'scrollIntoView', { value: scroll });
+      button.click();
+      fixture.detectChanges();
+      expect(button.getAttribute('aria-controls')).toBe(heading.id);
+      expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+      expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: 'start', behavior: 'smooth' });
+      expect(Array.from(root.querySelectorAll('.profile-section-nav [aria-current="location"]'))).toEqual([button]);
+      focus.mockRestore();
+    }
+    expect(api.update).not.toHaveBeenCalled();
+    expect(api.create).not.toHaveBeenCalled();
+    expect(api.get).toHaveBeenCalledOnce();
+    expect(component.form.controls.headline.value).toBe('Draft headline');
+    expect(component.educationForm.controls.schoolName.value).toBe('Draft school');
+    expect(component.experienceForm.controls.companyName.value).toBe('Draft company');
+    expect(component.skillForm.controls.proficiency.value).toBe('Draft skill');
+  });
+
+  it('updates the highlighted section when scrolling down or up', () => {
+    api.get.mockReturnValue(of(p));
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const headings = Array.from(root.querySelectorAll<HTMLElement>('.sections h2[tabindex]'));
+    let scroll = 0;
+    headings.forEach((heading, i) => vi.spyOn(heading, 'getBoundingClientRect')
+      .mockImplementation(() => ({ top: 100 + 400 * i - scroll }) as DOMRect));
+
+    for (const [position, id] of [[0, 'profile-personal'], [250, 'profile-education'],
+      [650, 'profile-experience'], [1050, 'profile-skills'], [0, 'profile-personal']] as const) {
+      scroll = position;
+      window.dispatchEvent(new Event('scroll'));
+      fixture.detectChanges();
+      expect(root.querySelector('.profile-section-nav [aria-current="location"]')
+        ?.getAttribute('data-profile-section')).toBe(id);
+    }
+  });
+
+  it('respects reduced motion on section navigation', () => {
+    api.get.mockReturnValue(of(p));
+    fixture.detectChanges();
+    const heading = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('#profile-education')!;
+    const scroll = vi.fn();
+    Object.defineProperty(heading, 'scrollIntoView', { value: scroll });
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true })));
+    try {
+      component.scrollToSection(heading.id);
+      expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: 'start', behavior: 'instant' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('offers only existing section targets before the profile has been created', () => {
+    api.get.mockReturnValue(throwError(() => ({ status: 404, error: { code: 'RESOURCE_NOT_FOUND' } })));
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('.profile-section-nav button'));
+    expect(buttons.map(button => button.dataset['profileSection'])).toEqual(['profile-personal']);
+    expect(root.querySelector('#profile-personal')).not.toBeNull();
+    expect(root.querySelector('#profile-education')).toBeNull();
+  });
+
   it('loads existing profile', () => { existing(); expect(component.form.controls.fullName.value).toBe('Candidate A'); expect(component.ready()).toBe(true); });
   it('shows empty form only for explicit missing profile', () => { missing(); expect(component.ready()).toBe(true); expect(component.profile()).toBeNull(); });
   it('does not mistake missing API route for empty profile', () => { api.get.mockReturnValue(throwError(() => ({ status: 404 }))); component.load(); expect(component.ready()).toBe(false); });

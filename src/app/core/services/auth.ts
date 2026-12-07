@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
@@ -35,9 +35,24 @@ export class Auth {
       ? JSON.stringify([revision, id]) : null;
   }
 
+  /** Stable account identity for recruiter-owned local drafts. */
+  getRecruiterUserId(): string | null {
+    const user = this.readSessionUser();
+    const id = user?.['userId'];
+    return this.hasAccessToken() && user?.['role'] === 'RECRUITER' && typeof id === 'string' && id.trim()
+      ? id.trim() : null;
+  }
+
   readonly isAuthenticated = signal<boolean>(
     this.hasAccessToken()
   );
+  /** Reactive role for presentation; guards continue to use the existing role check. */
+  readonly currentRole = computed(() => {
+    this.sessionRevision();
+    this.credentialRevision();
+    return this.isAuthenticated() ? this.getCurrentRole() : null;
+  });
+
 
   // 1. Login bằng Username/Password
   login(request: LoginRequest): Observable<LoginResponse> {
@@ -111,6 +126,7 @@ export class Auth {
       JSON.stringify({
         userId: response.userId,
         username: response.username,
+        fullName: response.fullName,
         role: response.role
       })
     );

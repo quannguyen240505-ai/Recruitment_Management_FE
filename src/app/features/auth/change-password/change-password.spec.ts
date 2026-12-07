@@ -30,7 +30,7 @@ describe('ChangePassword - SCRUM-135', () => {
         provideRouter([]),
         {
           provide: Auth,
-          useValue: authMock
+          useValue: { ...authMock, isAuthenticated: authMock.hasAccessToken, currentRole: () => "CANDIDATE" }
         }
       ]
     }).compileComponents();

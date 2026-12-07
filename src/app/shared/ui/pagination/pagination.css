@@ -1,0 +1,25 @@
+:host { display: block; min-inline-size: 0; font: var(--type-label)/1.5 var(--font-ui); color: var(--color-text); }
+
+nav, .controls, .page-buttons, label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+nav { justify-content: space-between; }
+.page-summary { margin: 0; overflow-wrap: anywhere; }
+.page-summary span { display: block; color: var(--color-text-muted); }
+
+select {
+  min-block-size: var(--size-control);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+}
+
+select[aria-disabled='true'] { background: var(--color-disabled-surface); color: var(--color-text-muted); }
+select:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }

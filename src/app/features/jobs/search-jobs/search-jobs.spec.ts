@@ -68,6 +68,8 @@ describe('SearchJobs - SCRUM-144', () => {
           useValue: {
             isAuthenticated: authState,
             getCurrentRole: () => null,
+            currentRole: () => authState() ? 'CANDIDATE' : null,
+            getDisplayName: () => "",
             logout: logoutMock
           }
         }
@@ -77,6 +79,22 @@ describe('SearchJobs - SCRUM-144', () => {
     fixture = TestBed.createComponent(SearchJobs);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  it('renders one shared header and footer with brand linking to Home', () => {
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelectorAll('app-shell')).toHaveLength(1);
+    expect(root.querySelectorAll('header')).toHaveLength(1);
+    expect(root.querySelectorAll('footer')).toHaveLength(1);
+    expect(root.querySelector('app-shared-header .brand')?.getAttribute('href')).toBe('/');
+  });
+
+  it('localizes job types and normalizes numeric experience for display only', () => {
+    expect(component.jobTypeLabel('FULL_TIME')).toBe('Toàn thời gian');
+    expect(component.jobTypeLabel('INTERNSHIP')).toBe('Thực tập');
+    expect(component.experienceLabel('1')).toBe('1 năm');
+    expect(component.experienceLabel('3 năm')).toBe('3 năm');
+    expect(component.experienceLabel('0')).toBe('Không yêu cầu');
   });
 
   // TEST 1: Component initialization
@@ -180,6 +198,193 @@ describe('SearchJobs - SCRUM-144', () => {
     });
   });
 
+
+  it('preserves Next button focus during pagination requests', () => {
+    component.result.set({
+      ...mockResponse,
+      totalItems: 25
+    });
+    fixture.detectChanges();
+
+    const next: HTMLButtonElement =
+      fixture.nativeElement.querySelector('app-pagination .page-buttons button:last-child');
+
+    const pending = new Subject<SearchJobsResponse>();
+    searchJobsMock.mockReturnValue(pending.asObservable());
+
+    const before = searchJobsMock.mock.calls.length;
+
+    next.focus();
+    expect(document.activeElement).toBe(next);
+
+    next.click();
+    fixture.detectChanges();
+
+    expect(component.loading()).toBe(true);
+    expect(document.activeElement).toBe(next);
+
+    expect(
+      fixture.nativeElement.querySelector('app-pagination .page-buttons button:last-child')
+    ).toBe(next);
+
+    expect(next.getAttribute('aria-disabled')).toBe('true');
+    expect(next.disabled).toBe(false);
+
+    // Block repeated activation while loading.
+    next.click();
+
+    expect(searchJobsMock).toHaveBeenCalledTimes(before + 1);
+
+    pending.next({
+      ...mockResponse,
+      page: 1,
+      totalItems: 25
+    });
+    pending.complete();
+    fixture.detectChanges();
+
+    expect(component.loading()).toBe(false);
+    expect(component.page()).toBe(1);
+    expect(document.activeElement).toBe(next);
+    expect(next.getAttribute('aria-disabled')).toBe('false');
+  });
+
+  it('preserves Previous button focus when returning to the first page', () => {
+    component.page.set(1);
+    component.result.set({
+      ...mockResponse,
+      page: 1,
+      totalItems: 25
+    });
+    fixture.detectChanges();
+
+    const previous: HTMLButtonElement =
+      fixture.nativeElement.querySelector('app-pagination .page-buttons button:first-child');
+
+    const pending = new Subject<SearchJobsResponse>();
+    searchJobsMock.mockReturnValue(pending.asObservable());
+
+    previous.focus();
+    previous.click();
+    fixture.detectChanges();
+
+    expect(document.activeElement).toBe(previous);
+    expect(previous.getAttribute('aria-disabled')).toBe('true');
+
+    pending.next({
+      ...mockResponse,
+      page: 0,
+      totalItems: 25
+    });
+    pending.complete();
+    fixture.detectChanges();
+
+    expect(component.page()).toBe(0);
+    expect(document.activeElement).toBe(previous);
+    expect(previous.getAttribute('aria-disabled')).toBe('true');
+    expect(previous.disabled).toBe(false);
+
+    const before = searchJobsMock.mock.calls.length;
+    previous.click();
+
+    expect(searchJobsMock).toHaveBeenCalledTimes(before);
+  });
+
+  it('preserves pagination focus when a request fails', () => {
+    component.result.set({
+      ...mockResponse,
+      totalItems: 25
+    });
+    fixture.detectChanges();
+
+    const next: HTMLButtonElement =
+      fixture.nativeElement.querySelector('app-pagination .page-buttons button:last-child');
+
+    const pending = new Subject<SearchJobsResponse>();
+    searchJobsMock.mockReturnValue(pending.asObservable());
+
+    next.focus();
+    next.click();
+    fixture.detectChanges();
+
+    pending.error(new HttpErrorResponse({ status: 500 }));
+    fixture.detectChanges();
+
+    expect(component.loading()).toBe(false);
+    expect(component.error()).toBeTruthy();
+    expect(document.activeElement).toBe(next);
+    expect(next.getAttribute('aria-disabled')).toBe('true');
+
+    const before = searchJobsMock.mock.calls.length;
+    next.click();
+
+    expect(searchJobsMock).toHaveBeenCalledTimes(before);
+  });
+
+  it('keeps focus on Next when reaching the final page', () => {
+    component.page.set(1);
+    component.result.set({
+      ...mockResponse,
+      page: 1,
+      totalItems: 25
+    });
+    fixture.detectChanges();
+
+    const next: HTMLButtonElement =
+      fixture.nativeElement.querySelector('app-pagination .page-buttons button:last-child');
+
+    searchJobsMock.mockReturnValue(of({
+      ...mockResponse,
+      page: 2,
+      totalItems: 25
+    }));
+
+    next.focus();
+    next.click();
+    fixture.detectChanges();
+
+    expect(component.page()).toBe(2);
+    expect(document.activeElement).toBe(next);
+    expect(next.getAttribute('aria-disabled')).toBe('true');
+
+    const before = searchJobsMock.mock.calls.length;
+    next.click();
+
+    expect(searchJobsMock).toHaveBeenCalledTimes(before);
+  });
+
+  it('does not steal focus after the user moves to another control', () => {
+    component.result.set({
+      ...mockResponse,
+      totalItems: 25
+    });
+    fixture.detectChanges();
+
+    const next: HTMLButtonElement =
+      fixture.nativeElement.querySelector('app-pagination .page-buttons button:last-child');
+
+    const keyword: HTMLInputElement =
+      fixture.nativeElement.querySelector('#keyword');
+
+    const pending = new Subject<SearchJobsResponse>();
+    searchJobsMock.mockReturnValue(pending.asObservable());
+
+    next.focus();
+    next.click();
+    fixture.detectChanges();
+
+    keyword.focus();
+
+    pending.next({
+      ...mockResponse,
+      page: 1,
+      totalItems: 25
+    });
+    pending.complete();
+    fixture.detectChanges();
+
+    expect(document.activeElement).toBe(keyword);
+  });
   // TEST 8: Loading state
   it('should show loading while waiting for the API', () => {
     const pending = new Subject<SearchJobsResponse>();
@@ -255,7 +460,7 @@ describe('SearchJobs - SCRUM-144', () => {
 
     expect(
       fixture.nativeElement.querySelector(
-        '.site-header button.auth-action'
+        'app-workspace-layout button[aria-controls="workspace-account"]'
       )
     ).toBeNull();
   });
@@ -265,10 +470,13 @@ describe('SearchJobs - SCRUM-144', () => {
     fixture.detectChanges();
 
     const logoutButton = fixture.nativeElement.querySelector(
-      '.site-header button.auth-action'
+      'app-workspace-layout button[aria-controls="workspace-account"]'
     );
 
     expect(logoutButton).not.toBeNull();
+    (logoutButton as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#workspace-account button')?.textContent).toContain('Đăng xuất');
 
     expect(
       fixture.nativeElement.querySelector(
@@ -282,12 +490,16 @@ describe('SearchJobs - SCRUM-144', () => {
     fixture.detectChanges();
 
     const logoutButton = fixture.nativeElement.querySelector(
-      '.site-header button.auth-action'
+      'app-workspace-layout button[aria-controls="workspace-account"]'
     ) as HTMLButtonElement;
 
     expect(logoutButton).not.toBeNull();
 
     logoutButton.click();
+    fixture.detectChanges();
+    const logout: HTMLButtonElement = fixture.nativeElement.querySelector('#workspace-account button');
+    expect(logout).not.toBeNull();
+    logout.click();
     fixture.detectChanges();
 
     expect(logoutMock).toHaveBeenCalledTimes(1);

@@ -1,0 +1,17 @@
+<dialog #dialog closedby="none" [attr.aria-labelledby]="dialogId() + '-title'"
+  [attr.aria-describedby]="description() ? dialogId() + '-description' : null"
+  [attr.aria-busy]="busy() ? 'true' : null"
+  (cancel)="onCancel($event)" (keydown)="onKeydown($event)">
+  <div class="dialog-layout">
+    <header class="dialog-header">
+      <div>
+        <h2 [id]="dialogId() + '-title'" tabindex="-1">{{ title() }}</h2>
+        @if (description()) { <p [id]="dialogId() + '-description'">{{ description() }}</p> }
+      </div>
+      <button recruitlyButton="text" type="button" class="close" aria-label="Đóng hộp thoại"
+        [disabled]="busy() && !allowDismissWhileBusy()" (click)="requestDismiss('close')">×</button>
+    </header>
+    <div class="dialog-content"><ng-content /></div>
+    <div class="dialog-footer"><ng-content select="[dialogFooter]" /></div>
+  </div>
+</dialog>

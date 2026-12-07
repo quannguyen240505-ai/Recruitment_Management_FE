@@ -1,3 +1,6 @@
-/* Reset cơ bản để màn hình Recruiter bám sát canvas Figma 1440px. */
+@import './styles/tokens.css';
+@import './styles/fonts.css';
+@import './styles/button.css';
+
 html, body { margin: 0; min-height: 100%; }
-body { font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+body { font-family: var(--font-ui); }

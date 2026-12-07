@@ -48,7 +48,7 @@ describe('Login', () => {
             imports: [Login],
             providers: [
                 provideRouter([]),
-                { provide: Auth, useValue: authMock },
+                { provide: Auth, useValue: { ...authMock, isAuthenticated: () => false } },
                 {
                     provide: GoogleIdentity,
                     useValue: googleMock

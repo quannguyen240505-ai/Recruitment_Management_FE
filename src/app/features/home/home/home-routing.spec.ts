@@ -125,7 +125,7 @@ describe('Home routing - SCRUM-167', () => {
   });
 
   it('shows only registered candidate modules and navigates to My Applications', async () => {
-    const auth = {isAuthenticated:signal(true),getCurrentRole:()=> 'CANDIDATE',logout:vi.fn()};
+    const auth = {isAuthenticated:signal(true),currentRole:signal('CANDIDATE'),logout:vi.fn()};
     const searchJobs = vi.fn().mockReturnValue(of({items:[],page:0,size:6,totalItems:0}));
     TestBed.configureTestingModule({providers:[
       provideRouter([{path:'',component:Home},{path:'candidate/applications',component:StubPage},

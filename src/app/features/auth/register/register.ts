@@ -20,6 +20,12 @@ import {
 
 import { RouterLink } from '@angular/router';
 
+import { AuthLayout } from '../auth-layout/auth-layout';
+import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
+import { FormField } from '../../../shared/ui/form-field/form-field';
+import { UiCard } from '../../../shared/ui/card/ui-card';
+import { PageState } from '../../../shared/ui/page-state/page-state';
+
 import { Auth } from '../../../core/services/auth';
 import { RegisterRequest } from '../../../core/models/auth.models';
 
@@ -55,10 +61,10 @@ const passwordsMatchValidator: ValidatorFn = (
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    RouterLink
+    RouterLink, AuthLayout, RecruitlyButton, FormField, UiCard, PageState
   ],
   templateUrl: './register.html',
-  styleUrl: './register.css'
+  styleUrls: ['../auth-visual.css', './register.css']
 })
 export class Register {
   private readonly auth = inject(Auth);

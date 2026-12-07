@@ -1,4 +1,9 @@
-import { Component, DestroyRef, HostListener, OnInit, inject, signal } from '@angular/core';
+import { WorkspaceLayout } from '../../../shared/layout/workspace-layout/workspace-layout';
+import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
+import { UiCard } from '../../../shared/ui/card/ui-card';
+import { FormField } from '../../../shared/ui/form-field/form-field';
+import { PageState } from '../../../shared/ui/page-state/page-state';
+import { Component, DestroyRef, ElementRef, HostListener, OnInit, inject, signal, viewChildren } from '@angular/core';
 import { Auth } from '../../../core/services/auth';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
@@ -21,10 +26,97 @@ const dateRange = (control: AbstractControl): ValidationErrors | null => {
 
 @Component({
   selector: 'app-candidate-profile', standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, WorkspaceLayout, RecruitlyButton, UiCard, FormField, PageState],
   templateUrl: './profile.html', styleUrl: './profile.css'
 })
 export class Profile implements OnInit {
+  readonly sections = [
+    { id: 'profile-personal', label: 'Thông tin cá nhân' },
+    { id: 'profile-education', label: 'Học vấn' },
+    { id: 'profile-experience', label: 'Kinh nghiệm' },
+    { id: 'profile-skills', label: 'Kỹ năng' }
+  ];
+  readonly activeSection = signal(this.sections[0].id);
+  private readonly sectionHeadings = viewChildren<ElementRef<HTMLHeadingElement>>('profileSection');
+  private scrollTarget: number | null = null;
+  private scrollSettleTimer?: number;
+
+  scrollToSection(id: string): void {
+    const heading = this.sectionHeadings().find(section => section.nativeElement.id === id)?.nativeElement;
+    if (!heading) return;
+
+    this.clearScrollTarget();
+    this.activeSection.set(id);
+    const margin = this.sectionScrollMargin(heading);
+    const destination = Math.min(this.maxScroll(), Math.max(0, window.scrollY + heading.getBoundingClientRect().top - margin));
+    if (Math.abs(destination - window.scrollY) > 2) {
+      this.scrollTarget = destination;
+      this.watchScrollSettle();
+    }
+
+    heading.focus({ preventScroll: true });
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    heading.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'instant' : 'smooth' });
+  }
+
+  @HostListener('window:scroll')
+  syncActiveSection(): void {
+    if (this.scrollTarget === null) {
+      this.selectVisibleSection();
+      return;
+    }
+
+    // Keep the clicked section active while the animation passes earlier headings.
+    this.watchScrollSettle();
+  }
+
+  @HostListener('window:resize')
+  syncAfterResize(): void {
+    this.clearScrollTarget();
+    this.selectVisibleSection();
+  }
+
+  private watchScrollSettle(): void {
+    window.clearTimeout(this.scrollSettleTimer);
+    this.scrollSettleTimer = window.setTimeout(() => {
+      // A gesture or layout change can interrupt the requested scroll.
+      const reachedTarget = this.scrollTarget !== null && Math.abs(window.scrollY - this.scrollTarget) <= 2;
+      this.clearScrollTarget();
+      if (!reachedTarget) this.selectVisibleSection();
+    }, 160);
+  }
+
+  private clearScrollTarget(): void {
+    window.clearTimeout(this.scrollSettleTimer);
+    this.scrollTarget = null;
+  }
+
+  private sectionScrollMargin(heading: HTMLElement): number {
+    return Number.parseFloat(window.getComputedStyle(heading).scrollMarginTop) || 0;
+  }
+
+  private maxScroll(): number {
+    return Math.max(0, (document.scrollingElement ?? document.documentElement).scrollHeight - window.innerHeight);
+  }
+
+  private selectVisibleSection(): void {
+    const headings = this.sectionHeadings().map(section => section.nativeElement);
+    if (!headings.length) return;
+
+    // Use a reading point inside the viewport so short sections near the bottom can become active.
+    const readingLine = window.innerHeight * 0.6;
+    let active = headings[0];
+    for (const heading of headings) {
+      if (heading.getBoundingClientRect().top <= readingLine) active = heading;
+    }
+    // The last heading may never reach the top when its card is shorter than the viewport.
+    const last = headings[headings.length - 1];
+    const max = this.maxScroll();
+    if (max > 2 && window.scrollY >= max - 2 && last.getBoundingClientRect().top < window.innerHeight) active = last;
+
+    this.activeSection.set(active.id);
+  }
+
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly api = inject(CandidateProfileApi);
   private readonly auth = inject(Auth);
@@ -91,10 +183,15 @@ export class Profile implements OnInit {
     }
   }
 
-  ngOnInit(): void { this.load(); }
+  ngOnInit(): void {
+    this.destroyRef.onDestroy(() => this.clearScrollTarget());
+    this.load();
+  }
 
   load(): void {
     if (this.loading() || this.busy() || this.skillLoading() || !this.canLeave()) return;
+    this.clearScrollTarget();
+    this.activeSection.set(this.sections[0].id);
     this.loading.set(true); this.ready.set(false); this.error.set(''); this.notice.set(''); this.unauthorized.set(false);
     this.profile.set(null); this.form.reset(); this.personalBaseline = JSON.stringify(this.form.getRawValue());
     this.cancelEducation(); this.cancelExperience();

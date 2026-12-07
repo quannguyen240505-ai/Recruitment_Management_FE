@@ -22,12 +22,21 @@ import {
   UpdateJobRequest
 } from '../../../core/services/job';
 
+import { WorkspaceLayout } from '../../../shared/layout/workspace-layout/workspace-layout';
+import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
+import { FormField } from '../../../shared/ui/form-field/form-field';
+import { Skill } from '../../../core/models/candidate-profile.models';
+import { JobCategoryField } from '../job-category-field/job-category-field';
+import { JobSkillPicker } from '../job-skill-picker/job-skill-picker';
+import { UiCard } from '../../../shared/ui/card/ui-card';
+import { RECRUITER_JOB_LIST, readRecruiterListState, recruiterListQuery } from '../recruiter-jobs/recruiter-list-navigation';
+
 @Component({
   selector: 'app-edit-job',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, WorkspaceLayout, RecruitlyButton, FormField, UiCard, JobSkillPicker, JobCategoryField],
   templateUrl: './edit-job.html',
-  styleUrls: ['../create-job/create-job.css', './edit-job.css']
+  styleUrls: ['./edit-job.css']
 })
 export class EditJob {
   private readonly fb = inject(FormBuilder);
@@ -45,12 +54,26 @@ export class EditJob {
     return this.currentJobId;
   }
 
+  readonly listPath = RECRUITER_JOB_LIST;
+  get listQuery() {
+    return recruiterListQuery(readRecruiterListState(this.route.snapshot.queryParamMap));
+  }
+
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly loadError = signal('');
   readonly errorMessage = signal('');
   readonly job = signal<RecruiterJobEditDetail | null>(null);
   readonly minDeadline = this.utcDateAfter(1);
+
+  protected statusLabel(status: string): string {
+    switch (status) {
+      case 'OPEN': return 'Đang tuyển';
+      case 'PAUSED': return 'Tạm dừng';
+      case 'CLOSED': return 'Đã đóng';
+      default: return 'Không xác định';
+    }
+  }
 
   readonly canEdit = computed(() => {
     const data = this.job();
@@ -115,10 +138,7 @@ export class EditJob {
       Validators.required
     ),
 
-    skillIdsText: this.fb.nonNullable.control(
-      '',
-      Validators.required
-    ),
+    skills: this.fb.nonNullable.control<Skill[]>([], Validators.required),
 
     description: this.fb.nonNullable.control(
       '',
@@ -156,6 +176,13 @@ export class EditJob {
       ['/login'],
       { replaceUrl: true }
     );
+  }
+
+  setSkills(skills: Skill[]): void {
+    const control = this.form.controls.skills;
+    control.setValue(skills);
+    control.markAsDirty();
+    control.markAsTouched();
   }
 
   invalid(field: keyof typeof this.form.controls): boolean {
@@ -207,6 +234,7 @@ export class EditJob {
           }
 
           this.job.set(data);
+          if (preserveError) return;
 
           const jobType = this.jobTypes.some(
             t => t.value === data.jobType
@@ -224,9 +252,7 @@ export class EditJob {
             salaryMin: data.salaryMin,
             salaryMax: data.salaryMax,
             deadline: data.deadline.slice(0, 10),
-            skillIdsText: data.skills
-              .map(skill => skill.skillId)
-              .join(', '),
+            skills: data.skills.map(skill => ({ skillId: skill.skillId, skillName: skill.name })),
             description: data.description,
             requirements: data.requirements
           });
@@ -263,12 +289,21 @@ export class EditJob {
       });
   }
 
+  private returnToList(): void {
+    const query = this.listQuery;
+    if (Object.keys(query).length) {
+      void this.router.navigate([this.listPath], { queryParams: query });
+    } else {
+      void this.router.navigate([this.listPath]);
+    }
+  }
+
   cancel(): void {
     if (this.saving()) {
       return;
     }
 
-    void this.router.navigate(['/recruiter/jobs']);
+    this.returnToList();
   }
 
   submit(): void {
@@ -340,14 +375,13 @@ export class EditJob {
       return;
     }
 
-    const ids = v.skillIdsText
-      .split(',')
-      .map(s => s.trim())
+    const ids = v.skills
+      .map(skill => skill.skillId.trim())
       .filter(Boolean);
 
     if (!ids.length || new Set(ids).size !== ids.length) {
       this.errorMessage.set(
-        'Nhập ít nhất một Skill ID và không được trùng nhau.'
+        'Chọn ít nhất một kỹ năng và không chọn trùng.'
       );
       return;
     }
@@ -380,7 +414,7 @@ export class EditJob {
         next: () => {
           // Không điều hướng khỏi Job mới vì response của Job cũ.
           if (submittedJobId === this.jobId) {
-            void this.router.navigate(['/recruiter/jobs']);
+            this.returnToList();
           }
         },
 

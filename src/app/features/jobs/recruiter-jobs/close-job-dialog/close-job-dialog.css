@@ -1,173 +1,88 @@
-:host { display: block; }
-* { box-sizing: border-box; }
-button { font: inherit; }
-
-/* DARK BACKDROP - COVERS ENTIRE SCREEN */
-
-.close-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 100%;
-    height: 100dvh;
-    padding: 20px;
-
-    background: rgba(15, 23, 42, 0.65);
+:host {
+    display: block;
+    font-family: var(--font-ui);
 }
 
-/* CENTERED CONFIRMATION DIALOG */
-
-.close-modal {
-    position: relative;
-    width: 100%;
-    max-width: 480px;
-    max-height: calc(100dvh - 40px);
-    overflow-y: auto;
-
-    padding: 30px;
-    border: 1px solid #e5e7eb;
-    border-radius: 16px;
-    background: white;
-
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+.close-dialog-content {
+    display: grid;
+    gap: var(--space-4);
+    min-width: 0;
 }
-
-/* WARNING ICON */
 
 .close-modal-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 54px;
-    height: 54px;
-    margin-bottom: 20px;
-
-    border-radius: 50%;
-    background: #fee2e2;
-    color: #dc2626;
-
-    font-size: 26px;
-    font-weight: 700;
-}
-
-/* MODAL CONTENT */
-
-.close-modal h2 {
-    margin: 0 0 15px;
-    color: #111827;
-    font-size: 21px;
-    font-weight: 700;
-    line-height: 1.4;
-}
-
-.close-modal p {
-    margin: 0 0 16px;
-    color: #475569;
-    font-size: 14px;
-    line-height: 1.7;
-    white-space: normal;
-}
-
-.close-modal p strong {
-    color: #111827;
-    overflow-wrap: anywhere;
-}
-
-/* WARNING NOTE */
-
-.close-modal .close-modal-note {
-    padding: 13px;
-    border-radius: 8px;
-    background: #fff7ed;
-    color: #9a3412;
-    font-size: 12px;
-}
-
-/* ERROR MESSAGE */
-
-.close-error-message {
-    margin: 14px 0;
-    padding: 13px;
-    border: 1px solid #fecaca;
-    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: var(--radius-card);
     background: #fef2f2;
-    color: #b91c1c;
-    font-size: 13px;
+    color: var(--color-danger);
+}
+
+.close-modal-description {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--type-body);
     line-height: 1.6;
 }
 
-/* MODAL BUTTONS */
+.selected-job {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-page);
+}
+
+.selected-job span {
+    color: var(--color-text-muted);
+    font-size: var(--type-caption);
+}
+
+.selected-job strong {
+    color: var(--color-text);
+    font-size: var(--type-body);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.close-modal-note {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid #fde68a;
+    border-radius: var(--radius-control);
+    background: #fffbeb;
+    color: #92400e;
+    font-size: var(--type-label);
+    line-height: 1.6;
+}
+
+.close-error-message {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid #fecaca;
+    border-radius: var(--radius-control);
+    background: #fef2f2;
+    color: var(--color-danger);
+    font-size: var(--type-label);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
 
 .close-modal-actions {
     display: flex;
     justify-content: flex-end;
-    gap: 12px;
-    margin-top: 25px;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    width: 100%;
 }
 
-.close-cancel-button,
-.close-confirm-button {
-    min-height: 42px;
-    padding: 11px 18px;
-    border-radius: 9px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.close-cancel-button {
-    border: 1px solid #d1d5db;
-    background: #ffffff;
-    color: #374151;
-}
-
-.close-cancel-button:hover:not(:disabled) {
-    background: #f3f4f6;
-}
-
-.close-confirm-button {
-    border: 1px solid #dc2626;
-    background: #dc2626;
-    color: white;
-}
-
-.close-confirm-button:hover:not(:disabled) {
-    background: #b91c1c;
-}
-
-.close-cancel-button:disabled,
-.close-confirm-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-.close-cancel-button:focus-visible,
-.close-confirm-button:focus-visible {
-    outline: 3px solid #93c5fd;
-    outline-offset: 3px;
-}
-
-@media (max-width: 600px) {
-    .close-modal {
-        padding: 22px;
-    }
-
-    .close-modal h2 {
-        font-size: 18px;
-    }
-
+@media (max-width: 479px) {
     .close-modal-actions {
-        flex-direction: column-reverse;
+        flex-direction: column;
     }
 
-    .close-cancel-button,
-    .close-confirm-button {
+    .close-modal-actions button {
         width: 100%;
+        box-sizing: border-box;
     }
 }

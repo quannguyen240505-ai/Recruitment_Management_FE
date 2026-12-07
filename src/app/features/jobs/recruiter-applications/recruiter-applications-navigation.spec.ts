@@ -226,6 +226,11 @@ describe('Recruiter Applications Navigation - SCRUM-186', () => {
                 Dashboard
             );
 
+            // Dashboard owns a separate four-row preview request.
+            const preview = expectJobsRequest();
+            expect(preview.request.params.get('pageSize')).toBe('4');
+            preview.flush({ ...mockJobs(), pageSize: 4 });
+
             harness.detectChanges();
 
             const jobsLink = findLink(
@@ -315,6 +320,11 @@ describe('Recruiter Applications Navigation - SCRUM-186', () => {
                 '/dashboard',
                 Dashboard
             );
+
+            // Dashboard owns a separate four-row preview request.
+            const preview = expectJobsRequest();
+            expect(preview.request.params.get('pageSize')).toBe('4');
+            preview.flush({ ...mockJobs(), pageSize: 4 });
 
             harness.detectChanges();
 

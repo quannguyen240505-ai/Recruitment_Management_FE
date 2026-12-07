@@ -24,7 +24,7 @@ describe('Home - SCRUM-167', () => {
   let router: Router;
   const state = signal(false);
   let role: string | null;
-  const auth = { isAuthenticated: state, getCurrentRole: vi.fn(() => role),
+  const auth = { isAuthenticated: state, currentRole: () => role,
     logout: vi.fn(() => { role = null; state.set(false); }) };
   const searchJobs = vi.fn();
 
@@ -75,6 +75,18 @@ describe('Home - SCRUM-167', () => {
     fixture = TestBed.createComponent(Home); component = fixture.componentInstance;
     expect(render().querySelector('a[href="/candidate/profile"]')).toBeNull();
   });
+  it('projects exactly one landing footer with public account links', () => {
+    const el = render();
+    expect(el.querySelectorAll('footer')).toHaveLength(1);
+    expect(el.querySelector('footer a[href="/register"]')).not.toBeNull();
+    expect(el.querySelector('.cta a[href="/register"]')).not.toBeNull();
+  });
+  it('links the recruiter call to action to job creation', () => {
+    role = 'RECRUITER'; state.set(true);
+    const el = render();
+    expect(el.querySelector('.cta a[href="/recruiter/jobs/create"]')).not.toBeNull();
+    expect(el.querySelector('footer a[href="/register"]')).toBeNull();
+  });
   it('passes trimmed search parameters', () => {
     const navigate = vi.spyOn(router,'navigate').mockResolvedValue(true);
     component.searchForm.setValue({keyword:' Angular ',location:' Quy Nhon '});
@@ -105,10 +117,11 @@ describe('Home - SCRUM-167', () => {
     expect(render().querySelector('[role="alert"]')).toBeNull();
     expect(component.jobs()).toHaveLength(1);
   });
-  it('logout clears role and returns to Guest UI at Home', () => {
+  it('logout clears role and returns to Guest UI at Home', async () => {
     role = 'RECRUITER'; state.set(true); render();
     const navigate = vi.spyOn(router,'navigate').mockResolvedValue(true);
-    component.logout();
+    render().querySelector<HTMLButtonElement>('#recruitly-account button')!.click();
+    await fixture.whenStable();
     expect(auth.logout).toHaveBeenCalledOnce(); expect(navigate).toHaveBeenCalledWith(['/']);
     const el = render(); expect(el.querySelector('a[href="/login"]')).not.toBeNull();
     expect(el.querySelector('a[href="/recruiter/jobs"]')).toBeNull();

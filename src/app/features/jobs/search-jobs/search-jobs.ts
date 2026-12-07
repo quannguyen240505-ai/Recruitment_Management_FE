@@ -1,8 +1,13 @@
 import type { SearchJobItem } from '../../../core/services/job';
-import { DatePipe } from '@angular/common';
+import { ApiDate } from '../../../shared/ui/api-date';
 import { FavoriteToggle } from '../favorite-toggle/favorite-toggle';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Auth } from '../../../core/services/auth';
+import { PublicWorkspaceLayout } from '../../../shared/layout/workspace-layout/public-workspace-layout';
+import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
+import { FormField } from '../../../shared/ui/form-field/form-field';
+import { UiCard } from '../../../shared/ui/card/ui-card';
+import { Pagination } from '../../../shared/ui/pagination/pagination';
+import { PageState } from '../../../shared/ui/page-state/page-state';
 
 import {
   Component,
@@ -26,7 +31,8 @@ import {
 @Component({
   selector: 'app-search-jobs',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, FavoriteToggle],
+  imports: [FormsModule, RouterLink, ApiDate, FavoriteToggle, PublicWorkspaceLayout,
+    RecruitlyButton, FormField, UiCard, Pagination, PageState],
   templateUrl: './search-jobs.html',
   styleUrl: './search-jobs.css'
 })
@@ -35,8 +41,6 @@ export class SearchJobs {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-
-  readonly auth = inject(Auth);
 
   private activeRequest?: Subscription;
 
@@ -251,6 +255,21 @@ export class SearchJobs {
 
     this.applySearch(this.appliedFilters, nextPage);
     this.syncSearchUrl();
+  }
+
+  jobTypeLabel(type: string): string {
+    const labels: Record<string, string> = {
+      FULL_TIME: 'Toàn thời gian', PART_TIME: 'Bán thời gian',
+      INTERNSHIP: 'Thực tập', CONTRACT: 'Hợp đồng', FREELANCE: 'Freelance'
+    };
+    return labels[type] ?? type;
+  }
+
+  experienceLabel(experience: string | number | null | undefined): string {
+    const value = String(experience ?? '').trim();
+    if (!value) return 'Chưa cập nhật';
+    if (/^\d+$/.test(value)) return Number(value) === 0 ? 'Không yêu cầu' : `${value} năm`;
+    return value;
   }
 
   formatSalary(

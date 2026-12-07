@@ -1,24 +1,10 @@
-<main class="application-detail-page">
+<app-workspace-layout [contentOwnsSpacing]="true" pageTitle="Chi tiết ứng tuyển">
+<div class="application-detail-page">
 
     <!-- Tiêu đề -->
-    <header class="page-header">
-        <div>
-            <h1>Chi tiết hồ sơ ứng tuyển</h1>
-            <p>
-                Xem thông tin và theo dõi trạng thái
-                hồ sơ đã gửi đến nhà tuyển dụng.
-            </p>
-        </div>
-
-        <button type="button" class="btn-refresh" (click)="refresh()" [disabled]="loading()">
-            Làm mới
-        </button>
-    </header>
-
-    <!-- Điều hướng -->
     <nav class="breadcrumb" aria-label="Điều hướng">
-        <a routerLink="/dashboard">
-            Dashboard
+        <a routerLink="/">
+            Trang chủ
         </a>
 
         <span>/</span>
@@ -32,33 +18,33 @@
         <span>Chi tiết hồ sơ</span>
     </nav>
 
+    <div class="page-header">
+        <div>
+            <h1>Chi tiết hồ sơ ứng tuyển</h1>
+            <p>
+                Xem thông tin và theo dõi trạng thái
+                hồ sơ đã gửi đến nhà tuyển dụng.
+            </p>
+        </div>
+
+        <button type="button" class="btn-refresh" recruitlyButton="secondary" [busy]="loading()" (click)="refresh()" [disabled]="loading()">
+            Làm mới
+        </button>
+    </div>
+
+    <!-- Điều hướng -->
+
+
     <!-- Đang tải dữ liệu -->
     @if (loading()) {
-    <section class="state-container" role="status">
-        <div class="loading-spinner"></div>
-
-        <p>Đang tải thông tin hồ sơ...</p>
-    </section>
+    <app-page-state kind="loading" title="Đang tải thông tin hồ sơ..." />
     }
 
     <!-- API trả về lỗi -->
     @else if (error()) {
-    <section class="state-container error-state" role="alert">
-
-        <h2>Không thể tải hồ sơ</h2>
-
-        <p>{{ error() }}</p>
-
-        <div class="state-actions">
-            <button type="button" class="btn-primary" (click)="refresh()">
-                Thử lại
-            </button>
-
-            <a routerLink="/candidate/applications" class="btn-secondary">
-                Quay lại danh sách
-            </a>
-        </div>
-    </section>
+    <app-page-state kind="error" title="Không thể tải hồ sơ" [description]="error()" actionLabel="Thử lại" (actionRequested)="refresh()">
+        <a pageStateAction routerLink="/candidate/applications" recruitlyButton="secondary">Quay lại danh sách</a>
+    </app-page-state>
     }
 
     <!-- Hiển thị chi tiết hồ sơ -->
@@ -78,7 +64,7 @@
                     <h2>{{ item.jobTitle }}</h2>
 
                     <p class="company-name">
-                        {{ item.companyName }}
+                        {{ displayCompanyName(item.companyName) }}
                     </p>
                 </div>
 
@@ -107,7 +93,7 @@
                     <strong>
                         {{
                         item.appliedAtUtc
-                        | date:'dd/MM/yyyy HH:mm'
+                        | apiDate:'dd/MM/yyyy HH:mm'
                         }}
                     </strong>
                 </div>
@@ -135,7 +121,7 @@
             </div>
 
             <div class="card-actions">
-                <a [routerLink]="['/jobs', item.jobId]" class="btn-primary">
+                <a [routerLink]="['/jobs', item.jobId]" class="btn-primary" recruitlyButton="primary">
                     Xem công việc
                 </a>
             </div>
@@ -210,7 +196,7 @@
 
         <!-- Điều hướng cuối trang -->
         <div class="bottom-actions">
-            <a routerLink="/candidate/applications" class="btn-secondary">
+            <a routerLink="/candidate/applications" class="btn-secondary" recruitlyButton="secondary">
                 Quay lại lịch sử ứng tuyển
             </a>
         </div>
@@ -218,4 +204,5 @@
     </div>
     }
 
-</main>
+</div>
+</app-workspace-layout>

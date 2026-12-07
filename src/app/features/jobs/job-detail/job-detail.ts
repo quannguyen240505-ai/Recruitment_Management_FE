@@ -1,4 +1,8 @@
-import { DatePipe } from '@angular/common';
+import { ApiDate } from '../../../shared/ui/api-date';
+import { PublicWorkspaceLayout } from '../../../shared/layout/workspace-layout/public-workspace-layout';
+import { UiCard } from '../../../shared/ui/card/ui-card';
+import { PageState } from '../../../shared/ui/page-state/page-state';
+import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { FavoriteToggle } from '../favorite-toggle/favorite-toggle';
 import { ApplyJob } from '../apply-job/apply-job';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -25,15 +29,19 @@ import {
   JobService
 } from '../../../core/services/job';
 
+import { Auth } from '../../../core/services/auth';
+import { RECRUITER_JOB_LIST, readRecruiterListState, recruiterListQuery } from '../recruiter-jobs/recruiter-list-navigation';
+
 @Component({
   selector: 'app-job-detail',
   standalone: true,
-  imports: [RouterLink, DatePipe, FavoriteToggle, ApplyJob],
+  imports: [RouterLink, ApiDate, FavoriteToggle, ApplyJob, PublicWorkspaceLayout, UiCard, PageState, RecruitlyButton],
   templateUrl: './job-detail.html',
   styleUrl: './job-detail.css'
 })
 export class JobDetail {
   private readonly route = inject(ActivatedRoute);
+  private readonly auth = inject(Auth);
   private readonly jobService = inject(JobService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly reloadTrigger = new Subject<void>();
@@ -87,6 +95,19 @@ export class JobDetail {
       .subscribe(result => this.job.set(result));
   }
 
+  get recruiterReturn(): boolean {
+    return this.auth.isAuthenticated() && this.auth.currentRole() === 'RECRUITER' &&
+      this.route.snapshot.queryParamMap.get('from') === 'recruiter-jobs';
+  }
+
+  get returnPath(): string { return this.recruiterReturn ? RECRUITER_JOB_LIST : '/jobs/search'; }
+
+  get returnQuery() {
+    return this.recruiterReturn
+      ? recruiterListQuery(readRecruiterListState(this.route.snapshot.queryParamMap))
+      : this.searchQueryParams;
+  }
+
   get searchQueryParams(): Record<string, string> {
     const result: Record<string, string> = {};
     const params = this.route.snapshot.queryParamMap;
@@ -119,6 +140,12 @@ export class JobDetail {
     };
 
     return labels[jobType] ?? jobType;
+  }
+
+  experienceLabel(experience: string): string {
+    const value = experience?.trim() ?? '';
+    if (value === '0') return 'Không yêu cầu';
+    return /^\d+$/.test(value) ? `${value} năm` : value || 'Chưa cập nhật';
   }
 
   getStatusLabel(status: string): string {

@@ -344,6 +344,20 @@ describe('Auth', () => {
         }
     );
 
+    it('displays the saved full name after Google login without replacing the internal username', () => {
+        auth.googleLogin('verified-google-token').subscribe();
+        httpMock.expectOne(`${environment.apiUrl}/auth/google-login`).flush({
+            userId: 'google-qa-user',
+            username: 'google_generated',
+            fullName: 'Candidate QA',
+            role: 'CANDIDATE',
+            accessToken: 'qa-session'
+        });
+
+        expect(auth.getDisplayName()).toBe('Candidate QA');
+        expect(JSON.parse(localStorage.getItem('auth_user')!).username).toBe('google_generated');
+    });
+
     it('SCRUM-153: should preserve local UserId and Role on Google Login', () => {
         const existingAccount = {
             accessToken: 'jwt-existing-local',
@@ -467,4 +481,20 @@ describe('Auth', () => {
         auth.updateProfileIdentity('New name', null);
         expect(JSON.parse(localStorage.getItem('auth_user')!)).toEqual(user);
     });
+
+    it('updates the presentation role on credential changes and logout', () => {
+        expect(auth.currentRole()).toBeNull();
+        localStorage.setItem('auth_user', JSON.stringify({ role: 'CANDIDATE' }));
+        auth.setAccessToken('candidate-token');
+        expect(auth.currentRole()).toBe('CANDIDATE');
+
+        localStorage.setItem('auth_user', JSON.stringify({ role: 'RECRUITER' }));
+        auth.setAccessToken('recruiter-token');
+        expect(auth.isAuthenticated()).toBe(true);
+        expect(auth.currentRole()).toBe('RECRUITER');
+
+        auth.logout();
+        expect(auth.currentRole()).toBeNull();
+    });
+
 });

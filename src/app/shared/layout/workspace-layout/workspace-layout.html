@@ -1,0 +1,70 @@
+<a class="skip-link" href="#workspace-content" (click)="skipToContent($event)">Đến nội dung chính</a>
+<div class="workspace">
+  <aside class="workspace-sidebar">
+    <ng-container [ngTemplateOutlet]="sidebar" />
+  </aside>
+
+  <dialog #drawer class="drawer" id="workspace-drawer" aria-label="Điều hướng không gian làm việc"
+    (cancel)="onDrawerCancel($event)" (keydown)="trapDrawerTab($event)">
+    <div class="drawer-header">
+      <strong>Điều hướng</strong>
+      <button type="button" recruitlyButton="text" autofocus (click)="closeDrawer()">Đóng</button>
+    </div>
+    @if (drawerOpen()) {
+      <ng-container [ngTemplateOutlet]="sidebar" />
+    }
+  </dialog>
+
+  <div class="workspace-body">
+    <header class="topbar">
+      <button #menuButton type="button" class="drawer-toggle" recruitlyButton="secondary"
+        aria-controls="workspace-drawer" [attr.aria-expanded]="drawerOpen()" (click)="openDrawer()">
+        <app-workspace-icon name="menu" /> Menu
+      </button>
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <span class="breadcrumb-context">Không gian làm việc</span>
+        <span class="breadcrumb-divider" aria-hidden="true">/</span>
+        <span aria-current="page">{{ pageTitle() }}</span>
+      </nav>
+      <div class="topbar-actions"><ng-content select="[workspaceTopbarActions]" /></div>
+      <div class="account" (keydown.escape)="closeAccountOnEscape($event)" (focusout)="closeAccountOnBlur($event)">
+        <button #accountButton class="account-toggle" recruitlyButton="secondary" type="button"
+          aria-label="Tài khoản" aria-controls="workspace-account" [attr.aria-expanded]="accountOpen()"
+          (click)="accountOpen.update(open => !open)">
+          <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+          <span class="account-name">{{ name() || 'Tài khoản' }}</span>
+        </button>
+        <div class="account-panel" id="workspace-account" [hidden]="!accountOpen()">
+          @for (link of navigation().accountLinks; track link.path) {
+            <a [routerLink]="link.path" [attr.aria-current]="link.current ? 'page' : null">{{ link.label }}</a>
+          }
+          @if (navigation().signedIn) {
+            <button type="button" recruitlyButton="text" [disabled]="logoutPending()" [busy]="logoutPending()"
+              (click)="logout()">Đăng xuất</button>
+          }
+        </div>
+      </div>
+    </header>
+
+    <main #content id="workspace-content" tabindex="-1" [class.page-spacing]="contentOwnsSpacing()"><ng-content /></main>
+  </div>
+</div>
+
+<ng-template #sidebar>
+  <a class="brand" routerLink="/" aria-label="Recruitly – Trang chủ">
+    <span class="brand-mark" aria-hidden="true">R</span>
+    <span>Recruitly<small>{{ roleLabel() }}</small></span>
+  </a>
+  <nav class="sidebar-links" aria-label="Điều hướng công việc">
+    @for (link of navigation().primaryLinks; track link.path) {
+      <a [routerLink]="link.path" [class.active]="link.active"
+        [attr.aria-current]="link.current ? 'page' : null" (click)="link.current && closeDrawer()">
+        <app-workspace-icon [name]="iconFor(link.path)" /> {{ link.label }}
+      </a>
+    }
+  </nav>
+  <div class="sidebar-account">
+    <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+    <span class="sidebar-identity"><strong>{{ name() || roleLabel() }}</strong><small>{{ roleLabel() }}</small></span>
+  </div>
+</ng-template>

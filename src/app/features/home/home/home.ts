@@ -1,15 +1,17 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
+import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { Auth } from '../../../core/services/auth';
 import { JobService, SearchJobItem } from '../../../core/services/job';
 
 @Component({
   selector: 'app-home', standalone: true,
-  imports: [RouterLink, ReactiveFormsModule, DatePipe],
+  imports: [RouterLink, ReactiveFormsModule, DatePipe, DecimalPipe, AppShell, RecruitlyButton],
   templateUrl: './home.html', styleUrl: './home.css'
 })
 export class Home implements OnInit {
@@ -22,10 +24,11 @@ export class Home implements OnInit {
   readonly total = signal(0);
   readonly loading = signal(false);
   readonly error = signal('');
-  readonly role = computed(() => this.auth.isAuthenticated() ? this.auth.getCurrentRole() : null);
+  readonly role = this.auth.currentRole;
+  readonly year = new Date().getFullYear();
   readonly candidateLinks = [
     { path: 'candidate/profile', label: 'Hồ sơ cá nhân' },
-    { path: 'candidate/applications', label: 'Đơn ứng tuyển (My Applications)' },
+    { path: 'candidate/applications', label: 'Đơn ứng tuyển' },
     { path: 'candidate/cvs', label: 'Quản lý CV' },
     { path: 'candidate/favorites', label: 'Việc làm đã lưu' }
   ].filter(link => this.router.config.some(r => r.path === link.path && (r.component || r.loadComponent)));
@@ -53,11 +56,6 @@ export class Home implements OnInit {
     if (keyword.trim()) queryParams['keyword'] = keyword.trim();
     if (location.trim()) queryParams['location'] = location.trim();
     void this.router.navigate(['/jobs/search'], { queryParams });
-  }
-
-  logout(): void {
-    this.auth.logout();
-    void this.router.navigate(['/']);
   }
 
   formatSalary(min: number | null, max: number | null): string {

@@ -1,119 +1,217 @@
-<div class="detail-page">
-    <header class="page-header">
-        <a routerLink="/dashboard" class="brand">
-            <span class="brand-logo">R</span>
-            <strong>Recruitly</strong>
+<app-workspace-layout [contentOwnsSpacing]="true" pageTitle="Chi tiết ứng viên">
+
+    <div class="page-content">
+
+        <!-- Navigation -->
+        <a [routerLink]="['/recruiter/jobs', jobId, 'applications']" queryParamsHandling="preserve" class="back-link">
+
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m12 19-7-7 7-7" />
+                <path d="M5 12h14" />
+            </svg>
+
+            Quay lại danh sách ứng viên
         </a>
 
-        <span>Recruiter Workspace</span>
-    </header>
-
-    <main class="page-content">
-        <a [routerLink]="[
-    '/recruiter/jobs',
-    jobId,
-    'applications'
-]" queryParamsHandling="preserve" class="back-link">
-            ← Quay lại danh sách ứng viên
-        </a>
-
-        <h1>Chi tiết hồ sơ ứng tuyển</h1>
-
-        @if (loading()) {
-        <section class="card state" role="status">
-            Đang tải thông tin hồ sơ...
-        </section>
-        } @else if (error()) {
-        <section class="card state error-state" role="alert">
-            <h3>Không thể tải hồ sơ</h3>
-            <p>{{ error() }}</p>
-
-            <button type="button" (click)="load()">
-                Thử lại
-            </button>
-        </section>
-        } @else if (application(); as item) {
-        <section class="card candidate-header">
-            <div class="avatar">
-                {{ item.candidateName.charAt(0).toUpperCase() }}
-            </div>
-
-            <div>
-                <h2>{{ item.candidateName }}</h2>
-                <p>{{ item.candidateEmail }}</p>
-                <span class="status">
-                    {{ getStatusLabel(item.status) }}
-                </span>
-            </div>
-        </section>
-
-        <div class="detail-grid">
-            <section class="card">
-                <h2>Thông tin ứng viên</h2>
-
-                <dl>
-                    <dt>Họ và tên</dt>
-                    <dd>{{ item.candidateName }}</dd>
-
-                    <dt>Email</dt>
-                    <dd>{{ item.candidateEmail }}</dd>
-
-                    <dt>Số điện thoại</dt>
-                    <dd>
-                        {{ item.candidatePhoneNumber || 'Chưa cập nhật' }}
-                    </dd>
-                </dl>
-            </section>
-
-            <section class="card">
-                <h2>Thông tin ứng tuyển</h2>
-
-                <dl>
-                    <dt>Vị trí ứng tuyển</dt>
-                    <dd>{{ item.jobTitle }}</dd>
-
-                    <dt>Trạng thái</dt>
-                    <dd>{{ getStatusLabel(item.status) }}</dd>
-
-                    <dt>Ngày ứng tuyển</dt>
-                    <dd>
-                        {{ item.appliedAtUtc | date:'dd/MM/yyyy HH:mm' }}
-                    </dd>
-
-                    <dt>Mã hồ sơ</dt>
-                    <dd>{{ item.applicationId }}</dd>
-                </dl>
-            </section>
+        <!-- Page heading -->
+        <div class="page-heading">
+            <p class="eyebrow">QUẢN LÝ TUYỂN DỤNG</p>
+            <h1>Chi tiết hồ sơ ứng tuyển</h1>
+            <p class="page-description">
+                Xem thông tin ứng viên và hồ sơ đã nộp.
+            </p>
         </div>
 
-        <section class="card">
-            <h2>Thư giới thiệu</h2>
+        @if (loading()) {
+    <app-page-state
+        kind="loading"
+        title="Đang tải thông tin hồ sơ...">
+    </app-page-state>
+} @else if (error()) {
+    <app-page-state
+        kind="error"
+        title="Không thể tải hồ sơ"
+        [description]="error()"
+        actionLabel="Thử lại"
+        (actionRequested)="load()">
+    </app-page-state>
+} @else if (application(); as item) {
 
-            <p class="cover-letter">
-                {{ item.coverLetter || 'Ứng viên chưa cung cấp thư giới thiệu.' }}
-            </p>
-        </section>
+        <!-- Candidate profile -->
+        <app-ui-card class="card candidate-card">
 
-        <section class="card">
-            <h2>CV ứng tuyển</h2>
+            <div class="candidate-header">
+                <div class="avatar" aria-hidden="true">
+                    {{ item.candidateName.charAt(0).toUpperCase() || '?' }}
+                </div>
 
-            <dl>
-                <dt>Mã CV đã nộp</dt>
-                <dd>{{ item.cvId || 'Chưa có CV' }}</dd>
+                <div class="candidate-identity">
+                    <span class="section-label">ỨNG VIÊN</span>
+                    <h2>{{ item.candidateName }}</h2>
+
+                    <span class="status" [attr.data-status]="item.status">
+                        {{ getStatusLabel(item.status) }}
+                    </span>
+                </div>
+            </div>
+
+            <div class="contact-section">
+                <h3>Thông tin ứng viên</h3>
+
+                <dl class="contact-grid">
+
+                    <div class="contact-item">
+                        <div class="contact-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="5" width="18" height="14" rx="2" />
+                                <path d="m3 7 9 6 9-6" />
+                            </svg>
+                        </div>
+
+                        <div class="contact-value">
+                            <dt>Email</dt>
+                            <dd>{{ item.candidateEmail }}</dd>
+                        </div>
+                    </div>
+
+                    <div class="contact-item">
+                        <div class="contact-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="7" y="2" width="10" height="20" rx="2" />
+                                <path d="M11 18h2" />
+                            </svg>
+                        </div>
+
+                        <div class="contact-value">
+                            <dt>Số điện thoại</dt>
+                            <dd>
+                                {{ item.candidatePhoneNumber || 'Chưa cập nhật' }}
+                            </dd>
+                        </div>
+                    </div>
+
+                </dl>
+            </div>
+        </app-ui-card>
+
+        <!-- Application information -->
+        <app-ui-card class="card">
+
+            <div class="section-heading">
+                <div class="section-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="7" width="18" height="14" rx="2" />
+                        <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                        <path d="M3 13h18" />
+                    </svg>
+                </div>
+
+                <div>
+                    <h2>Thông tin ứng tuyển</h2>
+                    <p>Thông tin liên quan đến vị trí tuyển dụng.</p>
+                </div>
+            </div>
+
+            <dl class="application-grid">
+
+                <div>
+                    <dt>Vị trí ứng tuyển</dt>
+                    <dd>{{ item.jobTitle }}</dd>
+                </div>
+
+                <div>
+                    <dt>Ngày ứng tuyển</dt>
+                    <dd>
+                        {{ item.appliedAtUtc | apiDate:'dd/MM/yyyy HH:mm' }}
+                    </dd>
+                </div>
+
+                <div class="application-reference">
+                    <dt>Mã hồ sơ</dt>
+                    <dd class="reference-code">
+                        {{ item.applicationId }}
+                    </dd>
+                </div>
+
             </dl>
+        </app-ui-card>
+
+        <!-- Submitted CV -->
+        <app-ui-card class="card">
+
+            <div class="section-heading">
+                <div class="section-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                        <polyline points="14 2 14 8 20 8" />
+                        <path d="M8 13h8M8 17h8" />
+                    </svg>
+                </div>
+
+                <div>
+                    <h2>CV ứng tuyển</h2>
+                    <p>Hồ sơ CV được ứng viên gửi khi ứng tuyển.</p>
+                </div>
+            </div>
 
             @if (item.cvId) {
-            <button type="button" class="download-cv-button" [disabled]="downloading()" (click)="downloadCv()">
 
-                {{ downloading()
-                ? 'Đang tải CV...'
-                : 'Tải CV đã nộp' }}
+            <div class="cv-panel">
 
-            </button>
+                <div class="cv-file-icon" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                        <polyline points="14 2 14 8 20 8" />
+                        <path d="M8 13h8M8 17h8" />
+                    </svg>
+                </div>
+
+                <dl class="cv-information">
+                    <dt>Mã CV đã nộp</dt>
+                    <dd class="reference-code">
+                        {{ item.cvId }}
+                    </dd>
+                </dl>
+
+                <button type="button" class="download-cv-button" recruitlyButton="primary" [disabled]="downloading()"
+                    [busy]="downloading()" (click)="downloadCv()">
+
+                    @if (downloading()) {
+                    <span class="button-spinner" aria-hidden="true">
+                    </span>
+                    } @else {
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3v12" />
+                        <path d="m7 10 5 5 5-5" />
+                        <path d="M5 17v4h14v-4" />
+                    </svg>
+                    }
+
+                    {{ downloading()
+                    ? 'Đang tải CV...'
+                    : 'Tải CV đã nộp' }}
+                </button>
+
+            </div>
+
             } @else {
+
             <p class="notice">
                 Hồ sơ này không có CV khả dụng.
             </p>
+
+            <dl class="missing-cv">
+                <dt>Mã CV đã nộp</dt>
+                <dd>Chưa có CV</dd>
+            </dl>
+
             }
 
             @if (downloadError()) {
@@ -121,7 +219,52 @@
                 {{ downloadError() }}
             </p>
             }
-        </section>
+
+        </app-ui-card>
+
+        <!-- Cover letter -->
+        <app-ui-card class="card">
+
+            <div class="section-heading">
+                <div class="section-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="3" width="16" height="18" rx="2" />
+                        <path d="M8 8h8M8 12h8M8 16h5" />
+                    </svg>
+                </div>
+
+                <div>
+                    <h2>Thư giới thiệu</h2>
+                    <p>Nội dung ứng viên gửi kèm hồ sơ.</p>
+                </div>
+            </div>
+
+            @if (item.coverLetter) {
+
+            <p class="cover-letter">
+                {{ item.coverLetter }}
+            </p>
+
+            } @else {
+
+            <div class="empty-letter">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="4" y="3" width="16" height="18" rx="2" />
+                    <path d="M8 8h8M8 12h8M8 16h4" />
+                </svg>
+
+                <p>
+                    Ứng viên chưa cung cấp thư giới thiệu.
+                </p>
+            </div>
+
+            }
+
+        </app-ui-card>
+
         }
-    </main>
-</div>
+
+    </div>
+</app-workspace-layout>

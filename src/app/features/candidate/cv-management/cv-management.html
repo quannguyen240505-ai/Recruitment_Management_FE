@@ -1,19 +1,11 @@
-<main class="cv-page">
+<app-workspace-layout [contentOwnsSpacing]="true" pageTitle="Quản lý CV">
+<div class="cv-page">
   <div class="cv-shell">
-    <header class="page-nav">
-      <a class="brand" routerLink="/jobs/search" aria-label="Recruitly - Trang việc làm">
-        <span class="brand-mark" aria-hidden="true">R</span>
-        <span class="brand-copy"><strong>Recruitly</strong><small>Recruitment Platform</small></span>
-      </a>
-      <nav aria-label="Điều hướng">
-        <a routerLink="/jobs/search">Tìm việc</a>
-        <a routerLink="/dashboard">Dashboard</a>
-      </nav>
-    </header>
 
-    <section class="intro">
+
+<section class="intro">
       <div>
-        <p class="eyebrow">HỒ SƠ ỨNG VIÊN · SCRUM-170</p>
+
         <h1>Quản lý CV của bạn</h1>
         <p class="intro-copy">Lưu trữ CV an toàn và sẵn sàng sử dụng khi ứng tuyển công việc.</p>
       </div>
@@ -24,22 +16,22 @@
       <div class="alert alert-error" role="alert">
         <span aria-hidden="true">!</span>
         <p>{{ error() }}</p>
-        <button type="button" (click)="error.set('')" aria-label="Đóng thông báo lỗi">×</button>
+        <button recruitlyButton="text" type="button" (click)="error.set('')" aria-label="Đóng thông báo lỗi">×</button>
       </div>
     }
     @if (success()) {
       <div class="alert alert-success" role="status">
         <span aria-hidden="true">✓</span>
         <p>{{ success() }}</p>
-        <button type="button" (click)="success.set('')" aria-label="Đóng thông báo thành công">×</button>
+        <button recruitlyButton="text" type="button" (click)="success.set('')" aria-label="Đóng thông báo thành công">×</button>
       </div>
     }
 
     <div class="content-grid">
-      <section class="panel upload-panel" aria-labelledby="upload-heading">
+      <section class="panel upload-panel" aria-labelledby="upload-heading"><app-ui-card>
         <div class="section-head">
           <div>
-            <span class="section-caption">01 / TẢI TỆP</span>
+
             <h2 id="upload-heading">Thêm CV mới</h2>
           </div>
           <span class="upload-icon" aria-hidden="true">↑</span>
@@ -58,37 +50,29 @@
               <strong>{{ file.name }}</strong>
               <small>{{ formatSize(file.size) }}</small>
             </div>
-            <button type="button" aria-label="Bỏ file đã chọn" (click)="clearSelection()" [disabled]="loading() || uploading() || busyId() !== null">×</button>
+            <button recruitlyButton="text" type="button" aria-label="Bỏ file đã chọn" (click)="clearSelection()" [disabled]="loading() || uploading() || busyId() !== null">×</button>
           </div>
         }
 
         <p class="file-hint">Định dạng: PDF, DOCX · Dung lượng tối đa: 5 MB. Nội dung tệp được kiểm tra lại tại Backend.</p>
-        <button type="button" class="btn btn-primary upload-btn" (click)="upload()" [disabled]="!selectedFile() || loading() || uploading() || busyId() !== null">
+        <button recruitlyButton="primary" type="button" class="btn btn-primary upload-btn" (click)="upload()" [disabled]="!selectedFile() || loading() || uploading() || busyId() !== null">
           @if (uploading()) { Đang tải CV lên... } @else { Tải CV lên }
         </button>
-      </section>
+      </app-ui-card></section>
 
-      <section class="panel list-panel" aria-labelledby="cv-list-heading">
+      <section class="panel list-panel" aria-labelledby="cv-list-heading"><app-ui-card>
         <div class="section-head list-heading">
           <div>
-            <span class="section-caption">02 / THƯ VIỆN CV</span>
+
             <h2 id="cv-list-heading">CV đã lưu</h2>
           </div>
-          <button type="button" class="btn btn-plain" (click)="loadCvs()" [disabled]="loading() || uploading() || busyId() !== null" aria-label="Làm mới danh sách CV">Làm mới ↻</button>
+          <button recruitlyButton="secondary" type="button" class="btn btn-plain" (click)="loadCvs()" [disabled]="loading() || uploading() || busyId() !== null" aria-label="Làm mới danh sách CV">Làm mới ↻</button>
         </div>
 
         @if (loading()) {
-          <div class="state" role="status">
-            <div class="spinner" aria-hidden="true"></div>
-            <strong>Đang tải danh sách CV...</strong>
-            <p>Đang đồng bộ với Backend.</p>
-          </div>
+          <app-page-state kind="loading" title="Đang tải danh sách CV..." />
         } @else if (cvs().length === 0 && !error()) {
-          <div class="state empty-state">
-            <span class="empty-icon" aria-hidden="true">▤</span>
-            <strong>Chưa có CV nào</strong>
-            <p>Hãy tải CV đầu tiên ở biểu mẫu bên trái.</p>
-          </div>
+          <app-page-state kind="empty" title="Chưa có CV nào" description="Hãy tải CV đầu tiên ở biểu mẫu thêm CV." />
         } @else if (cvs().length > 0) {
           <div class="cv-list">
             @for (cv of cvs(); track cv.cvId) {
@@ -96,15 +80,15 @@
                 <span class="doc-icon" aria-hidden="true">{{ cv.contentType === 'application/pdf' ? 'PDF' : 'DOC' }}</span>
                 <div class="cv-info">
                   <h3 [title]="cv.originalFileName">{{ cv.originalFileName }}</h3>
-                  <p>{{ formatSize(cv.fileSizeBytes) }} · Tải lên {{ cv.uploadedAtUtc | date:'dd/MM/yyyy HH:mm' }}</p>
+                  <p>{{ formatSize(cv.fileSizeBytes) }} · Tải lên {{ cv.uploadedAtUtc | apiDate:'dd/MM/yyyy HH:mm' }}</p>
                   <div class="cv-actions">
                     @if (cv.contentType === 'application/pdf') {
-                      <button type="button" (click)="preview(cv)" [disabled]="loading() || busyId() !== null || uploading()">Xem PDF</button>
+                      <button recruitlyButton="secondary" type="button" (click)="preview(cv)" [disabled]="loading() || busyId() !== null || uploading()">Xem PDF</button>
                     }
-                    <button type="button" (click)="download(cv)" [disabled]="loading() || busyId() !== null || uploading()">Tải xuống</button>
-                    <button type="button" (click)="replaceInput.click()" [disabled]="loading() || busyId() !== null || uploading()">Thay thế</button>
-                    <button type="button" class="action-danger" (click)="remove(cv)" [disabled]="loading() || busyId() !== null || uploading()">Xóa</button>
-                    <input #replaceInput class="sr-only" type="file" accept=".pdf,.docx" [attr.aria-label]="'Chọn CV thay thế cho ' + cv.originalFileName" (change)="replace($event, cv)" />
+                    <button recruitlyButton="secondary" type="button" (click)="download(cv)" [disabled]="loading() || busyId() !== null || uploading()">Tải xuống</button>
+                    <button recruitlyButton="secondary" type="button" (click)="replaceInput.click()" [disabled]="loading() || busyId() !== null || uploading()">Thay thế</button>
+                    <button recruitlyButton="danger" type="button" class="action-danger" (click)="remove(cv)" [disabled]="loading() || busyId() !== null || uploading()">Xóa</button>
+                    <input #replaceInput class="sr-only" tabindex="-1" type="file" accept=".pdf,.docx" [attr.aria-label]="'Chọn CV thay thế cho ' + cv.originalFileName" (change)="replace($event, cv)" />
                   </div>
                 </div>
                 @if (busyId() === cv.cvId) { <span class="busy-pill" role="status">Đang xử lý</span> }
@@ -112,14 +96,11 @@
             }
           </div>
         } @else {
-          <div class="state" role="alert">
-            <strong>Không thể hiển thị CV</strong>
-            <p>Hãy kiểm tra kết nối và thử tải lại.</p>
-            <button type="button" class="btn btn-primary" (click)="loadCvs()">Thử lại</button>
-          </div>
+          <app-page-state kind="error" title="Không thể hiển thị CV" description="Hãy kiểm tra kết nối và thử tải lại." actionLabel="Thử lại" (actionRequested)="loadCvs()" />
         }
         <p class="privacy-note">CV chỉ hiển thị với tài khoản Candidate sở hữu. Khi xóa hoặc thay thế, hồ sơ cũ được lưu dưới dạng xóa mềm để bảo toàn các đơn ứng tuyển đã gửi.</p>
-      </section>
+      </app-ui-card></section>
     </div>
   </div>
-</main>
+</div>
+</app-workspace-layout>

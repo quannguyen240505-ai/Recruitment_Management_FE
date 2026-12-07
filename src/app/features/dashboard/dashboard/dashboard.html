@@ -1,123 +1,99 @@
-<div class="dashboard-shell">
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a routerLink="/jobs/search" class="brand" aria-label="Recruitly - Tìm kiếm việc làm">
-        <span class="brand-mark" aria-hidden="true">R</span>
-        <span class="brand-name">Recruitly</span>
-      </a>
-
-      <nav class="top-actions" aria-label="Điều hướng nhanh">
-        <a routerLink="/jobs/search">Tìm việc</a>
-        @if (isCandidate) {
-          <a routerLink="/candidate/favorites">Đã lưu</a>
-        }
-        <button type="button" class="logout-button" (click)="logout()">Đăng xuất</button>
-      </nav>
+<app-workspace-layout pageTitle="Tổng quan">
+  <div class="overview">
+    <div>
+      <p class="context">{{ isRecruiter ? 'Nhà tuyển dụng' : isCandidate ? 'Ứng viên' : 'Tài khoản' }}</p>
+      <h1>{{ isRecruiter ? 'Tổng quan tuyển dụng' : 'Tổng quan' }}</h1>
+      @if (displayName) { <p class="greeting">Xin chào, {{ displayName }}.</p> }
+      <p class="description">{{ isRecruiter ? 'Quản lý tin tuyển dụng và xem ứng viên theo từng vị trí.' : 'Tìm việc và quản lý hồ sơ ứng tuyển của bạn.' }}</p>
     </div>
-  </header>
+    @if (isRecruiter) {
+      <a routerLink="/recruiter/jobs/create" recruitlyButton="primary">Tạo tin tuyển dụng</a>
+    } @else {
+      <a routerLink="/jobs/search" recruitlyButton="primary">Tìm việc</a>
+    }
+  </div>
 
-  <main class="dashboard-main">
-    <section class="welcome" aria-labelledby="welcome-title">
-      <div class="welcome-content">
-        <p class="eyebrow">RECRUITLY / PERSONAL WORKSPACE</p>
-        <h1 id="welcome-title">Không gian của bạn<span class="gold-dot">.</span></h1>
-        @if (displayName) { <p>Xin chào, {{ displayName }}</p> }
-        <p class="welcome-description">
-          Một nơi để tìm kiếm cơ hội, quản lý thông tin và tiếp tục hành trình của bạn.
-        </p>
-        <div class="welcome-footer">
-          <span class="account-badge">
-            <span class="badge-light" aria-hidden="true"></span>
-            @if (isCandidate) {
-              Tài khoản Ứng viên
-            } @else if (isRecruiter) {
-              Tài khoản Nhà tuyển dụng
-            } @else {
-              Tài khoản đang đăng nhập
+  @if (isRecruiter) {
+    <div class="panel-grid">
+      <app-ui-card>
+        <div class="panel-head">
+          <div class="panel-heading">
+            <h2>Tin tuyển dụng gần đây</h2>
+            @if (recent(); as data) {
+              <span class="metric">Tổng số tin <strong>{{ data.totalCount }}</strong></span>
             }
-          </span>
-          <a routerLink="/jobs/search" class="hero-action">Khám phá việc làm <span aria-hidden="true">→</span></a>
+          </div>
+          <a routerLink="/recruiter/jobs" recruitlyButton="text">Xem tất cả</a>
         </div>
-      </div>
-      <span class="welcome-monogram" aria-hidden="true">R</span>
-    </section>
+        @if (loading()) {
+          <app-page-state kind="loading" title="Đang tải tin tuyển dụng…" />
+        } @else if (loadError()) {
+          <app-page-state kind="error" [title]="loadError()" [actionLabel]="canRetry() ? 'Thử lại' : undefined"
+            (actionRequested)="loadRecentJobs()" />
+        } @else if (recent()?.items?.length) {
+          <ul class="job-list">
+            @for (job of recent()?.items; track job.jobId) {
+              <li>
+                <div>
+                  <strong>{{ job.title }}</strong>
+                  <small>{{ job.companyName }} · {{ job.createdAt | date:'dd/MM/yyyy' }}</small>
+                </div>
+                <span class="status" [class.status-open]="job.status === 'OPEN'">{{ statusLabel(job.status) }}</span>
+                @if (supportsApplications) {
+                  <a [routerLink]="['/recruiter/jobs', job.jobId, 'applications']" recruitlyButton="text"
+                    [attr.aria-label]="'Xem ứng viên: ' + job.title">Ứng viên</a>
+                }
+              </li>
+            }
+          </ul>
+        } @else if (recent()) {
+          <app-page-state kind="empty" title="Bạn chưa có tin tuyển dụng." />
+        }
+      </app-ui-card>
 
-    <section class="workspace" aria-labelledby="workspace-heading">
-      <div class="section-heading">
-        <div>
-          <p class="section-overline">TRUY CẬP NHANH</p>
-          <h2 id="workspace-heading">Công việc của bạn</h2>
-          <p class="section-description">Chọn chức năng bạn muốn sử dụng.</p>
+      <app-ui-card>
+        <h2>Truy cập nhanh</h2>
+        <div class="action-list">
+          <a routerLink="/recruiter/jobs"><strong>Quản lý tin tuyển dụng</strong><small>Theo dõi và cập nhật các tin đã tạo.</small></a>
+          <a routerLink="/jobs/search"><strong>Tìm việc</strong><small>Xem danh sách việc làm công khai.</small></a>
+          <a routerLink="/change-password"><strong>Đổi mật khẩu</strong><small>Cập nhật bảo mật tài khoản.</small></a>
         </div>
-      </div>
-
-      <nav class="action-grid" aria-label="Điều hướng Dashboard">
-        <a routerLink="/jobs/search" class="action-card">
-          <span class="card-index">01 / KHÁM PHÁ</span>
-          <span class="card-symbol search-symbol" aria-hidden="true">⌕</span>
-          <span class="card-title">Tìm kiếm việc làm</span>
-          <span class="card-description">Khám phá các vị trí phù hợp và xem thông tin tuyển dụng mới.</span>
-          <span class="card-link">Xem công việc <span aria-hidden="true">→</span></span>
-        </a>
-
-        @if (isCandidate) {
-          <a routerLink="/candidate/favorites" class="action-card featured-card">
-            <span class="card-index">02 / BỘ SƯU TẬP</span>
-            <span class="card-symbol star-symbol" aria-hidden="true">☆</span>
-            <span class="card-title">Việc làm yêu thích</span>
-            <span class="card-description">Xem lại những công việc đã lưu và theo dõi trạng thái tuyển dụng.</span>
-            <span class="card-link">Xem danh sách <span aria-hidden="true">→</span></span>
-          </a>
-
-          <a routerLink="/candidate/profile" class="action-card">
-            <span class="card-index">HỒ SƠ CÁ NHÂN</span>
-            <span class="card-title">Hồ sơ cá nhân</span>
-            <span class="card-description">Cập nhật thông tin cá nhân của bạn.</span>
-          </a>
-          <a routerLink="/candidate/applications" class="action-card">
-            <span class="card-index">04 / ỨNG TUYỂN</span>
-            <span class="card-symbol document-symbol" aria-hidden="true">HS</span>
-            <span class="card-title">Lịch sử ứng tuyển</span>
-            <span class="card-description">Xem hồ sơ đã nộp và theo dõi trạng thái ứng tuyển.</span>
-            <span class="card-link">Xem hồ sơ <span aria-hidden="true">→</span></span>
-          </a>
-
-          <a routerLink="/candidate/cvs" class="action-card">
-            <span class="card-index">03 / HỒ SƠ</span>
-            <span class="card-symbol document-symbol" aria-hidden="true">CV</span>
-            <span class="card-title">Quản lý CV</span>
-            <span class="card-description">Tải lên, cập nhật và quản lý hồ sơ ứng tuyển của bạn.</span>
-            <span class="card-link">Quản lý hồ sơ <span aria-hidden="true">→</span></span>
-          </a>
-        }
-
-        @if (isRecruiter) {
-          <a routerLink="/recruiter/jobs" class="action-card featured-card">
-            <span class="card-index">02 / TUYỂN DỤNG</span>
-            <span class="card-symbol document-symbol" aria-hidden="true">JD</span>
-            <span class="card-title">Quản lý tin tuyển dụng</span>
-            <span class="card-description">Theo dõi và quản lý các tin tuyển dụng của doanh nghiệp.</span>
-            <span class="card-link">Quản lý tin <span aria-hidden="true">→</span></span>
-          </a>
-
-          <a routerLink="/recruiter/jobs/create" class="action-card">
-            <span class="card-index">03 / TẠO MỚI</span>
-            <span class="card-symbol plus-symbol" aria-hidden="true">+</span>
-            <span class="card-title">Tạo tin tuyển dụng</span>
-            <span class="card-description">Đăng cơ hội nghề nghiệp mới để kết nối với ứng viên.</span>
-            <span class="card-link">Tạo tin mới <span aria-hidden="true">→</span></span>
-          </a>
-        }
-
-        <a routerLink="/change-password" class="action-card account-card">
-          <span class="card-index">TÀI KHOẢN / BẢO MẬT</span>
-          <span class="card-symbol lock-symbol" aria-hidden="true">••</span>
-          <span class="card-title">Đổi mật khẩu</span>
-          <span class="card-description">Cập nhật mật khẩu để bảo vệ tài khoản của bạn.</span>
-          <span class="card-link">Cài đặt tài khoản <span aria-hidden="true">→</span></span>
-        </a>
-      </nav>
-    </section>
-
-  </main>
-</div>
+      </app-ui-card>
+    </div>
+  } @else {
+    @if (isCandidate) {
+      <section aria-labelledby="dashboard-actions" class="candidate-section">
+        <h2 id="dashboard-actions">Hồ sơ ứng tuyển</h2>
+        <div class="candidate-grid">
+          @for (item of candidateActions; track item.link) {
+            <app-ui-card class="candidate-card">
+              <span class="action-icon"><app-workspace-icon [name]="item.icon" /></span>
+              <h3>{{ item.title }}</h3><p>{{ item.detail }}</p>
+              <div cardActions><a [routerLink]="item.link" [recruitlyButton]="$first ? 'primary' : 'secondary'">{{ item.action }}</a></div>
+            </app-ui-card>
+          }
+        </div>
+      </section>
+      <section aria-labelledby="dashboard-tracking" class="candidate-section">
+        <h2 id="dashboard-tracking">Theo dõi cơ hội</h2>
+        <app-ui-card>
+          <div class="action-list candidate-tracking">
+            <a routerLink="/candidate/applications">
+              <span class="action-icon"><app-workspace-icon name="applications" /></span>
+              <span><strong>Đơn ứng tuyển</strong><small>Theo dõi trạng thái hồ sơ đã nộp.</small></span>
+              <app-workspace-icon name="arrow" />
+            </a>
+            <a routerLink="/candidate/favorites">
+              <span class="action-icon"><app-workspace-icon name="bookmark" /></span>
+              <span><strong>Việc làm đã lưu</strong><small>Xem lại những công việc bạn quan tâm.</small></span>
+              <app-workspace-icon name="arrow" />
+            </a>
+          </div>
+        </app-ui-card>
+      </section>
+    }
+    <a class="security-link" routerLink="/change-password" recruitlyButton="text">
+      <app-workspace-icon name="lock" /> Đổi mật khẩu
+    </a>
+  }
+</app-workspace-layout>

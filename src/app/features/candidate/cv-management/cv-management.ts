@@ -1,8 +1,12 @@
-import { DatePipe } from '@angular/common';
+import { WorkspaceLayout } from '../../../shared/layout/workspace-layout/workspace-layout';
+import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
+import { UiCard } from '../../../shared/ui/card/ui-card';
+import { PageState } from '../../../shared/ui/page-state/page-state';
+import { ApiDate } from '../../../shared/ui/api-date';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { Auth } from '../../../core/services/auth';
 import { finalize, Subscription } from 'rxjs';
 
@@ -12,7 +16,7 @@ import { CvService } from '../../../core/services/cv';
 @Component({
   selector: 'app-cv-management',
   standalone: true,
-  imports: [RouterLink, DatePipe],
+  imports: [ApiDate, WorkspaceLayout, RecruitlyButton, UiCard, PageState],
   templateUrl: './cv-management.html',
   styleUrl: './cv-management.css'
 })

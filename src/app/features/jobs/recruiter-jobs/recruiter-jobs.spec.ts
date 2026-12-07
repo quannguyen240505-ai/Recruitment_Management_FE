@@ -1,10 +1,9 @@
-
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Auth } from '../../../core/services/auth';
 import { of, Subject, throwError } from 'rxjs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   CloseJobResponse,
@@ -21,6 +20,9 @@ describe('RecruiterJobs - SCRUM-141 / SCRUM-194', () => {
   const getRecruiterJobs = vi.fn();
   const closeJob = vi.fn();
   const clearSession = vi.fn();
+
+  let originalShowModal: PropertyDescriptor | undefined;
+  let originalClose: PropertyDescriptor | undefined;
 
   function mockResponse(): RecruiterJobsResponse {
     return {
@@ -42,6 +44,24 @@ describe('RecruiterJobs - SCRUM-141 / SCRUM-194', () => {
   }
 
   beforeEach(async () => {
+    originalShowModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal');
+    originalClose = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'close');
+
+    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+      configurable: true,
+      writable: true,
+      value: function (this: HTMLDialogElement) {
+        this.setAttribute('open', '');
+      }
+    });
+
+    Object.defineProperty(HTMLDialogElement.prototype, 'close', {
+      configurable: true,
+      writable: true,
+      value: function (this: HTMLDialogElement) {
+        this.removeAttribute('open');
+      }
+    });
     clearSession.mockReset();
 
     getRecruiterJobs.mockReset();
@@ -63,7 +83,12 @@ describe('RecruiterJobs - SCRUM-141 / SCRUM-194', () => {
         provideRouter([]),
         {
           provide: Auth,
-          useValue: { clearSession }
+          useValue: {
+            clearSession,
+            isAuthenticated: vi.fn(() => true),
+            currentRole: vi.fn(() => 'RECRUITER'), getDisplayName: () => "",
+            logout: vi.fn()
+          }
         },
         {
           provide: JobService,
@@ -81,6 +106,25 @@ describe('RecruiterJobs - SCRUM-141 / SCRUM-194', () => {
     fixture = TestBed.createComponent(RecruiterJobs);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+  afterEach(() => {
+    try {
+      TestBed.resetTestingModule();
+    } finally {
+      if (originalShowModal) {
+        Object.defineProperty(HTMLDialogElement.prototype, 'showModal', originalShowModal);
+      } else {
+        Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+      }
+
+      if (originalClose) {
+        Object.defineProperty(HTMLDialogElement.prototype, 'close', originalClose);
+      } else {
+        Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
+      }
+
+      vi.restoreAllMocks();
+    }
   });
 
   // TEST 1 - Component
@@ -299,9 +343,11 @@ describe('RecruiterJobs - SCRUM-141 / SCRUM-194', () => {
 
     expect(component.selectedJob()?.jobId).toBe('job-001');
 
-    expect(
-      fixture.nativeElement.querySelector('[role="dialog"]')
-    ).not.toBeNull();
+    const dialog = fixture.nativeElement.querySelector('app-close-job-dialog dialog') as HTMLDialogElement;
+
+    expect(dialog).not.toBeNull();
+    expect(dialog.open).toBe(true);
+    expect(dialog.getAttribute('aria-labelledby')).toBe('close-modal-title');
 
     expect(closeJob).not.toHaveBeenCalled();
   });
@@ -326,7 +372,7 @@ describe('RecruiterJobs - SCRUM-141 / SCRUM-194', () => {
     expect(component.jobs()[0].status).toBe('OPEN');
 
     expect(
-      fixture.nativeElement.querySelector('[role="dialog"]')
+      fixture.nativeElement.querySelector('app-close-job-dialog dialog')
     ).toBeNull();
   });
 

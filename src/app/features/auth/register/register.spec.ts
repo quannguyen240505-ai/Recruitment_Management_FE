@@ -47,7 +47,7 @@ describe('Register', () => {
         provideRouter([]),
         {
           provide: Auth,
-          useValue: authMock
+          useValue: { ...authMock, isAuthenticated: () => false }
         }
       ]
     }).compileComponents();

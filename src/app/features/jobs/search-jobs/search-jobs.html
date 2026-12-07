@@ -1,204 +1,111 @@
-<div class="search-page">
-    <header class="site-header">
-        <!-- Logo Recruitly -->
-        <a routerLink="/jobs/search" class="brand">
-            <span class="brand-icon">R</span>
-            <span>
-                <strong>Recruitly</strong>
-                <small>Recruitment Platform</small>
-            </span>
-        </a>
+<app-public-workspace-layout #layout pageTitle="Tìm việc">
+  <div class="content">
+    @if (layout.publicView()) {    <nav class="breadcrumb" aria-label="Đường dẫn">
+      <a routerLink="/">Trang chủ</a><span aria-hidden="true">/</span>
+      <span aria-current="page">Việc làm</span>
+    </nav>
+    }
+    <div class="page-heading">
+      <h1>Tìm kiếm việc làm phù hợp</h1>
+      <p>Tìm vị trí tuyển dụng theo nhu cầu của bạn.</p>
+    </div>
 
-        <!-- SCRUM-155: Điều hướng theo phiên đăng nhập -->
-        <nav class="header-actions" aria-label="Điều hướng tài khoản">
-            @if (auth.isAuthenticated()) {
-            <a routerLink="/dashboard" class="login-link">
-                Dashboard
-            </a>
+    <div class="layout">
+      <aside class="filter-card" aria-labelledby="filter-heading">
+        <app-ui-card>
+          <div class="section-heading">
+            <h2 id="filter-heading">Bộ lọc tìm kiếm</h2>
+            <button type="button" recruitlyButton="text" (click)="clearFilters()">Xóa lọc</button>
+          </div>
+          <form (ngSubmit)="search()" class="filter-form">
+            <app-form-field controlId="keyword" label="Từ khóa">
+              <input id="keyword" name="keyword" type="search" placeholder="Tên công việc, công ty..."
+                [(ngModel)]="filters.keyword" />
+            </app-form-field>
+            <app-form-field controlId="location" label="Địa điểm">
+              <input id="location" name="location" placeholder="Ví dụ: Quy Nhơn" [(ngModel)]="filters.location" />
+            </app-form-field>
+            <app-form-field controlId="jobType" label="Hình thức làm việc">
+              <select id="jobType" name="jobType" [(ngModel)]="filters.jobType">
+                <option value="">Tất cả hình thức</option>
+                <option value="FULL_TIME">Toàn thời gian</option>
+                <option value="PART_TIME">Bán thời gian</option>
+                <option value="INTERNSHIP">Thực tập</option>
+                <option value="CONTRACT">Hợp đồng</option>
+                <option value="FREELANCE">Freelance</option>
+              </select>
+            </app-form-field>
+            <app-form-field #experienceField="recruitlyField" controlId="experience" label="Kinh nghiệm của bạn (năm)"
+              hint="Hiển thị công việc yêu cầu số năm kinh nghiệm không vượt quá bạn.">
+              <input id="experience" name="experience" type="text" inputmode="numeric" maxlength="2"
+                placeholder="Ví dụ: 10 năm" [(ngModel)]="filters.experience"
+                [attr.aria-describedby]="experienceField.describedBy()" />
+            </app-form-field>
+            <app-form-field controlId="salaryMin" label="Mức lương tối thiểu mong muốn (VNĐ)">
+              <input id="salaryMin" name="salaryMin" type="text" inputmode="numeric" autocomplete="off"
+                placeholder="Ví dụ: 10.000.000" [value]="salaryDisplay" (input)="onSalaryInput($event)" />
+            </app-form-field>
+            <button type="submit" recruitlyButton="primary" [disabled]="loading()" [busy]="loading()">Tìm kiếm công việc</button>
+          </form>
+        </app-ui-card>
+      </aside>
 
-            <button type="button" class="login-link auth-action" (click)="auth.logout()">
-                Đăng xuất
-            </button>
-            } @else {
-            <a routerLink="/login" class="login-link">
-                Đăng nhập
-            </a>
+      <section class="results" aria-label="Kết quả tìm kiếm">
+        <div class="results-header">
+          <div>
+            <h2>Việc làm đang tuyển</h2>
+            @if (!loading() && !error()) {
+              <p>Tìm thấy {{ totalItems() }} công việc</p>
             }
-        </nav>
-    </header>
-
-    <main class="content">
-        <!-- Giới thiệu -->
-        <section class="hero">
-            <p class="eyebrow">FIND YOUR NEXT OPPORTUNITY</p>
-            <h1>Tìm kiếm việc làm phù hợp</h1>
-            <p>Khám phá các cơ hội tuyển dụng mới nhất.</p>
-        </section>
-
-        <div class="layout">
-            <!-- Bộ lọc tìm kiếm -->
-            <aside class="filter-card">
-                <div class="section-heading">
-                    <h2>Bộ lọc tìm kiếm</h2>
-
-                    <button type="button" class="text-button" (click)="clearFilters()">
-                        Xóa lọc
-                    </button>
-                </div>
-
-                <form (ngSubmit)="search()">
-                    <label for="keyword">Từ khóa</label>
-                    <input id="keyword" name="keyword" type="search" placeholder="Tên công việc, công ty..."
-                        [(ngModel)]="filters.keyword" />
-
-                    <label for="location">Địa điểm</label>
-                    <input id="location" name="location" placeholder="Ví dụ: Quy Nhơn" [(ngModel)]="filters.location" />
-
-                    <label for="jobType">Hình thức làm việc</label>
-                    <select id="jobType" name="jobType" [(ngModel)]="filters.jobType">
-                        <option value="">Tất cả hình thức</option>
-                        <option value="FULL_TIME">Toàn thời gian</option>
-                        <option value="PART_TIME">Bán thời gian</option>
-                        <option value="INTERNSHIP">Thực tập</option>
-                        <option value="CONTRACT">Hợp đồng</option>
-                        <option value="FREELANCE">Freelance</option>
-                    </select>
-
-                    <label for="experience">Kinh nghiệm của bạn (năm)</label>
-                    <input id="experience" name="experience" type="text" inputmode="numeric" maxlength="2"
-                        placeholder="Ví dụ: 10 năm" [(ngModel)]="filters.experience" />
-                    <p class="filter-hint">Hiển thị công việc yêu cầu số năm kinh nghiệm không vượt quá bạn.</p>
-
-                    <label for="salaryMin">
-                        Mức lương tối thiểu mong muốn (VNĐ)
-                    </label>
-                    <input id="salaryMin" name="salaryMin" type="text" inputmode="numeric" autocomplete="off"
-                        placeholder="Ví dụ: 10.000.000" [value]="salaryDisplay"
-                        (input)="onSalaryInput($event)" />
-
-                    <button type="submit" class="primary-button" [disabled]="loading()">
-                        Tìm kiếm công việc
-                    </button>
-                </form>
-            </aside>
-
-            <!-- Kết quả tìm kiếm -->
-            <section class="results" aria-label="Kết quả tìm kiếm">
-                <div class="results-header">
-                    <div>
-                        <h2>Việc làm đang tuyển</h2>
-
-                        @if (!loading() && !error()) {
-                        <p>Tìm thấy {{ totalItems() }} công việc</p>
-                        }
-                    </div>
-
-                    <button type="button" class="refresh-button" (click)="loadJobs()" [disabled]="loading()">
-                        Làm mới
-                    </button>
-                </div>
-
-                <!-- Đang tải -->
-                @if (loading()) {
-                <div class="state" role="status">
-                    <div class="spinner"></div>
-                    <h3>Đang tìm kiếm công việc...</h3>
-                    <p>Hệ thống đang tải dữ liệu tuyển dụng.</p>
-                </div>
-
-                } @else if (error()) {
-                <!-- Lỗi tải dữ liệu -->
-                <div class="state" role="alert">
-                    <div class="state-icon">!</div>
-                    <h3>Không thể tải dữ liệu</h3>
-                    <p>{{ error() }}</p>
-
-                    <button type="button" class="primary-button" (click)="loadJobs()">
-                        Thử lại
-                    </button>
-                </div>
-
-                } @else if (jobs().length === 0) {
-                <!-- Không có kết quả -->
-                <div class="state">
-                    <div class="state-icon">⌕</div>
-                    <h3>Không tìm thấy công việc phù hợp</h3>
-                    <p>Hãy thử thay đổi từ khóa hoặc bộ lọc.</p>
-
-                    <button type="button" class="primary-button" (click)="clearFilters()">
-                        Xóa bộ lọc
-                    </button>
-                </div>
-
-                } @else {
-                <!-- Danh sách công việc -->
-                <div class="job-list">
-                    @for (job of jobs(); track job.jobId) {
-                    <article class="job-card">
-                        <div class="job-top">
-                            <div class="company-icon">
-                                {{ job.companyName.charAt(0) }}
-                            </div>
-
-                            <div class="job-info">
-                                <h3>
-                                    <a [routerLink]="['/jobs', job.jobId]" [queryParams]="detailQueryParams">
-                                        {{ job.title }}
-                                    </a>
-                                </h3>
-
-                                <p class="company-name">{{ displayCompanyName(job.companyName) }}</p>
-                                <p class="company-address">{{ companySubtitle(job) }}</p>
-                            </div>
-                        </div>
-
-                        <div class="job-tags">
-                            <span>{{ job.location }}</span>
-                            <span>{{ job.jobType }}</span>
-                            <span>{{ job.experience }}</span>
-                        </div>
-
-                        <div class="job-bottom">
-                            <div>
-                                <strong>
-                                    {{ formatSalary(job.salaryMin, job.salaryMax) }}
-                                </strong>
-
-                                <p>
-                                    Hạn nộp:
-                                    {{ job.deadline | date:'dd/MM/yyyy' }}
-                                </p>
-                            </div>
-
-                            <app-favorite-toggle [jobId]="job.jobId" />
-
-                            <a class="detail-link" [routerLink]="['/jobs', job.jobId]" [queryParams]="detailQueryParams">
-                                Xem chi tiết
-                            </a>
-                        </div>
-                    </article>
-                    }
-                </div>
-
-                <!-- Phân trang -->
-                <div class="pagination">
-                    <p>
-                        Trang {{ page() + 1 }} / {{ totalPages() }}
-                    </p>
-
-                    <div class="pagination-buttons">
-                        <button type="button" [disabled]="page() === 0 || loading()" (click)="goToPage(page() - 1)">
-                            Trước
-                        </button>
-
-                        <button type="button" [disabled]="page() + 1 >= totalPages() || loading()"
-                            (click)="goToPage(page() + 1)">
-                            Tiếp
-                        </button>
-                    </div>
-                </div>
-                }
-            </section>
+          </div>
+          <button type="button" recruitlyButton="secondary" (click)="loadJobs()" [disabled]="loading()">Làm mới</button>
         </div>
-    </main>
-</div>
+
+        @if (loading() || error() || jobs().length === 0) {
+          <app-page-state
+            [kind]="loading() ? 'loading' : error() ? 'error' : 'empty'"
+            [title]="loading() ? 'Đang tìm kiếm công việc...' : error() ? 'Không thể tải dữ liệu' : 'Không tìm thấy công việc phù hợp'"
+            [description]="loading() ? 'Hệ thống đang tải dữ liệu tuyển dụng.' : error() || 'Hãy thử thay đổi từ khóa hoặc bộ lọc.'"
+            [actionLabel]="loading() ? undefined : error() ? 'Thử lại' : 'Xóa bộ lọc'"
+            (actionRequested)="error() ? loadJobs() : clearFilters()" />
+        } @else {
+          <div class="job-list">
+            @for (job of jobs(); track job.jobId) {
+              <article class="job-card">
+                <app-ui-card>
+                  <div class="job-top">
+                    <div class="company-icon" aria-hidden="true">{{ job.companyName.charAt(0).toUpperCase() }}</div>
+                    <div class="job-info">
+                      <h3><a [routerLink]="['/jobs', job.jobId]" [queryParams]="detailQueryParams">{{ job.title }}</a></h3>
+                      <p class="company-name">{{ displayCompanyName(job.companyName) }}</p>
+                      <p class="company-address">{{ companySubtitle(job) }}</p>
+                    </div>
+                  </div>
+                  <div class="job-tags">
+                    <span>{{ jobTypeLabel(job.jobType) }}</span>
+                    <span>{{ experienceLabel(job.experience) }}</span>
+                  </div>
+                  <div class="job-bottom" cardActions>
+                    <div class="compensation">
+                      <strong>{{ formatSalary(job.salaryMin, job.salaryMax) }}</strong>
+                      <p>Hạn nộp: {{ job.deadline | apiDate:'dd/MM/yyyy':'calendar' }}</p>
+                    </div>
+                    <div class="job-actions">
+                      <app-favorite-toggle [jobId]="job.jobId" />
+                      <a class="detail-link" recruitlyButton="primary" [routerLink]="['/jobs', job.jobId]" [queryParams]="detailQueryParams">Xem chi tiết</a>
+                    </div>
+                  </div>
+                </app-ui-card>
+              </article>
+            }
+          </div>
+        }
+
+        <!-- Keep the same shared component and its buttons mounted across all states. -->
+        <app-pagination [indexBase]="0" [page]="page()" [totalPages]="totalPages()"
+          [busy]="loading()" [disabled]="!!error() || jobs().length === 0"
+          (pageChange)="goToPage($event)" />
+      </section>
+    </div>
+  </div>
+</app-public-workspace-layout>

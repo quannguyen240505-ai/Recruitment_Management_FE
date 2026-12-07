@@ -1,5 +1,8 @@
-
-import { DatePipe } from '@angular/common';
+import { WorkspaceLayout } from '../../../shared/layout/workspace-layout/workspace-layout';
+import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
+import { PageState } from '../../../shared/ui/page-state/page-state';
+import { Pagination } from '../../../shared/ui/pagination/pagination';
+import { ApiDate } from '../../../shared/ui/api-date';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
     Component,
@@ -22,7 +25,7 @@ import {
 @Component({
     selector: 'app-my-applications',
     standalone: true,
-    imports: [RouterLink, DatePipe],
+    imports: [RouterLink, ApiDate, WorkspaceLayout, RecruitlyButton, PageState, Pagination],
     templateUrl: './my-applications.html',
     styleUrl: './my-applications.css'
 })
@@ -123,6 +126,10 @@ export class MyApplications {
 
         this.page.set(nextPage);
         this.loadApplications();
+    }
+
+    displayCompanyName(name: string): string {
+        return name.replace(/\s*\(LOCAL\)\s*$/i, '').trim();
     }
 
     // Chuyển trạng thái sang tiếng Việt
