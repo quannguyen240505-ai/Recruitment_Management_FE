@@ -1,46 +1,134 @@
-<div class="jobs-page">
-
-    <header class="page-header">
-        <a routerLink="/dashboard" class="brand">
-            <span class="brand-logo">R</span>
-
-            <span class="brand-info">
-                <strong>Recruitly</strong>
-                <small>Recruitment Platform</small>
-            </span>
-        </a>
-
-        <a routerLink="/dashboard" class="header-link">
-            Dashboard
-        </a>
-    </header>
+<app-shell logoutTarget="/login">
 
     <main class="page-content">
 
+        <!-- BACK NAVIGATION -->
+        <a routerLink="/dashboard" class="back-link">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m12 19-7-7 7-7" />
+                <path d="M5 12h14" />
+            </svg>
+
+            Quay lại tổng quan
+        </a>
+
+        <!-- PAGE HEADING -->
         <section class="page-heading">
+
             <div>
-                <p class="eyebrow">RECRUITER DASHBOARD</p>
-                <h1>Quản lý tin tuyển dụng</h1>
+                <p class="eyebrow">QUẢN LÝ TUYỂN DỤNG</p>
+
+                <h1 #listHeading tabindex="-1">
+                    Quản lý tin tuyển dụng
+                </h1>
+
                 <p class="page-description">
                     Theo dõi và quản lý những công việc bạn đã đăng tuyển.
                 </p>
             </div>
 
-            <a routerLink="/recruiter/jobs/create" class="create-button">
-                + Tạo tin tuyển dụng
+            <a routerLink="/recruiter/jobs/create" recruitlyButton="primary" class="create-button">
+
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14" />
+                </svg>
+
+                Tạo tin tuyển dụng
             </a>
+
         </section>
 
-        <!-- SCRUM-194: Success notification -->
+        <!-- SUCCESS NOTIFICATION -->
         @if (closeSuccess()) {
         <div class="close-success-message" role="status" aria-live="polite">
+
             {{ closeSuccess() }}
+
         </div>
         }
 
-        <section class="jobs-card">
+        <!-- SUMMARY CARDS -->
+        @if (!loading() && !error()) {
+
+        <section class="summary-grid" aria-label="Thống kê tin tuyển dụng">
+
+            <app-ui-card>
+
+                <div class="summary-card">
+
+                    <span class="summary-icon" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="7" width="18" height="14" rx="2" />
+                            <path d="M8 7V3h8v4M3 13h18" />
+                        </svg>
+                    </span>
+
+                    <div class="summary-content">
+                        <span>Tin theo bộ lọc</span>
+                        <strong>{{ totalCount() }}</strong>
+                    </div>
+
+                </div>
+
+            </app-ui-card>
+
+            <app-ui-card>
+
+                <div class="summary-card">
+
+                    <span class="summary-icon" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.8" stroke-linecap="round">
+                            <path d="M8 6h12M8 12h12M8 18h12" />
+                            <path d="M4 6h.01M4 12h.01M4 18h.01" />
+                        </svg>
+                    </span>
+
+                    <div class="summary-content">
+                        <span>Tin trên trang này</span>
+                        <strong>{{ jobs().length }}</strong>
+                    </div>
+
+                </div>
+
+            </app-ui-card>
+
+            <app-ui-card>
+
+                <div class="summary-card">
+
+                    <span class="summary-icon" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="18" height="18" rx="2" />
+                            <path d="M3 9h18M9 9v12" />
+                        </svg>
+                    </span>
+
+                    <div class="summary-content">
+                        <span>Trang hiện tại</span>
+                        <strong>
+                            {{ totalPages() === 0 ? 0 : currentPage() }}
+                            / {{ totalPages() }}
+                        </strong>
+                    </div>
+
+                </div>
+
+            </app-ui-card>
+
+        </section>
+
+        }
+
+        <!-- JOBS LIST -->
+        <app-ui-card class="jobs-card">
 
             <div class="card-heading">
+
                 <div>
                     <h2>Danh sách tin tuyển dụng</h2>
 
@@ -52,118 +140,141 @@
                     }
                 </div>
 
-                <button type="button" class="refresh-button" [disabled]="loading()" (click)="refresh()">
+                <button type="button" recruitlyButton="secondary" class="refresh-button" [disabled]="loading()"
+                    [busy]="loading()" (click)="refresh()">
+
                     Làm mới
+
                 </button>
+
             </div>
 
-            <!-- Status filters -->
-            <div class="filter-tabs" aria-label="Lọc trạng thái">
+            <!-- STATUS FILTERS -->
+            <div class="filter-tabs" role="group" aria-label="Lọc trạng thái">
 
-                <button type="button" [class.active]="selectedStatus() === 'ALL'"
-                    [attr.aria-pressed]="selectedStatus() === 'ALL'" (click)="setFilter('ALL')">
+                <button type="button" [recruitlyButton]="selectedStatus() === 'ALL' ? 'primary' : 'secondary'"
+                    [class.active]="selectedStatus() === 'ALL'" [attr.aria-pressed]="selectedStatus() === 'ALL'"
+                    (click)="setFilter('ALL')">
                     Tất cả
                 </button>
 
-                <button type="button" [class.active]="selectedStatus() === 'OPEN'"
-                    [attr.aria-pressed]="selectedStatus() === 'OPEN'" (click)="setFilter('OPEN')">
+                <button type="button" [recruitlyButton]="selectedStatus() === 'OPEN' ? 'primary' : 'secondary'"
+                    [class.active]="selectedStatus() === 'OPEN'" [attr.aria-pressed]="selectedStatus() === 'OPEN'"
+                    (click)="setFilter('OPEN')">
                     Đang tuyển
                 </button>
 
-                <button type="button" [class.active]="selectedStatus() === 'PAUSED'"
-                    [attr.aria-pressed]="selectedStatus() === 'PAUSED'" (click)="setFilter('PAUSED')">
+                <button type="button" [recruitlyButton]="selectedStatus() === 'PAUSED' ? 'primary' : 'secondary'"
+                    [class.active]="selectedStatus() === 'PAUSED'" [attr.aria-pressed]="selectedStatus() === 'PAUSED'"
+                    (click)="setFilter('PAUSED')">
                     Tạm dừng
                 </button>
 
-                <button type="button" [class.active]="selectedStatus() === 'CLOSED'"
-                    [attr.aria-pressed]="selectedStatus() === 'CLOSED'" (click)="setFilter('CLOSED')">
+                <button type="button" [recruitlyButton]="selectedStatus() === 'CLOSED' ? 'primary' : 'secondary'"
+                    [class.active]="selectedStatus() === 'CLOSED'" [attr.aria-pressed]="selectedStatus() === 'CLOSED'"
+                    (click)="setFilter('CLOSED')">
                     Đã đóng
                 </button>
 
             </div>
 
-            <!-- Loading -->
+            <!-- SHARED PAGE STATES -->
             @if (loading()) {
 
-            <div class="state-container" role="status">
-                <div class="spinner" aria-hidden="true"></div>
-                <h3>Đang tải dữ liệu...</h3>
-                <p>Vui lòng chờ trong khi tải tin tuyển dụng.</p>
-            </div>
+            <app-page-state kind="loading" title="Đang tải dữ liệu..."
+                description="Vui lòng chờ trong khi tải tin tuyển dụng." />
 
             } @else if (error()) {
 
-            <!-- Error -->
-            <div class="state-container" role="alert">
-                <div class="state-icon error-icon">!</div>
-
-                <h3>Không thể tải dữ liệu</h3>
-                <p>{{ error() }}</p>
-
-                <button type="button" class="state-button" (click)="refresh()">
-                    Thử lại
-                </button>
-            </div>
+            <app-page-state kind="error" title="Không thể tải dữ liệu" [description]="error()" actionLabel="Thử lại"
+                (actionRequested)="refresh()" />
 
             } @else if (jobs().length === 0) {
 
-            <!-- Empty state -->
-            <div class="state-container">
-                <div class="state-icon">+</div>
+            <app-page-state kind="empty" title="Chưa có tin tuyển dụng"
+                description="Không tìm thấy tin tuyển dụng phù hợp với trạng thái đã chọn.">
 
-                <h3>Chưa có tin tuyển dụng</h3>
+                <a pageStateAction routerLink="/recruiter/jobs/create" recruitlyButton="primary">
 
-                <p>
-                    Không tìm thấy tin tuyển dụng phù hợp
-                    với trạng thái đã chọn.
-                </p>
-
-                <a routerLink="/recruiter/jobs/create" class="state-button">
                     Tạo tin tuyển dụng
+
                 </a>
-            </div>
+
+            </app-page-state>
 
             } @else {
 
-            <!-- Jobs table -->
-            <div class="table-wrapper">
+            <!-- SHARED TABLE FRAME -->
+            <app-table-frame label="Danh sách tin tuyển dụng" [busy]="loading()">
+
                 <table class="jobs-table">
+
+                    <caption class="sr-only">
+                        Danh sách tin tuyển dụng theo bộ lọc hiện tại
+                    </caption>
 
                     <thead>
                         <tr>
-                            <th>Công việc</th>
-                            <th>Công ty</th>
-                            <th>Trạng thái</th>
-                            <th>Ngày đăng</th>
-                            <th>Hạn nộp</th>
-                            <th class="action-column">Thao tác</th>
+                            <th scope="col">Công việc</th>
+                            <th scope="col">Công ty</th>
+                            <th scope="col">Trạng thái</th>
+                            <th scope="col">Ngày đăng</th>
+                            <th scope="col">Hạn nộp</th>
+                            <th scope="col" class="action-column">
+                                Thao tác
+                            </th>
                         </tr>
                     </thead>
 
                     <tbody>
+
                         @for (job of jobs(); track job.jobId) {
 
                         <tr>
+
+                            <!-- JOB INFORMATION -->
                             <td>
-                                <div class="job-title">
-                                    {{ job.title }}
+
+                                <div class="job-identity">
+
+                                    <span class="job-icon" aria-hidden="true">
+                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                            stroke-linejoin="round">
+                                            <rect x="3" y="7" width="18" height="14" rx="2" />
+                                            <path d="M8 7V3h8v4M3 13h18" />
+                                        </svg>
+                                    </span>
+
+                                    <div class="job-information">
+
+                                        <div class="job-title">
+                                            {{ job.title }}
+                                        </div>
+
+                                        <small class="job-id">
+                                            ID: {{ job.jobId }}
+                                        </small>
+
+                                    </div>
+
                                 </div>
 
-                                <small class="job-id">
-                                    ID: {{ job.jobId }}
-                                </small>
                             </td>
 
-                            <td>
-                                {{ job.companyName }}
-                            </td>
+                            <td>{{ job.companyName }}</td>
 
+                            <!-- JOB STATUS -->
                             <td>
+
                                 <span class="status-badge" [class.status-open]="job.status === 'OPEN'"
                                     [class.status-paused]="job.status === 'PAUSED'"
                                     [class.status-closed]="job.status === 'CLOSED'">
+
                                     {{ getStatusLabel(job.status) }}
+
                                 </span>
+
                             </td>
 
                             <td>
@@ -174,93 +285,94 @@
                                 {{ job.deadline | date:'dd/MM/yyyy' }}
                             </td>
 
-                            <!-- SCRUM-194: Close Job action -->
+                            <!-- JOB ACTIONS -->
                             <td class="action-column">
+
                                 <div class="job-actions">
 
-                                    <a [routerLink]="['/recruiter/jobs', job.jobId, 'applications']" class="detail-link">
+                                    <a [routerLink]="['/recruiter/jobs', job.jobId, 'applications']"
+                                        recruitlyButton="primary" class="detail-link applicants-link">
+
                                         Xem ứng viên
+
                                     </a>
 
-                                    @if (canEdit(job)) {
-                                    <a [routerLink]="['/recruiter/jobs', job.jobId, 'edit']" class="edit-link">
-                                        Chỉnh sửa
-                                    </a>
-                                    }
+                                    <div class="secondary-actions">
 
-                                    @if (job.status === 'OPEN') {
+                                        @if (canEdit(job)) {
 
-                                    <a [routerLink]="['/jobs', job.jobId]" class="detail-link">
-                                        Xem chi tiết
-                                    </a>
+                                        <a [routerLink]="['/recruiter/jobs', job.jobId, 'edit']"
+                                            recruitlyButton="secondary" class="edit-link">
 
-                                    <button type="button" class="close-job-button" [disabled]="closing()"
-                                        (click)="openCloseModal(job)">
-                                        Đóng tin
-                                    </button>
+                                            Chỉnh sửa
 
-                                    } @else {
+                                        </a>
 
-                                    <span class="unavailable-link">
-                                        Không khả dụng
-                                    </span>
+                                        }
 
-                                    }
+                                        @if (job.status === 'OPEN') {
+
+                                        <a [routerLink]="['/jobs', job.jobId]" recruitlyButton="secondary"
+                                            class="detail-link preview-link">
+
+                                            Xem chi tiết
+
+                                        </a>
+
+                                        <button type="button" recruitlyButton="danger" class="close-job-button"
+                                            [disabled]="closing()" (click)="openCloseModal(job)">
+
+                                            Đóng tin
+
+                                        </button>
+
+                                        } @else {
+
+                                        <span class="unavailable-link">
+                                            Không khả dụng
+                                        </span>
+
+                                        }
+
+                                    </div>
 
                                 </div>
+
                             </td>
+
                         </tr>
 
                         }
+
                     </tbody>
 
                 </table>
-            </div>
 
-            <!-- Pagination -->
-            <div class="pagination">
-
-                <p>
-                    Hiển thị {{ startItem() }}–{{ endItem() }}
-                    trong {{ totalCount() }} tin
-                </p>
-
-                <div class="pagination-actions">
-                    <button type="button" [disabled]="currentPage() <= 1 || loading()"
-                        (click)="goToPage(currentPage() - 1)">
-                        Trước
-                    </button>
-
-                    <span class="page-indicator">
-                        Trang {{ currentPage() }} / {{ totalPages() }}
-                    </span>
-
-                    <button type="button" [disabled]="currentPage() >= totalPages() || loading()"
-                        (click)="goToPage(currentPage() + 1)">
-                        Tiếp
-                    </button>
-                </div>
-
-            </div>
+            </app-table-frame>
 
             }
 
-        </section>
+            <!-- SHARED PAGINATION -->
+            <div class="pagination">
+
+                <app-pagination [indexBase]="1" [page]="currentPage()" [totalPages]="totalPages()" [busy]="loading()"
+                    [disabled]="!!error()" [rangeLabel]="loading()
+            ? 'Đang tải dữ liệu...'
+            : 'Hiển thị ' + startItem() + '–' + endItem()
+              + ' trong ' + totalCount() + ' tin'" (pageChange)="goToPage($event)" />
+
+            </div>
+
+        </app-ui-card>
 
     </main>
 
-    <footer class="page-footer">
-        © 2026 Recruitly. All rights reserved.
-    </footer>
-
-    <!-- SCRUM-194: Confirmation modal -->
+    <!-- CLOSE JOB CONFIRMATION -->
     @if (selectedJob(); as jobToClose) {
-    <app-close-job-dialog
-        [jobTitle]="jobToClose.title"
-        [closing]="closing()"
-        [closeError]="closeError()"
-        (cancelRequested)="cancelClose()"
-        (confirmRequested)="confirmClose()" />
+
+    <app-close-job-dialog [jobTitle]="jobToClose.title" [closing]="closing()" [closeError]="closeError()"
+        [restoreFocusTo]="listHeading" (cancelRequested)="cancelClose()" (confirmRequested)="confirmClose()" />
+
     }
 
-</div>
+</app-shell>

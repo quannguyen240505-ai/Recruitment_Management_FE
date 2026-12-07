@@ -1,12 +1,4 @@
-<div class="applications-page">
-    <header class="page-header">
-        <a routerLink="/dashboard" class="brand">
-            <span class="brand-logo">R</span>
-            <strong>Recruitly</strong>
-        </a>
-
-        <span>Recruiter Workspace</span>
-    </header>
+<app-shell logoutTarget="/login">
 
     <main class="page-content">
         <a routerLink="/recruiter/jobs" class="back-link">
@@ -23,13 +15,13 @@
                 }
             </div>
 
-            <button type="button" class="secondary-button" [disabled]="loading()" (click)="loadApplications()">
+            <button type="button" recruitlyButton="secondary" [disabled]="loading()" (click)="loadApplications()">
                 Làm mới
             </button>
         </section>
 
         <section class="summary-grid">
-            <div class="summary-card">
+            <app-ui-card class="summary-card"><div class="summary-inner">
                 <div class="summary-icon" aria-hidden="true">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                         stroke-linecap="round" stroke-linejoin="round">
@@ -43,10 +35,9 @@
                 <div class="summary-content">
                     <span>Tổng hồ sơ theo bộ lọc</span>
                     <strong>{{ totalCount() }}</strong>
-                </div>
-            </div>
+                </div></div></app-ui-card>
 
-            <div class="summary-card">
+            <app-ui-card class="summary-card"><div class="summary-inner">
                 <div class="summary-icon" aria-hidden="true">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                         stroke-linecap="round" stroke-linejoin="round">
@@ -58,25 +49,22 @@
                 <div class="summary-content">
                     <span>Trang hiện tại</span>
                     <strong>{{ currentPage() }}</strong>
-                </div>
-            </div>
+                </div></div></app-ui-card>
         </section>
 
-        <section class="applications-card">
+        <app-ui-card class="applications-card">
             <div class="table-heading">
                 <h2>Hồ sơ ứng viên</h2>
                 <p>Tìm kiếm và theo dõi hồ sơ ứng tuyển.</p>
             </div>
             <form class="filters" (ngSubmit)="applyFilters()">
-                <div class="field">
-                    <label for="search">Tìm kiếm ứng viên</label>
+                <app-form-field class="field" controlId="search" label="Tìm kiếm ứng viên">
 
                     <input id="search" name="search" type="search" maxlength="200" placeholder="Nhập tên hoặc email..."
                         [ngModel]="search()" (ngModelChange)="search.set($event)" />
-                </div>
+                </app-form-field>
 
-                <div class="field">
-                    <label for="status">Trạng thái</label>
+                <app-form-field class="field" controlId="status" label="Trạng thái">
 
                     <select id="status" name="status" [ngModel]="selectedStatus()"
                         (ngModelChange)="selectedStatus.set($event)">
@@ -89,45 +77,43 @@
                         </option>
                         }
                     </select>
-                </div>
+                </app-form-field>
 
-                <button type="submit" class="primary-button" [disabled]="loading()">
+                <button type="submit" recruitlyButton="primary" [disabled]="loading()">
                     Tìm kiếm
                 </button>
 
-                <button type="button" class="secondary-button" [disabled]="loading()" (click)="resetFilters()">
+                <button type="button" recruitlyButton="secondary" [disabled]="loading()" (click)="resetFilters()">
                     Đặt lại
                 </button>
             </form>
 
             @if (loading()) {
-            <div class="state" role="status">
-                <h3>Đang tải danh sách ứng viên...</h3>
-                <p>Vui lòng chờ trong giây lát.</p>
-            </div>
-            } @else if (error()) {
-            <div class="state error-state" role="alert">
-                <h3>Không thể tải dữ liệu</h3>
-                <p>{{ error() }}</p>
-
-                <button type="button" class="primary-button" (click)="loadApplications()">
-                    Thử lại
-                </button>
-            </div>
-            } @else if (items().length === 0) {
-            <div class="state">
-                <h3>Không tìm thấy hồ sơ ứng tuyển</h3>
-                <p>
-                    Chưa có hồ sơ phù hợp với bộ lọc hiện tại.
-                </p>
-
-                <button type="button" class="secondary-button" (click)="resetFilters()">
-                    Xóa bộ lọc
-                </button>
-            </div>
-            } @else {
-            <div class="table-wrapper">
+    <app-page-state
+        kind="loading"
+        title="Đang tải danh sách ứng viên..."
+        description="Vui lòng chờ trong giây lát.">
+    </app-page-state>
+} @else if (error()) {
+    <app-page-state
+        kind="error"
+        title="Không thể tải dữ liệu"
+        [description]="error()"
+        actionLabel="Thử lại"
+        (actionRequested)="loadApplications()">
+    </app-page-state>
+} @else if (items().length === 0) {
+    <app-page-state
+        kind="empty"
+        title="Không tìm thấy hồ sơ ứng tuyển"
+        description="Chưa có hồ sơ phù hợp với bộ lọc hiện tại."
+        actionLabel="Xóa bộ lọc"
+        (actionRequested)="resetFilters()">
+    </app-page-state>
+} @else {
+            <app-table-frame label="Danh sách hồ sơ ứng viên" [busy]="loading()">
                 <table>
+<caption class="visually-hidden">Danh sách hồ sơ ứng viên</caption>
                     <thead>
                         <tr>
                             <th scope="col">Ứng viên</th>
@@ -196,7 +182,7 @@
                             </td>
 
                             <td>
-                                <a class="detail-link" [routerLink]="[
+                                <a recruitlyButton="primary" class="detail-link" [routerLink]="[
                                     '/recruiter/jobs',
                                     jobId,
                                     'applications',
@@ -209,43 +195,21 @@
                         }
                     </tbody>
                 </table>
-            </div>
+</app-table-frame>
             }
 
-            @if (!loading() && !error() && result()) {
-            <div class="pagination">
-                <span>
-                    Hiển thị {{ startItem() }}–{{ endItem() }}
-                    trong {{ totalCount() }} hồ sơ
-                </span>
-
-                <div class="pagination-actions">
-                    <label for="pageSize">Số hồ sơ/trang</label>
-
-                    <select id="pageSize" [ngModel]="pageSize()" (ngModelChange)="changePageSize($event)">
-                        <option [ngValue]="1">1</option>
-                        <option [ngValue]="5">5</option>
-                        <option [ngValue]="10">10</option>
-                        <option [ngValue]="20">20</option>
-                        <option [ngValue]="50">50</option>
-                    </select>
-
-                    <button type="button" [disabled]="currentPage() <= 1" (click)="goToPage(currentPage() - 1)">
-                        Trước
-                    </button>
-
-                    <span>
-                        Trang {{ totalPages() === 0 ? 0 : currentPage() }}
-                        / {{ totalPages() }}
-                    </span>
-
-                    <button type="button" [disabled]="currentPage() >= totalPages()"
-                        (click)="goToPage(currentPage() + 1)">
-                        Tiếp
-                    </button>
-                </div>
-            </div>
-            }
-        </section>
-    </main>
-</div>
+            <app-pagination
+    [indexBase]="1"
+    [page]="currentPage()"
+    [totalPages]="totalPages()"
+    [pageSize]="pageSize()"
+    [pageSizeOptions]="[1, 5, 10, 20, 50]"
+    [busy]="loading()"
+    [disabled]="!!error()"
+    [rangeLabel]="'Hiển thị ' + startItem() + '–' + endItem() + ' trong ' + totalCount() + ' hồ sơ'"
+    (pageChange)="goToPage($event)"
+    (pageSizeChange)="changePageSize($event)">
+</app-pagination>
+        </app-ui-card>
+</main>
+</app-shell>

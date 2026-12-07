@@ -139,7 +139,10 @@ describe('EditJob - SCRUM-190/191', () => {
         {
           provide: Auth,
           useValue: {
-            clearSession
+            clearSession,
+            isAuthenticated: () => true,
+            currentRole: () => 'RECRUITER',
+            logout: vi.fn()
           }
         },
 

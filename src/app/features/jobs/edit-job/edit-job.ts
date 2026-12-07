@@ -22,12 +22,16 @@ import {
   UpdateJobRequest
 } from '../../../core/services/job';
 
+import { AppShell } from '../../../shared/layout/app-shell/app-shell';
+import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
+import { FormField } from '../../../shared/ui/form-field/form-field';
+import { UiCard } from '../../../shared/ui/card/ui-card';
 @Component({
   selector: 'app-edit-job',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AppShell, RecruitlyButton, FormField, UiCard],
   templateUrl: './edit-job.html',
-  styleUrls: ['../create-job/create-job.css', './edit-job.css']
+  styleUrls: ['./edit-job.css']
 })
 export class EditJob {
   private readonly fb = inject(FormBuilder);
@@ -60,7 +64,18 @@ export class EditJob {
       data.deadline.slice(0, 10) >= this.minDeadline;
   });
 
-  readonly jobTypes: { value: JobType; label: string }[] = [
+  getStatusLabel(status: string): string {
+    switch (status) {
+      case 'OPEN':
+        return 'Đang tuyển';
+      case 'PAUSED':
+        return 'Tạm dừng';
+      case 'CLOSED':
+        return 'Đã đóng';
+      default:
+        return status;
+    }
+  }  readonly jobTypes: { value: JobType; label: string }[] = [
     { value: 'FULL_TIME', label: 'Toàn thời gian' },
     { value: 'PART_TIME', label: 'Bán thời gian' },
     { value: 'INTERNSHIP', label: 'Thực tập' },

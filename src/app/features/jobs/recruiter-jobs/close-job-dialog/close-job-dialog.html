@@ -1,51 +1,65 @@
-<div class="close-modal-backdrop">
+<app-ui-dialog #closeDialog dialogId="close-modal" title="Xác nhận đóng tin tuyển dụng"
+    description="Vui lòng kiểm tra thông tin trước khi xác nhận." [open]="true" [busy]="closing()"
+    [initialFocus]="cancelButton" [restoreFocusTo]="restoreFocusTo()" (dismissRequested)="cancelRequested.emit()">
 
-    <section class="close-modal" role="dialog" aria-modal="true" aria-labelledby="close-modal-title"
-        aria-describedby="close-modal-description">
+    <div class="close-dialog-content">
 
         <div class="close-modal-icon" aria-hidden="true">
-            !
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round">
+
+                <path d="M10.3 3.9 2.2 18a2 2 0 0 0
+                    1.7 3h16.2a2 2 0 0 0 1.7-3L13.7 3.9
+                    a2 2 0 0 0-3.4 0Z" />
+
+                <path d="M12 9v4" />
+                <path d="M12 17h.01" />
+
+            </svg>
         </div>
 
-        <h2 id="close-modal-title">
-            Xác nhận đóng tin tuyển dụng
-        </h2>
-
-        <p id="close-modal-description">
-            Bạn có chắc chắn muốn đóng tin tuyển dụng
-            <strong>{{ jobTitle() }}</strong>?
+        <p class="close-modal-description">
+            Bạn có chắc chắn muốn đóng tin tuyển dụng này?
         </p>
 
-        <p class="close-modal-note">
+        <div class="selected-job">
+            <span>Tin tuyển dụng được chọn</span>
+            <strong>{{ jobTitle() }}</strong>
+        </div>
+
+        <div class="close-modal-note">
             Tin tuyển dụng sau khi đóng sẽ không còn
             nhận đơn ứng tuyển mới.
-        </p>
+        </div>
 
-        <!-- API error notification -->
         @if (closeError()) {
         <div class="close-error-message" role="alert">
             {{ closeError() }}
         </div>
         }
 
-        <div class="close-modal-actions">
+    </div>
 
-            <button type="button" class="close-cancel-button" [disabled]="closing()" (click)="cancelRequested.emit()">
-                Hủy
-            </button>
+    <div dialogFooter class="close-modal-actions">
 
-            <button type="button" class="close-confirm-button" [disabled]="closing()" (click)="confirmRequested.emit()">
+        <button #cancelButton type="button" recruitlyButton="secondary" class="close-cancel-button"
+            [disabled]="closing()" (click)="closeDialog.requestDismiss('cancel')">
 
-                @if (closing()) {
-                Đang đóng...
-                } @else {
-                Xác nhận đóng
-                }
+            Hủy
 
-            </button>
+        </button>
 
-        </div>
+        <button type="button" recruitlyButton="danger" class="close-confirm-button" [disabled]="closing()"
+            [busy]="closing()" (click)="confirmRequested.emit()">
 
-    </section>
+            @if (closing()) {
+            Đang đóng...
+            } @else {
+            Xác nhận đóng
+            }
 
-</div>
+        </button>
+
+    </div>
+
+</app-ui-dialog>
