@@ -3,9 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CloseJobDialog } from './close-job-dialog';
 
 
-describe('CloseJobDialog', () => {
+describe('CloseJobDialog', () => {  let originalShowModal: PropertyDescriptor | undefined;
+  let originalClose: PropertyDescriptor | undefined;
   beforeEach(async () => {
-    vi.stubGlobal('HTMLDialogElement', HTMLDialogElement);
+    originalShowModal = Object.getOwnPropertyDescriptor(
+      HTMLDialogElement.prototype, 'showModal'
+    );
+    originalClose = Object.getOwnPropertyDescriptor(
+      HTMLDialogElement.prototype, 'close'
+    );    vi.stubGlobal('HTMLDialogElement', HTMLDialogElement);
 
     Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
       configurable: true,
@@ -32,8 +38,28 @@ describe('CloseJobDialog', () => {
     try {
       TestBed.resetTestingModule();
     } finally {
-      Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
-      Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
+      if (originalShowModal) {
+        Object.defineProperty(
+          HTMLDialogElement.prototype,
+          'showModal',
+          originalShowModal
+        );
+      } else {
+        Reflect.deleteProperty(
+          HTMLDialogElement.prototype, 'showModal'
+        );
+      }
+      if (originalClose) {
+        Object.defineProperty(
+          HTMLDialogElement.prototype,
+          'close',
+          originalClose
+        );
+      } else {
+        Reflect.deleteProperty(
+          HTMLDialogElement.prototype, 'close'
+        );
+      }
 
       vi.unstubAllGlobals();
       vi.restoreAllMocks();

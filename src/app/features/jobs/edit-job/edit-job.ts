@@ -64,7 +64,18 @@ export class EditJob {
       data.deadline.slice(0, 10) >= this.minDeadline;
   });
 
-  readonly jobTypes: { value: JobType; label: string }[] = [
+  getStatusLabel(status: string): string {
+    switch (status) {
+      case 'OPEN':
+        return 'Đang tuyển';
+      case 'PAUSED':
+        return 'Tạm dừng';
+      case 'CLOSED':
+        return 'Đã đóng';
+      default:
+        return status;
+    }
+  }  readonly jobTypes: { value: JobType; label: string }[] = [
     { value: 'FULL_TIME', label: 'Toàn thời gian' },
     { value: 'PART_TIME', label: 'Bán thời gian' },
     { value: 'INTERNSHIP', label: 'Thực tập' },

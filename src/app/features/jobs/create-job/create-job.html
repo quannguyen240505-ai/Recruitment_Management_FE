@@ -63,7 +63,7 @@
               <app-form-field class="full-width" controlId="job-title" label="Chức danh công việc" [required]="true"
                 [error]="invalid('title') ? 'Vui lòng nhập chức danh công việc.' : ''" #titleField="recruitlyField">
 
-                <input id="job-title" formControlName="title" type="text" placeholder="Ví dụ: Backend Developer"
+                <input id="job-title" formControlName="title" aria-required="true" type="text" placeholder="Ví dụ: Backend Developer"
                   [class.field-invalid]="invalid('title')" [attr.aria-invalid]="titleField.invalid()"
                   [attr.aria-describedby]="titleField.describedBy()" />
 
@@ -75,7 +75,7 @@
                 [error]="invalid('categoryId') ? 'Vui lòng nhập danh mục công việc.' : ''"
                 #categoryField="recruitlyField">
 
-                <input id="category" formControlName="categoryId" type="text" placeholder="Nhập Category ID hợp lệ"
+                <input id="category" formControlName="categoryId" aria-required="true" type="text" placeholder="Nhập Category ID hợp lệ"
                   [class.field-invalid]="invalid('categoryId')" [attr.aria-invalid]="categoryField.invalid()"
                   [attr.aria-describedby]="categoryField.describedBy()" />
 
@@ -85,7 +85,7 @@
               <app-form-field controlId="job-type" label="Hình thức làm việc" [required]="true"
                 [error]="invalid('jobType') ? 'Vui lòng chọn hình thức làm việc.' : ''" #jobTypeField="recruitlyField">
 
-                <select id="job-type" formControlName="jobType" [class.field-invalid]="invalid('jobType')"
+                <select id="job-type" formControlName="jobType" aria-required="true" [class.field-invalid]="invalid('jobType')"
                   [attr.aria-invalid]="jobTypeField.invalid()" [attr.aria-describedby]="jobTypeField.describedBy()">
 
                   <option value="">
@@ -106,7 +106,7 @@
               <app-form-field controlId="location" label="Địa điểm làm việc" [required]="true"
                 [error]="invalid('location') ? 'Vui lòng nhập địa điểm làm việc.' : ''" #locationField="recruitlyField">
 
-                <input id="location" formControlName="location" type="text" placeholder="Ví dụ: Quy Nhơn"
+                <input id="location" formControlName="location" aria-required="true" type="text" placeholder="Ví dụ: Quy Nhơn"
                   [class.field-invalid]="invalid('location')" [attr.aria-invalid]="locationField.invalid()"
                   [attr.aria-describedby]="locationField.describedBy()" />
 
@@ -117,7 +117,7 @@
                 [error]="invalid('experience') ? 'Vui lòng nhập yêu cầu kinh nghiệm.' : ''"
                 #experienceField="recruitlyField">
 
-                <input id="experience" formControlName="experience" type="text" placeholder="Ví dụ: 1–2 năm"
+                <input id="experience" formControlName="experience" aria-required="true" type="text" placeholder="Ví dụ: 1–2 năm"
                   [class.field-invalid]="invalid('experience')" [attr.aria-invalid]="experienceField.invalid()"
                   [attr.aria-describedby]="experienceField.describedBy()" />
 
@@ -173,7 +173,7 @@
                 [error]="invalid('numberOfPositions') ? 'Số lượng tuyển phải là số nguyên từ 1 trở lên.' : ''"
                 #positionsField="recruitlyField">
 
-                <input id="number-of-positions" formControlName="numberOfPositions" type="number" min="1" step="1"
+                <input id="number-of-positions" formControlName="numberOfPositions" aria-required="true" type="number" min="1" step="1"
                   [class.field-invalid]="invalid('numberOfPositions')" [attr.aria-invalid]="positionsField.invalid()"
                   [attr.aria-describedby]="positionsField.describedBy()" />
 
@@ -184,7 +184,7 @@
                 hint="Hạn nộp phải sau ngày hiện tại."
                 [error]="invalid('deadline') ? 'Vui lòng chọn hạn nộp hồ sơ.' : ''" #deadlineField="recruitlyField">
 
-                <input id="deadline" formControlName="deadline" type="date" [min]="minDeadline"
+                <input id="deadline" formControlName="deadline" aria-required="true" type="date" [min]="minDeadline"
                   [class.field-invalid]="invalid('deadline')" [attr.aria-invalid]="deadlineField.invalid()"
                   [attr.aria-describedby]="deadlineField.describedBy()" />
 
@@ -214,7 +214,7 @@
                 [error]="invalid('skillIdsText') ? 'Vui lòng nhập ít nhất một Skill ID.' : ''"
                 #skillsField="recruitlyField">
 
-                <input id="skill-ids" formControlName="skillIdsText" type="text"
+                <input id="skill-ids" formControlName="skillIdsText" aria-required="true" type="text"
                   placeholder="Nhập các Skill ID, cách nhau bằng dấu phẩy"
                   [class.field-invalid]="invalid('skillIdsText')" [attr.aria-invalid]="skillsField.invalid()"
                   [attr.aria-describedby]="skillsField.describedBy()" />
@@ -226,7 +226,7 @@
                 [error]="invalid('description') ? 'Vui lòng nhập mô tả công việc.' : ''"
                 #descriptionField="recruitlyField">
 
-                <textarea id="description" formControlName="description" rows="6"
+                <textarea id="description" formControlName="description" aria-required="true" rows="6"
                   placeholder="Mô tả công việc, trách nhiệm, nhiệm vụ và quyền lợi..."
                   [class.field-invalid]="invalid('description')" [attr.aria-invalid]="descriptionField.invalid()"
                   [attr.aria-describedby]="descriptionField.describedBy()">
@@ -239,7 +239,7 @@
                 [error]="invalid('requirements') ? 'Vui lòng nhập yêu cầu ứng viên.' : ''"
                 #requirementsField="recruitlyField">
 
-                <textarea id="requirements" formControlName="requirements" rows="6"
+                <textarea id="requirements" formControlName="requirements" aria-required="true" rows="6"
                   placeholder="Trình độ, kỹ năng, kinh nghiệm và các yêu cầu khác..."
                   [class.field-invalid]="invalid('requirements')" [attr.aria-invalid]="requirementsField.invalid()"
                   [attr.aria-describedby]="requirementsField.describedBy()">

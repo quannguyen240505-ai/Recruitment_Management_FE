@@ -515,4 +515,8 @@ textarea {
   .loading-spinner {
     animation: none;
   }
+}.status-paused {
+  color: #92400e;
+  background: #fef3c7;
+  border-color: #fde68a;
 }
