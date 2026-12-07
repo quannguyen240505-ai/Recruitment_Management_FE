@@ -9,6 +9,7 @@ export interface LoginResponse {
     expiresAtUtc: string;
     userId: string;
     username: string;
+    fullName?: string;
     role: string;
 }
 

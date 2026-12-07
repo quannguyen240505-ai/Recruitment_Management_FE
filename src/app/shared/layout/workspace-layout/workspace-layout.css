@@ -29,6 +29,9 @@ a:focus-visible, main:focus-visible { outline: 2px solid var(--color-focus-ring)
 .sidebar-links a:is(:hover,.active), .account-panel a:hover { background: var(--color-selected-surface); color: var(--color-primary-hover); }
 .sidebar-links a.active { box-shadow: inset 3px 0 var(--color-primary); font-weight: 600; }
 .sidebar-account { margin-top: auto; padding-top: var(--space-4); border-top: 1px solid var(--color-border); font-size: var(--type-label); overflow-wrap: anywhere; }
+.sidebar-account .avatar { flex-shrink: 0; }
+.sidebar-identity { min-inline-size: 0; }
+.sidebar-identity strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .drawer .sidebar-account { margin-top: var(--space-6); }
 @media (min-width: 600px) {
   .breadcrumb-context, .breadcrumb-divider, .account-name { display: inline; }

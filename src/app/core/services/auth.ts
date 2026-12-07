@@ -118,6 +118,7 @@ export class Auth {
       JSON.stringify({
         userId: response.userId,
         username: response.username,
+        fullName: response.fullName,
         role: response.role
       })
     );
