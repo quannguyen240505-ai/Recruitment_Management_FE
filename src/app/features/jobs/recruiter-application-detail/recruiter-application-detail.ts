@@ -24,6 +24,9 @@ import { Auth } from '../../../core/services/auth';
 
 import {
     RecruiterApplicationDetailResponse,
+    ApplicationStatus,
+    getAllowedApplicationTransitions,
+    canTransitionApplicationStatus,
     getApplicationStatusLabel
 } from '../../../core/models/recruiter-application.model';
 
@@ -35,10 +38,12 @@ import { WorkspaceLayout } from '../../../shared/layout/workspace-layout/workspa
 import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { UiCard } from '../../../shared/ui/card/ui-card';
 import { PageState } from '../../../shared/ui/page-state/page-state';
+import { UiDialog } from '../../../shared/ui/dialog/ui-dialog';
+
 @Component({
     selector: 'app-recruiter-application-detail',
     standalone: true,
-    imports: [RouterLink, ApiDate, WorkspaceLayout, RecruitlyButton, UiCard, PageState],
+    imports: [RouterLink, ApiDate, WorkspaceLayout, RecruitlyButton, UiCard, PageState, UiDialog],
     templateUrl: './recruiter-application-detail.html',
     styleUrl: './recruiter-application-detail.css'
 })
@@ -52,12 +57,18 @@ export class RecruiterApplicationDetail {
 
     private activeRequest?: Subscription;
     private activeDownloadRequest?: Subscription;
+    private activeStatusRequest?: Subscription;
 
     jobId = '';
     applicationId = '';
 
     readonly loading = signal(false);
     readonly error = signal('');
+
+    readonly updatingStatus = signal(false);
+    readonly statusError = signal("");
+    readonly statusSuccess = signal("");
+    readonly pendingTransition = signal<{ expectedStatus: ApplicationStatus; targetStatus: ApplicationStatus } | null>(null);
 
     readonly downloading = signal(false);
     readonly downloadError = signal('');
@@ -71,6 +82,11 @@ export class RecruiterApplicationDetail {
             .subscribe(params => {
 
                 this.activeDownloadRequest?.unsubscribe();
+
+                this.activeStatusRequest?.unsubscribe();
+                this.pendingTransition.set(null);
+                this.statusError.set("");
+                this.statusSuccess.set("");
 
                 this.jobId = params.get('jobId') ?? '';
 
@@ -153,6 +169,91 @@ export class RecruiterApplicationDetail {
 
     getStatusLabel(status: string): string {
         return getApplicationStatusLabel(status);
+    }
+
+    getAllowedTransitions(status: ApplicationStatus): ApplicationStatus[] {
+        return getAllowedApplicationTransitions(status);
+    }
+
+    getActionLabel(target: ApplicationStatus): string {
+        switch (target) {
+            case "UNDER_REVIEW": return "Xem xét hồ sơ";
+            case "SHORTLISTED": return "Sơ tuyển";
+            case "REJECTED": return "Từ chối";
+            default: return this.getStatusLabel(target);
+        }
+    }
+
+    requestStatusUpdate(target: ApplicationStatus): void {
+        const item = this.application();
+        if (!item || this.loading() || this.updatingStatus() || this.pendingTransition() ||
+            item.jobId !== this.jobId || item.applicationId !== this.applicationId ||
+            !canTransitionApplicationStatus(item.status, target)) return;
+
+        this.statusError.set("");
+        this.statusSuccess.set("");
+        this.pendingTransition.set({ expectedStatus: item.status, targetStatus: target });
+    }
+
+    cancelStatusUpdate(): void {
+        if (!this.updatingStatus()) this.pendingTransition.set(null);
+    }
+
+    confirmStatusUpdate(): void {
+        const item = this.application();
+        const transition = this.pendingTransition();
+        if (!item || !transition || this.loading() || this.updatingStatus() ||
+            item.jobId !== this.jobId || item.applicationId !== this.applicationId ||
+            item.status !== transition.expectedStatus ||
+            !canTransitionApplicationStatus(item.status, transition.targetStatus)) return;
+
+        this.statusError.set("");
+        this.statusSuccess.set("");
+        this.updatingStatus.set(true);
+
+        this.activeStatusRequest = this.service.updateApplicationStatus(
+            this.jobId, this.applicationId, transition
+        ).pipe(
+            takeUntilDestroyed(this.destroyRef),
+            finalize(() => this.updatingStatus.set(false))
+        ).subscribe({
+            next: () => {
+                this.pendingTransition.set(null);
+                this.statusSuccess.set("Cập nhật trạng thái hồ sơ thành công.");
+                this.load();
+            },
+            error: (err: HttpErrorResponse) => {
+                this.pendingTransition.set(null);
+                switch (err.status) {
+                    case 401:
+                        this.statusError.set("Phiên đăng nhập đã hết hạn.");
+                        this.handleUnauthorized();
+                        break;
+                    case 403:
+                        this.statusError.set("Bạn không có quyền cập nhật hồ sơ này.");
+                        this.load();
+                        break;
+                    case 404:
+                        this.statusError.set("Không tìm thấy hồ sơ hoặc hồ sơ không thuộc quyền truy cập.");
+                        this.load();
+                        break;
+                    case 409:
+                        this.statusError.set("Trạng thái hồ sơ đã thay đổi hoặc thao tác không hợp lệ. Vui lòng kiểm tra lại dữ liệu.");
+                        this.load();
+                        break;
+                    case 400:
+                        this.statusError.set("Yêu cầu cập nhật trạng thái không hợp lệ.");
+                        break;
+                    case 0:
+                        this.statusError.set("Mất kết nối. Chưa thể xác nhận kết quả cập nhật. Vui lòng kiểm tra lại trạng thái.");
+                        this.load();
+                        break;
+                    default:
+                        this.statusError.set("Không thể xác nhận kết quả cập nhật. Vui lòng kiểm tra lại hồ sơ.");
+                        this.load();
+                }
+            }
+        });
     }
 
     private handleUnauthorized(): void {

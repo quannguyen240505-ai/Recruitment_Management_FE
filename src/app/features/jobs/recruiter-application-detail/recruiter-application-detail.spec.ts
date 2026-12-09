@@ -44,7 +44,9 @@ import {
 } from '../../../core/services/recruiter-application.service';
 
 import {
-    RecruiterApplicationDetailResponse
+    RecruiterApplicationDetailResponse,
+    ApplicationStatus,
+    UpdateApplicationStatusResponse
 } from '../../../core/models/recruiter-application.model';
 
 describe('RecruiterApplicationDetail - SCRUM-187', () => {
@@ -60,6 +62,7 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
 
     const getApplicationDetail = vi.fn();
     const downloadSubmittedCv = vi.fn();
+    const updateApplicationStatus = vi.fn();
     const clearSession = vi.fn();
 
     const createObjectURL = vi.fn();
@@ -102,6 +105,7 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
     beforeEach(async () => {
         getApplicationDetail.mockReset();
         downloadSubmittedCv.mockReset();
+        updateApplicationStatus.mockReset();
         clearSession.mockReset();
 
         createObjectURL.mockReset();
@@ -163,7 +167,8 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
                     provide: RecruiterApplicationService,
                     useValue: {
                         getApplicationDetail,
-                        downloadSubmittedCv
+                        downloadSubmittedCv,
+                        updateApplicationStatus
                     }
                 }
             ]
@@ -849,4 +854,171 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
                 'SUBMITTED-OLD-CV'
             );
     });
+
+    // SCRUM-32 - Status workflow tests
+    function setApplicationStatus(status: ApplicationStatus): void {
+        component.application.set({ ...mockDetail(), status });
+        fixture.detectChanges();
+    }
+
+    function statusResponse(from: ApplicationStatus, to: ApplicationStatus): UpdateApplicationStatusResponse {
+        return {
+            applicationId: "A1",
+            jobId: "J1",
+            previousStatus: from,
+            status: to,
+            changedByUserId: "R1",
+            changedAtUtc: "2026-12-09T10:30:00Z"
+        };
+    }
+
+    const actionCases: [ApplicationStatus, ApplicationStatus[]][] = [
+        ["APPLIED", ["UNDER_REVIEW"]],
+        ["UNDER_REVIEW", ["SHORTLISTED", "REJECTED"]],
+        ["SHORTLISTED", ["REJECTED"]],
+        ["INTERVIEW", []],
+        ["ACCEPTED", []],
+        ["REJECTED", []],
+        ["CANCELLED", []]
+    ];
+
+    it.each(actionCases)("should display only allowed actions for %s", (status, expected) => {
+        setApplicationStatus(status);
+        const buttons = Array.from(fixture.nativeElement.querySelectorAll("[data-transition]")) as HTMLButtonElement[];
+        expect(buttons.map(button => button.getAttribute("data-transition"))).toEqual(expected);
+    });
+
+    it("should request confirmation when review button is clicked", () => {
+        const button: HTMLButtonElement = fixture.nativeElement.querySelector("[data-transition=UNDER_REVIEW]");
+        button.click();
+        fixture.detectChanges();
+        expect(component.pendingTransition()).toEqual({
+            expectedStatus: "APPLIED", targetStatus: "UNDER_REVIEW"
+        });
+        expect(fixture.nativeElement.querySelector(".status-dialog-content")).not.toBeNull();
+        expect(updateApplicationStatus).not.toHaveBeenCalled();
+    });
+
+    it("should cancel transition without calling backend", () => {
+        component.requestStatusUpdate("UNDER_REVIEW");
+        fixture.detectChanges();
+        const button: HTMLButtonElement = fixture.nativeElement.querySelector(".status-dialog-actions button");
+        button.click();
+        fixture.detectChanges();
+        expect(component.pendingTransition()).toBeNull();
+        expect(updateApplicationStatus).not.toHaveBeenCalled();
+        expect(component.application()?.status).toBe("APPLIED");
+    });
+
+    const validTransitions: [ApplicationStatus, ApplicationStatus][] = [
+        ["APPLIED", "UNDER_REVIEW"],
+        ["UNDER_REVIEW", "SHORTLISTED"],
+        ["UNDER_REVIEW", "REJECTED"],
+        ["SHORTLISTED", "REJECTED"]
+    ];
+
+    it.each(validTransitions)("should update %s to %s and reload detail", (from, to) => {
+        setApplicationStatus(from);
+        updateApplicationStatus.mockReturnValue(of(statusResponse(from, to)));
+        getApplicationDetail.mockReturnValue(of({ ...mockDetail(), status: to }));
+        component.requestStatusUpdate(to);
+        fixture.detectChanges();
+        const buttons = fixture.nativeElement.querySelectorAll(".status-dialog-actions button");
+        (buttons[1] as HTMLButtonElement).click();
+        expect(updateApplicationStatus).toHaveBeenCalledTimes(1);
+        expect(updateApplicationStatus).toHaveBeenCalledWith("J1", "A1", {
+            expectedStatus: from, targetStatus: to
+        });
+        expect(component.application()?.status).toBe(to);
+        expect(component.pendingTransition()).toBeNull();
+        expect(component.updatingStatus()).toBe(false);
+        expect(component.statusSuccess()).not.toBe("");
+        expect(getApplicationDetail).toHaveBeenCalledTimes(2);
+    });
+
+    it("should prevent duplicate updates while request is pending", () => {
+        const pending = new Subject<UpdateApplicationStatusResponse>();
+        updateApplicationStatus.mockReturnValue(pending.asObservable());
+        component.requestStatusUpdate("UNDER_REVIEW");
+        component.confirmStatusUpdate();
+        component.confirmStatusUpdate();
+        component.cancelStatusUpdate();
+        fixture.detectChanges();
+        expect(updateApplicationStatus).toHaveBeenCalledTimes(1);
+        expect(component.updatingStatus()).toBe(true);
+        expect(component.pendingTransition()).not.toBeNull();
+        expect(component.application()?.status).toBe("APPLIED");
+        const buttons = Array.from(fixture.nativeElement.querySelectorAll(".status-dialog-actions button")) as HTMLButtonElement[];
+        expect(buttons.every(button => button.disabled)).toBe(true);
+        getApplicationDetail.mockReturnValue(of({ ...mockDetail(), status: "UNDER_REVIEW" }));
+        pending.next(statusResponse("APPLIED", "UNDER_REVIEW"));
+        pending.complete();
+        expect(component.updatingStatus()).toBe(false);
+        expect(component.application()?.status).toBe("UNDER_REVIEW");
+    });
+
+    it("should block invalid transitions before opening dialog", () => {
+        component.requestStatusUpdate("ACCEPTED");
+        component.confirmStatusUpdate();
+        expect(component.pendingTransition()).toBeNull();
+        expect(updateApplicationStatus).not.toHaveBeenCalled();
+    });
+
+    it.each([400, 401, 403, 404, 0, 500])("should handle status update HTTP %s error", status => {
+        updateApplicationStatus.mockReturnValue(throwError(() => new HttpErrorResponse({ status })));
+        component.requestStatusUpdate("UNDER_REVIEW");
+        component.confirmStatusUpdate();
+        fixture.detectChanges();
+        expect(component.statusError()).not.toBe("");
+        expect(component.statusSuccess()).toBe("");
+        expect(component.updatingStatus()).toBe(false);
+        expect(component.pendingTransition()).toBeNull();
+        expect(component.application()?.status).toBe("APPLIED");
+        if (status === 401) {
+            expect(clearSession).toHaveBeenCalledTimes(1);
+            expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(["/login"], { replaceUrl: true });
+        }
+    });
+
+    it("should reload latest status when backend returns conflict", () => {
+        updateApplicationStatus.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
+        getApplicationDetail.mockReturnValue(of({ ...mockDetail(), status: "UNDER_REVIEW" }));
+        component.requestStatusUpdate("UNDER_REVIEW");
+        component.confirmStatusUpdate();
+        fixture.detectChanges();
+        expect(component.statusError()).toContain("Trạng thái hồ sơ đã thay đổi");
+        expect(component.statusSuccess()).toBe("");
+        expect(component.application()?.status).toBe("UNDER_REVIEW");
+        expect(getApplicationDetail).toHaveBeenCalledTimes(2);
+        expect(component.updatingStatus()).toBe(false);
+        expect(component.pendingTransition()).toBeNull();
+        expect(fixture.nativeElement.querySelector("[data-transition=UNDER_REVIEW]")).toBeNull();
+        expect(fixture.nativeElement.querySelector("[data-transition=SHORTLISTED]")).not.toBeNull();
+    });
+
+    it("should ignore stale update response after route changes", () => {
+        const pending = new Subject<UpdateApplicationStatusResponse>();
+        updateApplicationStatus.mockReturnValue(pending.asObservable());
+        component.requestStatusUpdate("UNDER_REVIEW");
+        component.confirmStatusUpdate();
+        getApplicationDetail.mockReturnValue(of({ ...mockDetail(), jobId: "J2", applicationId: "A2" }));
+        routeParams.next(convertToParamMap({ jobId: "J2", applicationId: "A2" }));
+        expect(pending.observers.length).toBe(0);
+        pending.next(statusResponse("APPLIED", "UNDER_REVIEW"));
+        pending.complete();
+        expect(component.application()?.applicationId).toBe("A2");
+        expect(component.application()?.status).toBe("APPLIED");
+        expect(component.statusSuccess()).toBe("");
+        expect(component.pendingTransition()).toBeNull();
+        expect(component.updatingStatus()).toBe(false);
+    });
+
+    it.each(["applicationId", "jobId"] as const)("should block update when %s does not match route", field => {
+        component.application.set({ ...mockDetail(), [field]: "OTHER-ID" });
+        component.requestStatusUpdate("UNDER_REVIEW");
+        component.confirmStatusUpdate();
+        expect(component.pendingTransition()).toBeNull();
+        expect(updateApplicationStatus).not.toHaveBeenCalled();
+    });
+
 });

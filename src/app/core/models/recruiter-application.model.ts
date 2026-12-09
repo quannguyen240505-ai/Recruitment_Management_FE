@@ -63,3 +63,40 @@ export function getApplicationStatusLabel(
         item => item.value === status
     )?.label ?? status;
 }
+
+export interface UpdateApplicationStatusRequest {
+    expectedStatus: ApplicationStatus;
+    targetStatus: ApplicationStatus;
+}
+
+export interface UpdateApplicationStatusResponse {
+    applicationId: string;
+    jobId: string;
+    previousStatus: ApplicationStatus;
+    status: ApplicationStatus;
+    changedByUserId: string;
+    changedAtUtc: string;
+}
+
+// SCRUM-32: Allowed recruiter actions for the current workflow.
+export function getAllowedApplicationTransitions(
+    status: ApplicationStatus
+): ApplicationStatus[] {
+    switch (status) {
+        case "APPLIED":
+            return ["UNDER_REVIEW"];
+        case "UNDER_REVIEW":
+            return ["SHORTLISTED", "REJECTED"];
+        case "SHORTLISTED":
+            return ["REJECTED"];
+        default:
+            return [];
+    }
+}
+
+export function canTransitionApplicationStatus(
+    current: ApplicationStatus,
+    target: ApplicationStatus
+): boolean {
+    return getAllowedApplicationTransitions(current).includes(target);
+}
