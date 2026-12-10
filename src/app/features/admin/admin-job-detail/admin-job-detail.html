@@ -1,0 +1,105 @@
+<app-workspace-layout [contentOwnsSpacing]="true" pageTitle="Chi tiết tin tuyển dụng">
+  <div class="page-content">
+    <a routerLink="/admin/jobs" queryParamsHandling="preserve" class="back-link">← Quay lại danh sách tin tuyển dụng</a>
+    <h1 #detailHeading tabindex="-1">Chi tiết tin tuyển dụng</h1>
+    <p class="page-description">Kiểm tra thông tin tin tuyển dụng trên hệ thống.</p>
+
+    @if (closeSuccess()) {
+      <div class="feedback success-message" role="status">{{ closeSuccess() }}</div>
+    }
+    @if (closeError() && !selectedJob()) {
+      <div class="feedback error-message" role="alert">{{ closeError() }}</div>
+    }
+
+    @if (loading()) {
+      <app-page-state kind="loading" title="Đang tải tin tuyển dụng..." />
+    } @else if (error()) {
+      <app-page-state kind="error" title="Không thể tải tin tuyển dụng" [description]="error()" actionLabel="Thử lại" (actionRequested)="refresh()" />
+    } @else if (job(); as item) {
+      <app-ui-card>
+        <div class="job-heading">
+          <div>
+            <p class="eyebrow">THÔNG TIN TUYỂN DỤNG</p>
+            <h2>{{ item.title }}</h2>
+            <p class="company-name">{{ item.company.name }} · {{ item.location }}</p>
+            <small class="job-id">ID: {{ item.jobId }}</small>
+          </div>
+          <span class="status-badge" [class.status-open]="item.status === 'OPEN'" [class.status-paused]="item.status === 'PAUSED'" [class.status-closed]="item.status === 'CLOSED'">{{ statusLabel(item.status) }}</span>
+        </div>
+        <div class="action-row">
+          <button type="button" recruitlyButton="secondary" [disabled]="closing()" (click)="refresh()">Làm mới</button>
+          @if (canClose()) {
+            <button type="button" recruitlyButton="danger" [disabled]="closing()" (click)="openCloseModal()">Đóng tin tuyển dụng</button>
+          }
+        </div>
+        @if (item.status === 'CLOSED') {
+          <p class="closed-note">Tin tuyển dụng đã đóng và không còn nhận đơn ứng tuyển mới.</p>
+        }
+      </app-ui-card>
+
+      <div class="detail-grid">
+        <div class="detail-column">
+          <app-ui-card>
+            <h3>Mô tả công việc</h3>
+            <p class="long-text">{{ item.description || "Chưa có thông tin" }}</p>
+          </app-ui-card>
+          <app-ui-card>
+            <h3>Yêu cầu ứng viên</h3>
+            <p class="long-text">{{ item.requirements || "Chưa có thông tin" }}</p>
+          </app-ui-card>
+          <app-ui-card>
+            <h3>Kỹ năng yêu cầu</h3>
+            <div class="skills">
+              @for (skill of item.skills; track skill.skillId) {
+                <span class="skill">{{ skill.name }}</span>
+              } @empty {
+                <p>Chưa có kỹ năng được khai báo.</p>
+              }
+            </div>
+          </app-ui-card>
+        </div>
+
+        <div class="detail-column">
+          <app-ui-card>
+            <h3>Thông tin chung</h3>
+            <dl class="info-list">
+              <dt>Loại công việc</dt><dd>{{ jobTypeLabel(item.jobType) }}</dd>
+              <dt>Kinh nghiệm</dt><dd>{{ item.experience }}</dd>
+              <dt>Số lượng tuyển</dt><dd>{{ item.numberOfPositions }}</dd>
+              <dt>Địa điểm</dt><dd>{{ item.location }}</dd>
+              <dt>Mức lương</dt>
+              <dd>
+                @if (item.salaryMin !== null && item.salaryMax !== null) {
+                  {{ item.salaryMin | number }} – {{ item.salaryMax | number }} VNĐ
+                } @else if (item.salaryMin !== null) {
+                  Từ {{ item.salaryMin | number }} VNĐ
+                } @else if (item.salaryMax !== null) {
+                  Đến {{ item.salaryMax | number }} VNĐ
+                } @else {
+                  Thỏa thuận
+                }
+              </dd>
+              <dt>Ngày đăng</dt><dd>{{ item.createdAt | apiDate:'dd/MM/yyyy' }}</dd>
+              <dt>Hạn nộp</dt><dd>{{ item.deadline | apiDate:'dd/MM/yyyy':'calendar' }}</dd>
+            </dl>
+          </app-ui-card>
+          <app-ui-card>
+            <h3>Thông tin công ty</h3>
+            <dl class="info-list">
+              <dt>Tên công ty</dt><dd>{{ item.company.name }}</dd>
+              <dt>Địa chỉ</dt><dd>{{ item.company.address || "Chưa cập nhật" }}</dd>
+              <dt>Website</dt><dd>{{ item.company.website || "Chưa cập nhật" }}</dd>
+            </dl>
+            @if (item.company.description) {
+              <p class="long-text">{{ item.company.description }}</p>
+            }
+          </app-ui-card>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (selectedJob(); as selected) {
+    <app-close-job-dialog [jobTitle]="selected.title" [closing]="closing()" [closeError]="closeError()" [restoreFocusTo]="detailHeading" (cancelRequested)="cancelClose()" (confirmRequested)="confirmClose()" />
+  }
+</app-workspace-layout>

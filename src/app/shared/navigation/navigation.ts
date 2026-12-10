@@ -35,6 +35,10 @@ const recruiterJobs: LinkConfig = {
   label: 'Quản lý tin', path: '/recruiter/jobs', groups: ['/recruiter/jobs'],
 };
 
+const adminJobs: LinkConfig = {
+  label: "Quản lý tin tuyển dụng", path: "/admin/jobs", groups: ["/admin/jobs"],
+};
+
 export function hasRegisteredPrimaryRoute(routes: readonly Route[], path: string, prefix = ''): boolean {
   return routes.some(route => {
     if (route.outlet && route.outlet !== PRIMARY_OUTLET) return false;
@@ -59,6 +63,7 @@ export function createNavigationModel(
       account.push(...candidateAccount);
     }
     if (role === 'RECRUITER') primary.push(recruiterJobs);
+    if (role === 'ADMIN') primary.push(adminJobs);
     account.push(changePassword);
   }
 
@@ -91,7 +96,7 @@ export function createWorkspaceNavigationModel(
   const select = (links: readonly LinkConfig[]) => links.flatMap(link => byPath.get(link.path) ?? []);
   if (!signedIn || role !== 'RECRUITER') {
     const links = signedIn && role === 'CANDIDATE'
-      ? [dashboard, ...candidateAccount, jobs, ...candidatePrimary, home] : [dashboard, jobs, home];
+      ? [dashboard, ...candidateAccount, jobs, ...candidatePrimary, home] : signedIn && role === 'ADMIN' ? [dashboard, adminJobs, jobs, home] : [dashboard, jobs, home];
     return { ...navigation, primaryLinks: select(links), accountLinks: select([changePassword]) };
   }
 
