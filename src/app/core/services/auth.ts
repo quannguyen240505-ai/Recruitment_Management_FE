@@ -35,6 +35,15 @@ export class Auth {
       ? JSON.stringify([revision, id]) : null;
   }
 
+  getAdminSessionKey(): string | null {
+    const revision = this.credentialRevision();
+    const user = this.readSessionUser();
+    const token = this.getAccessToken();
+    const id = user?.['userId'];
+    return token && user?.['role'] === 'ADMIN' && typeof id === 'string' && id.trim()
+      ? JSON.stringify([revision, id, token]) : null;
+  }
+
   /** Stable account identity for recruiter-owned local drafts. */
   getRecruiterUserId(): string | null {
     const user = this.readSessionUser();
