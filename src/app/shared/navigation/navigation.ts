@@ -24,6 +24,7 @@ const jobs: LinkConfig = { label: 'Tìm việc', path: '/jobs/search', groups: [
 const dashboard: LinkConfig = { label: 'Tổng quan', path: '/dashboard' };
 const changePassword: LinkConfig = { label: 'Đổi mật khẩu', path: '/change-password' };
 const candidatePrimary: readonly LinkConfig[] = [
+  { label: 'Lịch phỏng vấn', path: '/candidate/interviews', groups: ['/candidate/interviews'] },
   { label: 'Việc làm đã lưu', path: '/candidate/favorites' },
   { label: 'Đơn ứng tuyển', path: '/candidate/applications', groups: ['/candidate/applications'] },
 ];
