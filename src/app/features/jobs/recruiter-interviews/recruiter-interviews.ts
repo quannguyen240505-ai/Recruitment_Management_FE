@@ -10,10 +10,11 @@ import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { PageState } from '../../../shared/ui/page-state/page-state';
 import { Pagination } from '../../../shared/ui/pagination/pagination';
 import { ApiDate } from '../../../shared/ui/api-date';
+import { InterviewActions } from '../interview-actions/interview-actions';
 
 @Component({
   selector: 'app-recruiter-interviews', standalone: true,
-  imports: [RouterLink, WorkspaceLayout, RecruitlyButton, PageState, Pagination, ApiDate],
+  imports: [RouterLink, WorkspaceLayout, RecruitlyButton, PageState, Pagination, ApiDate, InterviewActions],
   templateUrl: './recruiter-interviews.html', styleUrl: './recruiter-interviews.css',
 })
 export class RecruiterInterviews {
@@ -125,6 +126,10 @@ export class RecruiterInterviews {
     } else {
       this.error.set('Không thể tải lịch phỏng vấn. Vui lòng thử lại.');
     }
+  }
+
+  interviewSaved(row: RecruiterInterview): void {
+    if (this.sameSession() && this.interviewId() === row.interviewId) this.selected.set(row);
   }
 
   status(row: RecruiterInterviewListItem): string {

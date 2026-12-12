@@ -1,5 +1,8 @@
 
 import { ApiDate } from '../../../shared/ui/api-date';
+import { computed } from '@angular/core';
+import { InterviewActions, scheduleContext } from '../interview-actions/interview-actions';
+import { RecruiterInterview } from '../../../core/services/recruiter-interviews';
 import {
     HttpErrorResponse,
     HttpResponse
@@ -38,7 +41,7 @@ import { PageState } from '../../../shared/ui/page-state/page-state';
 @Component({
     selector: 'app-recruiter-application-detail',
     standalone: true,
-    imports: [RouterLink, ApiDate, WorkspaceLayout, RecruitlyButton, UiCard, PageState],
+    imports: [RouterLink, ApiDate, WorkspaceLayout, RecruitlyButton, UiCard, PageState, InterviewActions],
     templateUrl: './recruiter-application-detail.html',
     styleUrl: './recruiter-application-detail.css'
 })
@@ -65,6 +68,20 @@ export class RecruiterApplicationDetail {
     readonly application =
         signal<RecruiterApplicationDetailResponse | null>(null);
 
+    private readonly applicationSession = signal<string | null>(null);
+    readonly scheduling = computed(() => {
+        const key = this.auth.getRecruiterSessionKey?.();
+        const row = this.application();
+        return key && key === this.applicationSession() && row?.jobId === this.jobId && row?.applicationId === this.applicationId
+            ? scheduleContext(row) : null;
+    });
+
+    interviewCreated(row: RecruiterInterview): void {
+        if (this.scheduling()?.jobId !== row.jobId || this.scheduling()?.applicationId !== row.applicationId) return;
+        this.load();
+        void this.router.navigate(['/recruiter/interviews', row.interviewId]);
+    }
+
     constructor() {
         this.route.paramMap
             .pipe(takeUntilDestroyed(this.destroyRef))
@@ -82,6 +99,7 @@ export class RecruiterApplicationDetail {
     }
 
     load(): void {
+        this.applicationSession.set(this.auth.getRecruiterSessionKey?.() ?? null);
         this.activeRequest?.unsubscribe();
         this.activeDownloadRequest?.unsubscribe();
 

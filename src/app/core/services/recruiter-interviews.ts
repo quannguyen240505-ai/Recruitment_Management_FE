@@ -33,6 +33,13 @@ export interface RecruiterInterviewPage {
   totalCount: number;
 }
 
+export interface InterviewSchedulePayload {
+  scheduledAtUtc: string;
+  mode: 'ONLINE' | 'OFFLINE';
+  meetingLink: string | null;
+  location: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class RecruiterInterviewsService {
   private readonly http = inject(HttpClient);
@@ -41,6 +48,18 @@ export class RecruiterInterviewsService {
   list(page = 1, pageSize = 10): Observable<RecruiterInterviewPage> {
     const params = new HttpParams().set('page', page).set('pageSize', pageSize);
     return this.http.get<RecruiterInterviewPage>(this.url, { params });
+  }
+
+  create(jobId: string, applicationId: string, body: InterviewSchedulePayload & { expectedApplicationVersion: number }): Observable<RecruiterInterview> {
+    return this.http.post<RecruiterInterview>(`${environment.apiUrl}/recruiter/jobs/${encodeURIComponent(jobId)}/applications/${encodeURIComponent(applicationId)}/interview`, body);
+  }
+
+  reschedule(id: string, body: InterviewSchedulePayload & { expectedVersion: number }): Observable<RecruiterInterview> {
+    return this.http.patch<RecruiterInterview>(`${this.url}/${encodeURIComponent(id)}/schedule`, body);
+  }
+
+  recordResult(id: string, body: { resultNote: string; expectedVersion: number }): Observable<RecruiterInterview> {
+    return this.http.patch<RecruiterInterview>(`${this.url}/${encodeURIComponent(id)}/result`, body);
   }
 
   detail(id: string): Observable<RecruiterInterview> {

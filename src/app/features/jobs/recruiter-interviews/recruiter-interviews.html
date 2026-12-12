@@ -41,6 +41,7 @@
                 @if (row.resultRecordedAtUtc) { <p>Ghi nhận lúc: {{ row.resultRecordedAtUtc | apiDate:'dd/MM/yyyy HH:mm' }}</p> }
               } @else { <p>Chưa ghi nhận kết quả</p> }
             </section>
+            <app-interview-actions [interview]="row" (saved)="interviewSaved($event)" (refreshRequested)="reload()" />
             <div class="actions">
               <a recruitlyButton="secondary" [routerLink]="['/recruiter/jobs', row.jobId, 'applications', row.applicationId]">Xem hồ sơ ứng viên</a>
             </div>
