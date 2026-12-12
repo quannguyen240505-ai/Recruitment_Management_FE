@@ -35,6 +35,13 @@ export class Auth {
       ? JSON.stringify([revision, id]) : null;
   }
 
+  /** Identity of the authenticated Recruiter session, including credential changes. */
+  getRecruiterSessionKey(): string | null {
+    const revision = this.credentialRevision();
+    const id = this.getRecruiterUserId();
+    return id ? JSON.stringify([revision, id]) : null;
+  }
+
   /** Stable account identity for recruiter-owned local drafts. */
   getRecruiterUserId(): string | null {
     const user = this.readSessionUser();

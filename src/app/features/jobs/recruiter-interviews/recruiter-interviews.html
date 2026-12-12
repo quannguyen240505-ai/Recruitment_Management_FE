@@ -1,0 +1,72 @@
+<app-workspace-layout [contentOwnsSpacing]="true" pageTitle="Lịch phỏng vấn">
+  <div class="interviews-page">
+    <nav class="breadcrumbs" aria-label="Điều hướng">
+      <a routerLink="/recruiter/jobs">Quản lý tin</a><span>/</span>
+      @if (interviewId()) { <a routerLink="/recruiter/interviews">Lịch phỏng vấn</a><span>/ Chi tiết</span> }
+      @else { <span>Lịch phỏng vấn</span> }
+    </nav>
+    <div class="page-header">
+      <div><h1>{{ interviewId() ? 'Chi tiết lịch phỏng vấn' : 'Lịch phỏng vấn' }}</h1>
+        <p>Theo dõi lịch phỏng vấn và trạng thái xác nhận của ứng viên.</p></div>
+      <button type="button" recruitlyButton="secondary" [busy]="loading()"
+        [disabled]="loading() || !sameSession()" (click)="reload()">Làm mới</button>
+    </div>
+    @if (!sameSession()) {
+      <app-page-state kind="error" title="Phiên đăng nhập không còn hợp lệ" />
+    } @else {
+      @if (loading()) {
+        <app-page-state kind="loading" title="Đang tải lịch phỏng vấn..." />
+      } @else if (error()) {
+        <app-page-state kind="error" title="Không thể tải dữ liệu" [description]="error()"
+          actionLabel="Thử lại" (actionRequested)="reload()" />
+      } @else if (interviewId()) {
+        @if (selected(); as row) {
+          <article class="interview-card">
+            <div class="card-heading"><div><h2>{{ row.jobTitle }}</h2><p>{{ row.companyName }}</p><p>Ứng viên: {{ row.candidateName }}</p></div>
+              <span class="status" [class.confirmed]="row.confirmationStatus === 'CONFIRMED'">{{ status(row) }}</span></div>
+            <dl>
+              <dt>Thời gian</dt><dd>{{ row.scheduledAtUtc | apiDate:'dd/MM/yyyy HH:mm' }}</dd>
+              <dt>Hình thức</dt><dd>{{ row.mode === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp' }}</dd>
+              @if (row.mode === 'ONLINE') {
+                <dt>Liên kết phỏng vấn</dt><dd>@if (safeMeetingLink(row.meetingLink); as url) {
+                  <a [href]="url" target="_blank" rel="noopener noreferrer">Mở liên kết phỏng vấn</a>
+                } @else { Không có liên kết hợp lệ }</dd>
+              } @else { <dt>Địa điểm</dt><dd>{{ row.location || 'Chưa có địa điểm' }}</dd> }
+              @if (row.confirmedAtUtc) { <dt>Đã xác nhận lúc</dt><dd>{{ row.confirmedAtUtc | apiDate:'dd/MM/yyyy HH:mm' }}</dd> }
+            </dl>
+            <section class="result-panel" aria-label="Kết quả phỏng vấn">
+              <h2>Kết quả phỏng vấn</h2>
+              @if (row.hasResult) {
+                <p class="result-note">{{ row.resultNote || 'Không có ghi chú' }}</p>
+                @if (row.resultRecordedAtUtc) { <p>Ghi nhận lúc: {{ row.resultRecordedAtUtc | apiDate:'dd/MM/yyyy HH:mm' }}</p> }
+              } @else { <p>Chưa ghi nhận kết quả</p> }
+            </section>
+            <div class="actions">
+              <a recruitlyButton="secondary" [routerLink]="['/recruiter/jobs', row.jobId, 'applications', row.applicationId]">Xem hồ sơ ứng viên</a>
+            </div>
+          </article>
+        }
+        <a class="back" routerLink="/recruiter/interviews">Quay lại danh sách</a>
+      } @else if (!result()?.items?.length) {
+        <app-page-state kind="empty" title="Chưa có lịch phỏng vấn" description="Lịch phỏng vấn của các tin tuyển dụng do bạn quản lý sẽ xuất hiện tại đây." />
+      } @else {
+        <p class="count">Tổng cộng: {{ result()?.totalCount }} lịch</p>
+        <section class="interview-list" aria-label="Danh sách lịch phỏng vấn">
+          @for (row of result()?.items ?? []; track row.interviewId) {
+            <article class="interview-card">
+              <div class="card-heading"><div><h2>{{ row.jobTitle }}</h2><p>{{ row.companyName }}</p><p>Ứng viên: {{ row.candidateName }}</p></div>
+                <span class="status" [class.confirmed]="row.confirmationStatus === 'CONFIRMED'">{{ status(row) }}</span></div>
+              <p>{{ row.scheduledAtUtc | apiDate:'dd/MM/yyyy HH:mm' }} · {{ row.mode === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp' }}</p>
+              <p>{{ row.hasResult ? 'Đã ghi nhận kết quả' : 'Chưa ghi nhận kết quả' }}</p>
+              <div class="actions"><a recruitlyButton="secondary" [routerLink]="['/recruiter/interviews', row.interviewId]">Xem chi tiết</a></div>
+            </article>
+          }
+        </section>
+      }
+      @if (!interviewId()) {
+        <app-pagination [page]="page()" [totalPages]="totalPages()" [indexBase]="1"
+          [busy]="loading()" [disabled]="!!error()" (pageChange)="goToPage($event)" />
+      }
+    }
+  </div>
+</app-workspace-layout>

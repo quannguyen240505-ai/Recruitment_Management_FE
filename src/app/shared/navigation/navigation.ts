@@ -32,6 +32,7 @@ const candidateAccount: readonly LinkConfig[] = [
   { label: 'Hồ sơ cá nhân', path: '/candidate/profile' },
   { label: 'Quản lý CV', path: '/candidate/cvs' },
 ];
+const recruiterInterviews: LinkConfig = { label: 'Lịch phỏng vấn', path: '/recruiter/interviews', groups: ['/recruiter/interviews'] };
 const recruiterJobs: LinkConfig = {
   label: 'Quản lý tin', path: '/recruiter/jobs', groups: ['/recruiter/jobs'],
 };
@@ -59,7 +60,7 @@ export function createNavigationModel(
       primary.push(...candidatePrimary);
       account.push(...candidateAccount);
     }
-    if (role === 'RECRUITER') primary.push(recruiterJobs);
+    if (role === 'RECRUITER') primary.push(recruiterJobs, recruiterInterviews);
     account.push(changePassword);
   }
 
@@ -107,7 +108,7 @@ export function createWorkspaceNavigationModel(
     path: applicationsPath,
     groups: [applicationsPath],
   }, 'recruiter/jobs/:jobId/applications', currentPath) : [];
-  const primaryLinks = [...select([dashboard, recruiterJobs]), ...createLink, ...scopedLinks, ...select([jobs, home])];
+  const primaryLinks = [...select([dashboard, recruiterJobs, recruiterInterviews]), ...createLink, ...scopedLinks, ...select([jobs, home])];
   const contextualActive = [...createLink, ...scopedLinks].some(link => link.active);
   return { ...navigation, primaryLinks: primaryLinks.map(link =>
     contextualActive && link.path === recruiterJobs.path ? { ...link, active: false } : link),

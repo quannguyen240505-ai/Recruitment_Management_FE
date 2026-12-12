@@ -4,6 +4,17 @@ import { roleGuard } from './core/guards/role-guard';
 import { candidateGuard } from './core/guards/candidate-guard';
 
 export const routes: Routes = [
+  // SCRUM-226: Recruiter interview list and detail
+  {
+    path: 'recruiter/interviews',
+    canActivate: [roleGuard],
+    loadComponent: () => import('./features/jobs/recruiter-interviews/recruiter-interviews').then(m => m.RecruiterInterviews)
+  },
+  {
+    path: 'recruiter/interviews/:interviewId',
+    canActivate: [roleGuard],
+    loadComponent: () => import('./features/jobs/recruiter-interviews/recruiter-interviews').then(m => m.RecruiterInterviews)
+  },
   // SCRUM-223: Candidate interview list and detail
   {
     path: 'candidate/interviews',
