@@ -8,6 +8,7 @@ export type ApplicationStatus =
     | 'CANCELLED';
 
 export interface RecruiterApplicationResponse {
+    statusVersion: number;
     applicationId: string;
     jobId: string;
     candidateId: string;
@@ -20,6 +21,7 @@ export interface RecruiterApplicationResponse {
 
 export interface RecruiterApplicationDetailResponse
     extends RecruiterApplicationResponse {
+    canScheduleInterview: boolean;
 
     jobTitle: string;
     candidatePhoneNumber: string | null;
@@ -67,9 +69,11 @@ export function getApplicationStatusLabel(
 export interface UpdateApplicationStatusRequest {
     expectedStatus: ApplicationStatus;
     targetStatus: ApplicationStatus;
+    expectedVersion: number;
 }
 
 export interface UpdateApplicationStatusResponse {
+    statusVersion: number;
     applicationId: string;
     jobId: string;
     previousStatus: ApplicationStatus;

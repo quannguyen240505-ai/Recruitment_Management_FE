@@ -68,7 +68,7 @@ export class RecruiterApplicationDetail {
     readonly updatingStatus = signal(false);
     readonly statusError = signal("");
     readonly statusSuccess = signal("");
-    readonly pendingTransition = signal<{ expectedStatus: ApplicationStatus; targetStatus: ApplicationStatus } | null>(null);
+    readonly pendingTransition = signal<{ expectedStatus: ApplicationStatus; targetStatus: ApplicationStatus; expectedVersion: number } | null>(null);
 
     readonly downloading = signal(false);
     readonly downloadError = signal('');
@@ -190,9 +190,15 @@ export class RecruiterApplicationDetail {
             item.jobId !== this.jobId || item.applicationId !== this.applicationId ||
             !canTransitionApplicationStatus(item.status, target)) return;
 
+        if (!Number.isSafeInteger(item.statusVersion) || item.statusVersion < 0) {
+            this.statusError.set("Phi\u00ean b\u1ea3n h\u1ed3 s\u01a1 kh\u00f4ng h\u1ee3p l\u1ec7. Vui l\u00f2ng t\u1ea3i l\u1ea1i.");
+            this.statusSuccess.set("");
+            return;
+        }
+
         this.statusError.set("");
         this.statusSuccess.set("");
-        this.pendingTransition.set({ expectedStatus: item.status, targetStatus: target });
+        this.pendingTransition.set({ expectedStatus: item.status, targetStatus: target, expectedVersion: item.statusVersion });
     }
 
     cancelStatusUpdate(): void {
@@ -203,9 +209,18 @@ export class RecruiterApplicationDetail {
         const item = this.application();
         const transition = this.pendingTransition();
         if (!item || !transition || this.loading() || this.updatingStatus() ||
-            item.jobId !== this.jobId || item.applicationId !== this.applicationId ||
+            item.jobId !== this.jobId || item.applicationId !== this.applicationId) return;
+
+        if (!Number.isSafeInteger(item.statusVersion) || item.statusVersion < 0 ||
+            item.statusVersion !== transition.expectedVersion ||
             item.status !== transition.expectedStatus ||
-            !canTransitionApplicationStatus(item.status, transition.targetStatus)) return;
+            !canTransitionApplicationStatus(item.status, transition.targetStatus)) {
+            this.pendingTransition.set(null);
+            this.statusSuccess.set("");
+            this.statusError.set("D\u1eef li\u1ec7u h\u1ed3 s\u01a1 \u0111\u00e3 thay \u0111\u1ed5i. Vui l\u00f2ng x\u00e1c nh\u1eadn l\u1ea1i.");
+            this.load();
+            return;
+        }
 
         this.statusError.set("");
         this.statusSuccess.set("");

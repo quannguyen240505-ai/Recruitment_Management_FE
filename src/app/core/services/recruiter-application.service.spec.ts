@@ -48,6 +48,8 @@ describe('RecruiterApplicationService - SCRUM-187', () => {
         `${listUrl}/A1`;
 
     const mockDetail: RecruiterApplicationDetailResponse = {
+        statusVersion: 0,
+        canScheduleInterview: false,
         applicationId: 'A1',
         jobId: 'J1',
         jobTitle: 'Backend Developer',
@@ -527,12 +529,14 @@ describe('RecruiterApplicationService - SCRUM-187', () => {
     it("should PATCH application status with the expected request body", () => {
         const body = {
             expectedStatus: "APPLIED",
-            targetStatus: "UNDER_REVIEW"
+            targetStatus: "UNDER_REVIEW",
+            expectedVersion: 0
         } as const;
         const response = {
             applicationId: "A1",
             jobId: "J1",
             previousStatus: "APPLIED",
+            statusVersion: 1,
             status: "UNDER_REVIEW",
             changedByUserId: "R1",
             changedAtUtc: "2026-12-09T10:30:00Z"
@@ -550,7 +554,8 @@ describe('RecruiterApplicationService - SCRUM-187', () => {
     it("should encode identifiers in status update URL", () => {
         service.updateApplicationStatus("job/001", "app/002", {
             expectedStatus: "APPLIED",
-            targetStatus: "UNDER_REVIEW"
+            targetStatus: "UNDER_REVIEW",
+            expectedVersion: 0
         }).subscribe();
         const req = http.expectOne(`${baseUrl}/job%2F001/applications/app%2F002/status`);
         expect(req.request.method).toBe("PATCH");
@@ -560,7 +565,8 @@ describe('RecruiterApplicationService - SCRUM-187', () => {
     it("should attach Bearer JWT to status update request", () => {
         service.updateApplicationStatus("J1", "A1", {
             expectedStatus: "APPLIED",
-            targetStatus: "UNDER_REVIEW"
+            targetStatus: "UNDER_REVIEW",
+            expectedVersion: 0
         }).subscribe();
         const req = http.expectOne(`${detailUrl}/status`);
         expect(req.request.headers.get("Authorization")).toBe("Bearer test-access-token");
@@ -572,7 +578,8 @@ describe('RecruiterApplicationService - SCRUM-187', () => {
             let receivedStatus = -1;
             service.updateApplicationStatus("J1", "A1", {
                 expectedStatus: "APPLIED",
-                targetStatus: "UNDER_REVIEW"
+                targetStatus: "UNDER_REVIEW",
+                expectedVersion: 0
             }).subscribe({
                 error: (error: HttpErrorResponse) => receivedStatus = error.status
             });
@@ -586,7 +593,8 @@ describe('RecruiterApplicationService - SCRUM-187', () => {
         let receivedStatus = -1;
         service.updateApplicationStatus("J1", "A1", {
             expectedStatus: "APPLIED",
-            targetStatus: "UNDER_REVIEW"
+            targetStatus: "UNDER_REVIEW",
+            expectedVersion: 0
         }).subscribe({
             error: (error: HttpErrorResponse) => receivedStatus = error.status
         });
