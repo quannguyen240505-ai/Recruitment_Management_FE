@@ -1,9 +1,22 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth-guard';
+import { adminGuard } from './core/guards/admin-guard';
 import { roleGuard } from './core/guards/role-guard';
 import { candidateGuard } from './core/guards/candidate-guard';
 
 export const routes: Routes = [
+  // SCRUM-244: admin user management
+  { path: 'admin/users', canActivate: [adminGuard],
+    loadComponent: () => import('./features/admin/users/admin-users').then(m => m.AdminUsers) },
+  // SCRUM-232/235/238/241: notifications belong to the authenticated recipient.
+  {
+    path: 'notifications', canActivate: [authGuard],
+    loadComponent: () => import('./features/notifications/notification-center').then(m => m.NotificationCenter)
+  },
+  {
+    path: 'notifications/:notificationId', canActivate: [authGuard],
+    loadComponent: () => import('./features/notifications/notification-center').then(m => m.NotificationCenter)
+  },
   // SCRUM-174: Candidate favorites
   {
     path: 'candidate/favorites',

@@ -35,6 +35,15 @@ export class Auth {
       ? JSON.stringify([revision, id]) : null;
   }
 
+  /** Opaque, reactive identity of the current credential session, for all roles. */
+  getAuthenticatedSessionKey(): string | null {
+    const revision = this.credentialRevision();
+    const user = this.readSessionUser();
+    const id = user?.['userId'];
+    return this.isAuthenticated() && this.hasAccessToken() && typeof id === 'string' && id.trim()
+      ? JSON.stringify([revision, id]) : null;
+  }
+
   /** Stable account identity for recruiter-owned local drafts. */
   getRecruiterUserId(): string | null {
     const user = this.readSessionUser();
