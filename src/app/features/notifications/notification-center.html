@@ -1,0 +1,56 @@
+<app-workspace-layout pageTitle="Thông báo" [contentOwnsSpacing]="true">
+  <div class="notification-page">
+    <div class="page-heading">
+      <div>
+        @if (notificationId()) {
+          <a class="back-link" routerLink="/notifications">← Tất cả thông báo</a>
+        }
+        <h1>{{ notificationId() ? 'Chi tiết thông báo' : 'Thông báo' }}</h1>
+        <p>Theo dõi các cập nhật về hồ sơ ứng tuyển và lịch phỏng vấn.</p>
+      </div>
+      <button type="button" recruitlyButton="secondary" [disabled]="loading()" [busy]="loading()" (click)="refresh()">Làm mới</button>
+    </div>
+    @if (loading()) {
+      <app-page-state kind="loading" title="Đang tải thông báo..." />
+    } @else if (error()) {
+      <app-page-state kind="error" title="Không thể tải thông báo" [description]="error()"
+        actionLabel="Thử lại" (actionRequested)="refresh()" />
+    } @else if (notificationId()) {
+      @if (detail(); as item) {
+        <article class="notification-card detail-card">
+          <span class="type-label">{{ typeLabel(item.type) }}</span>
+          <h2>{{ item.title }}</h2>
+          <time [attr.datetime]="item.createdAtUtc">{{ item.createdAtUtc | apiDate:'dd/MM/yyyy HH:mm' }}</time>
+          <p class="message">{{ item.message }}</p>
+          @if (canOpenApplication() && item.applicationId) {
+            <a recruitlyButton="primary" [routerLink]="['/candidate/applications', item.applicationId]">Xem hồ sơ ứng tuyển</a>
+          }
+        </article>
+      } @else {
+        <app-page-state kind="empty" title="Không tìm thấy thông báo" />
+      }
+    } @else if (items().length === 0) {
+      <app-page-state kind="empty" title="Bạn chưa có thông báo" description="Các cập nhật mới sẽ xuất hiện tại đây. Hãy làm mới để kiểm tra." />
+    } @else {
+      <div class="list-heading"><h2>Thông báo của bạn</h2><span>{{ totalCount() }} thông báo</span></div>
+      <section class="notification-list" aria-label="Danh sách thông báo">
+        @for (item of items(); track item.notificationId) {
+          <article class="notification-card">
+            <span class="notification-icon"><app-workspace-icon name="notification" /></span>
+            <div class="notification-content">
+              <div class="notification-meta"><span class="type-label">{{ typeLabel(item.type) }}</span>
+                <time [attr.datetime]="item.createdAtUtc">{{ item.createdAtUtc | apiDate:'dd/MM/yyyy HH:mm' }}</time></div>
+              <h3>{{ item.title }}</h3>
+              <p class="message preview">{{ item.message }}</p>
+              <a recruitlyButton="secondary" [routerLink]="['/notifications', item.notificationId]" [attr.aria-label]="'Xem chi tiết: ' + item.title">Xem chi tiết</a>
+            </div>
+          </article>
+        }
+      </section>
+    }
+    @if (!notificationId()) {
+      <app-pagination class="pagination" [page]="page()" [totalPages]="totalPages()" [busy]="loading()"
+        [disabled]="!!error()" (pageChange)="goToPage($event)" />
+    }
+  </div>
+</app-workspace-layout>

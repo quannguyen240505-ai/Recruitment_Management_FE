@@ -22,6 +22,8 @@ interface LinkConfig {
 const home: LinkConfig = { label: 'Trang chủ', path: '/' };
 const jobs: LinkConfig = { label: 'Tìm việc', path: '/jobs/search', groups: ['/jobs'] };
 const dashboard: LinkConfig = { label: 'Tổng quan', path: '/dashboard' };
+const notifications: LinkConfig = { label: 'Thông báo', path: '/notifications', groups: ['/notifications'] };
+const adminUsers: LinkConfig = { label: 'Quản lý tài khoản', path: '/admin/users' };
 const changePassword: LinkConfig = { label: 'Đổi mật khẩu', path: '/change-password' };
 const candidatePrimary: readonly LinkConfig[] = [
   { label: 'Việc làm đã lưu', path: '/candidate/favorites' },
@@ -53,7 +55,8 @@ export function createNavigationModel(
   const account: LinkConfig[] = [];
 
   if (signedIn) {
-    primary.push(dashboard);
+    primary.push(dashboard, notifications);
+    if (role === 'ADMIN') primary.push(adminUsers);
     if (role === 'CANDIDATE') {
       primary.push(...candidatePrimary);
       account.push(...candidateAccount);
@@ -91,7 +94,7 @@ export function createWorkspaceNavigationModel(
   const select = (links: readonly LinkConfig[]) => links.flatMap(link => byPath.get(link.path) ?? []);
   if (!signedIn || role !== 'RECRUITER') {
     const links = signedIn && role === 'CANDIDATE'
-      ? [dashboard, ...candidateAccount, jobs, ...candidatePrimary, home] : [dashboard, jobs, home];
+      ? [dashboard, ...candidateAccount, jobs, ...candidatePrimary, notifications, home] : role === 'ADMIN' ? [dashboard, adminUsers, notifications, jobs, home] : [dashboard, notifications, jobs, home];
     return { ...navigation, primaryLinks: select(links), accountLinks: select([changePassword]) };
   }
 
@@ -106,7 +109,7 @@ export function createWorkspaceNavigationModel(
     path: applicationsPath,
     groups: [applicationsPath],
   }, 'recruiter/jobs/:jobId/applications', currentPath) : [];
-  const primaryLinks = [...select([dashboard, recruiterJobs]), ...createLink, ...scopedLinks, ...select([jobs, home])];
+  const primaryLinks = [...select([dashboard, recruiterJobs]), ...createLink, ...scopedLinks, ...select([notifications, jobs, home])];
   const contextualActive = [...createLink, ...scopedLinks].some(link => link.active);
   return { ...navigation, primaryLinks: primaryLinks.map(link =>
     contextualActive && link.path === recruiterJobs.path ? { ...link, active: false } : link),
