@@ -59,6 +59,7 @@ describe('RecruiterApplications - SCRUM-187', () => {
             items: [
                 {
                     applicationId: 'A1',
+                    statusVersion: 0,
                     jobId: 'J1',
                     candidateId: 'C1',
                     candidateName: 'Alice Nguyen',

@@ -8,6 +8,7 @@ export type ApplicationStatus =
     | 'CANCELLED';
 
 export interface RecruiterApplicationResponse {
+    statusVersion: number;
     applicationId: string;
     jobId: string;
     candidateId: string;
@@ -20,6 +21,7 @@ export interface RecruiterApplicationResponse {
 
 export interface RecruiterApplicationDetailResponse
     extends RecruiterApplicationResponse {
+    canScheduleInterview: boolean;
 
     jobTitle: string;
     candidatePhoneNumber: string | null;
@@ -62,4 +64,43 @@ export function getApplicationStatusLabel(
     return APPLICATION_STATUS_OPTIONS.find(
         item => item.value === status
     )?.label ?? status;
+}
+
+export interface UpdateApplicationStatusRequest {
+    expectedStatus: ApplicationStatus;
+    targetStatus: ApplicationStatus;
+    expectedVersion: number;
+}
+
+export interface UpdateApplicationStatusResponse {
+    statusVersion: number;
+    applicationId: string;
+    jobId: string;
+    previousStatus: ApplicationStatus;
+    status: ApplicationStatus;
+    changedByUserId: string;
+    changedAtUtc: string;
+}
+
+// SCRUM-32: Allowed recruiter actions for the current workflow.
+export function getAllowedApplicationTransitions(
+    status: ApplicationStatus
+): ApplicationStatus[] {
+    switch (status) {
+        case "APPLIED":
+            return ["UNDER_REVIEW"];
+        case "UNDER_REVIEW":
+            return ["SHORTLISTED", "REJECTED"];
+        case "SHORTLISTED":
+            return ["REJECTED"];
+        default:
+            return [];
+    }
+}
+
+export function canTransitionApplicationStatus(
+    current: ApplicationStatus,
+    target: ApplicationStatus
+): boolean {
+    return getAllowedApplicationTransitions(current).includes(target);
 }
