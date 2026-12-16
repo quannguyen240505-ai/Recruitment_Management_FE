@@ -1,4 +1,7 @@
 <app-workspace-layout pageTitle="Tổng quan">
+  @if (isAdmin) {
+    <app-admin-dashboard />
+  } @else {
   <div class="overview">
     <div>
       <p class="context">{{ isRecruiter ? 'Nhà tuyển dụng' : isCandidate ? 'Ứng viên' : 'Tài khoản' }}</p>
@@ -95,5 +98,6 @@
     <a class="security-link" routerLink="/change-password" recruitlyButton="text">
       <app-workspace-icon name="lock" /> Đổi mật khẩu
     </a>
+  }
   }
 </app-workspace-layout>
