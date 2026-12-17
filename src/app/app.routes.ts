@@ -5,6 +5,9 @@ import { roleGuard } from './core/guards/role-guard';
 import { candidateGuard } from './core/guards/candidate-guard';
 
 export const routes: Routes = [
+  // SCRUM-229: admin company management
+  { path: 'admin/companies', canActivate: [adminGuard],
+    loadComponent: () => import('./features/admin/manage-companies/manage-companies').then(m => m.ManageCompanies) },
   // SCRUM-244: admin user management
   { path: 'admin/users', canActivate: [adminGuard],
     loadComponent: () => import('./features/admin/users/admin-users').then(m => m.AdminUsers) },
@@ -16,6 +19,28 @@ export const routes: Routes = [
   {
     path: 'notifications/:notificationId', canActivate: [authGuard],
     loadComponent: () => import('./features/notifications/notification-center').then(m => m.NotificationCenter)
+  },
+  // SCRUM-226: Recruiter interview list and detail
+  {
+    path: 'recruiter/interviews',
+    canActivate: [roleGuard],
+    loadComponent: () => import('./features/jobs/recruiter-interviews/recruiter-interviews').then(m => m.RecruiterInterviews)
+  },
+  {
+    path: 'recruiter/interviews/:interviewId',
+    canActivate: [roleGuard],
+    loadComponent: () => import('./features/jobs/recruiter-interviews/recruiter-interviews').then(m => m.RecruiterInterviews)
+  },
+  // SCRUM-223: Candidate interview list and detail
+  {
+    path: 'candidate/interviews',
+    canActivate: [candidateGuard],
+    loadComponent: () => import('./features/candidate/candidate-interviews/candidate-interviews').then(m => m.CandidateInterviews)
+  },
+  {
+    path: 'candidate/interviews/:interviewId',
+    canActivate: [candidateGuard],
+    loadComponent: () => import('./features/candidate/candidate-interviews/candidate-interviews').then(m => m.CandidateInterviews)
   },
   // SCRUM-174: Candidate favorites
   {

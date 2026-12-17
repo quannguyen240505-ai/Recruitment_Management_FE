@@ -1,0 +1,141 @@
+<app-workspace-layout pageTitle="Quản lý doanh nghiệp">
+  <header class="heading">
+    <h1>Quản lý doanh nghiệp</h1>
+  </header>
+
+  <form class="search" (submit)="$event.preventDefault(); submitSearch()">
+    <app-form-field #searchField="recruitlyField" controlId="company-search" label="Tên doanh nghiệp"
+      [error]="searchInput.touched && searchInput.invalid ? 'Tối đa 200 ký tự.' : null">
+      <input id="company-search" type="search" placeholder="Tìm theo tên" [formControl]="searchInput"
+        [attr.aria-invalid]="searchField.invalid()" [attr.aria-describedby]="searchField.describedBy()" />
+    </app-form-field>
+    <button type="submit" recruitlyButton="primary">Tìm kiếm</button>
+  </form>
+
+  <p class="feedback" role="status">{{ saved() ? 'Đã cập nhật thông tin doanh nghiệp.' : '' }}</p>
+
+  @let result = list();
+  @switch (result.kind) {
+    @case ('loading') {
+      <app-page-state kind="loading" title="Đang tải doanh nghiệp…" />
+    }
+    @case ('error') {
+      <app-page-state kind="error" title="Không tải được danh sách" [description]="result.message"
+        actionLabel="Thử lại" (actionRequested)="loadList()" />
+    }
+    @case ('ready') {
+      @if (result.data.items.length === 0) {
+        <app-page-state kind="empty" title="Không tìm thấy doanh nghiệp" />
+      } @else {
+        <app-table-frame label="Danh sách doanh nghiệp">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Tên doanh nghiệp</th>
+                <th scope="col">Website</th>
+                <th scope="col">Địa chỉ</th>
+                <th scope="col">Mô tả</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (company of result.data.items; track company.companyId) {
+                <tr>
+                  <th scope="row">
+                    <button type="button" recruitlyButton="text" (click)="openCompany(company.companyId)">
+                      {{ company.name }}
+                    </button>
+                  </th>
+                  <td>{{ company.website || '—' }}</td>
+                  <td>{{ company.address || '—' }}</td>
+                  <td>{{ company.description || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </app-table-frame>
+        <app-pagination [page]="result.data.page" [pageSize]="result.data.pageSize"
+          [totalPages]="totalPages(result.data)" [pageSizeOptions]="pageSizes"
+          [rangeLabel]="result.data.totalCount + ' doanh nghiệp'"
+          (pageChange)="changePage($event)" (pageSizeChange)="changePageSize($event)" />
+      }
+    }
+  }
+
+  <app-ui-dialog dialogId="admin-company" [open]="selectedId() !== null" [title]="dialogTitle()"
+    [busy]="saving()" (dismissRequested)="dismissDialog()">
+    @let companyDetail = detail();
+    @if (selectedId() !== null) {
+      @switch (mode()) {
+        @case ('detail') {
+          @switch (companyDetail.kind) {
+            @case ('loading') { <app-page-state kind="loading" title="Đang tải thông tin…" /> }
+            @case ('error') {
+              <app-page-state kind="error" title="Không tải được chi tiết" [description]="companyDetail.message"
+                actionLabel="Thử lại" (actionRequested)="loadDetail()" />
+            }
+            @case ('ready') {
+              <dl class="details">
+                @for (field of fields; track field.key) {
+                  <div>
+                    <dt>{{ field.label }}</dt>
+                    <dd>
+                      @let value = companyDetail.data[field.key];
+                      @if (field.key === 'website' && value && websiteLink(value); as href) {
+                        <a [href]="href" target="_blank" rel="noopener noreferrer">{{ value }}</a>
+                      } @else {
+                        {{ value || '—' }}
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
+            }
+          }
+        }
+        @case ('edit') {
+          @if (saveError()) { <p class="error" role="alert">{{ saveError() }}</p> }
+          <form #editor id="company-edit" class="editor" [formGroup]="form" (ngSubmit)="reviewChanges()">
+            @for (field of fields; track field.key) {
+              <app-form-field #control="recruitlyField" [controlId]="'company-' + field.key"
+                [label]="field.label" [required]="field.key === 'name'" [error]="fieldError(field)">
+                @if (field.key === 'description') {
+                  <textarea [id]="control.controlId()" rows="4" [formControlName]="field.key"
+                    [attr.aria-invalid]="control.invalid()" [attr.aria-describedby]="control.describedBy()"
+                    (input)="clearFieldError(field.key)"></textarea>
+                } @else {
+                  <input [id]="control.controlId()" [type]="field.key === 'website' ? 'url' : 'text'"
+                    [formControlName]="field.key" [attr.aria-required]="field.key === 'name' ? 'true' : null"
+                    [attr.aria-invalid]="control.invalid()" [attr.aria-describedby]="control.describedBy()"
+                    (input)="clearFieldError(field.key)" />
+                }
+              </app-form-field>
+            }
+          </form>
+        }
+        @case ('confirm') {
+          <p>Bạn có muốn lưu thay đổi cho <strong>{{ form.controls.name.value.trim() }}</strong>?</p>
+        }
+      }
+    }
+    <div class="actions" dialogFooter>
+      @switch (mode()) {
+        @case ('detail') {
+          <button type="button" recruitlyButton="secondary" (click)="dismissDialog()">Đóng</button>
+          @if (companyDetail.kind === 'ready') {
+            <button #editButton type="button" recruitlyButton="primary" (click)="edit(companyDetail.data)">Chỉnh sửa</button>
+          }
+        }
+        @case ('edit') {
+          <button type="button" recruitlyButton="secondary" (click)="dismissDialog()">Hủy</button>
+          <button type="submit" form="company-edit" recruitlyButton="primary">Lưu thay đổi</button>
+        }
+        @case ('confirm') {
+          <button #confirmBack type="button" recruitlyButton="secondary" [disabled]="saving()" (click)="dismissDialog()">Quay lại</button>
+          <button type="button" recruitlyButton="primary" [busy]="saving()" [disabled]="saving()" (click)="save()">
+            {{ saving() ? 'Đang lưu…' : 'Xác nhận lưu' }}
+          </button>
+        }
+      }
+    </div>
+  </app-ui-dialog>
+</app-workspace-layout>

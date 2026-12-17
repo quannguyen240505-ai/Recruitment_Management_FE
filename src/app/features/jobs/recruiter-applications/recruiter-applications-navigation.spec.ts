@@ -115,6 +115,8 @@ describe('Recruiter Applications Navigation - SCRUM-186', () => {
         return {
             statusVersion: 0,
             canScheduleInterview: false,
+            interviewId: null,
+            hasInterviewResult: false,
             applicationId,
             jobId,
             jobTitle: `Job ${jobId}`,

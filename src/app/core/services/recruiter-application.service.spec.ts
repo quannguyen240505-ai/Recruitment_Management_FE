@@ -50,6 +50,8 @@ describe('RecruiterApplicationService - SCRUM-187', () => {
     const mockDetail: RecruiterApplicationDetailResponse = {
         statusVersion: 0,
         canScheduleInterview: false,
+        interviewId: null,
+        hasInterviewResult: false,
         applicationId: 'A1',
         jobId: 'J1',
         jobTitle: 'Backend Developer',

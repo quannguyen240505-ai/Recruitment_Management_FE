@@ -113,7 +113,7 @@
                 </div>
             </div>
             <div class="application-status-actions">
-                @for (target of getAllowedTransitions(item.status); track target) {
+                @for (target of getAllowedTransitions(item.status, item.hasInterviewResult); track target) {
                     <button type="button"
                         [recruitlyButton]="target === 'REJECTED' ? 'danger' : 'primary'"
                         [disabled]="updatingStatus() || loading() || pendingTransition() !== null"
@@ -126,6 +126,24 @@
                 }
             </div>
         </app-ui-card>
+
+        @if (scheduling(); as context) {
+            <app-ui-card class="card">
+                <app-interview-actions [application]="context" (saved)="interviewCreated($event)" (refreshRequested)="load()" />
+            </app-ui-card>
+        }
+
+        @if (item.interviewId) {
+            <app-ui-card class="card">
+                <div class="section-heading">
+                    <div>
+                        <h2>Lịch phỏng vấn</h2>
+                        <p>{{ item.hasInterviewResult ? 'Đã ghi nhận kết quả phỏng vấn.' : 'Chưa ghi nhận kết quả phỏng vấn.' }}</p>
+                    </div>
+                </div>
+                <a recruitlyButton="secondary" [routerLink]="['/recruiter/interviews', item.interviewId]">Xem lịch phỏng vấn</a>
+            </app-ui-card>
+        }
 
         <!-- Application information -->
         <app-ui-card class="card">

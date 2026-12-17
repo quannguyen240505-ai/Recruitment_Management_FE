@@ -44,6 +44,23 @@ export class Auth {
       ? JSON.stringify([revision, id]) : null;
   }
 
+  /** Identity of the authenticated Recruiter session, including credential changes. */
+  getRecruiterSessionKey(): string | null {
+    const revision = this.credentialRevision();
+    const id = this.getRecruiterUserId();
+    return id ? JSON.stringify([revision, id]) : null;
+  }
+
+  /** Identity of the current Admin credential, including cross-tab token changes. */
+  getAdminSessionKey(): string | null {
+    const revision = this.credentialRevision();
+    const user = this.readSessionUser();
+    const token = this.getAccessToken();
+    const id = user?.['userId'];
+    return token && user?.['role'] === 'ADMIN' && typeof id === 'string' && id.trim()
+      ? JSON.stringify([revision, id, token]) : null;
+  }
+
   /** Stable account identity for recruiter-owned local drafts. */
   getRecruiterUserId(): string | null {
     const user = this.readSessionUser();

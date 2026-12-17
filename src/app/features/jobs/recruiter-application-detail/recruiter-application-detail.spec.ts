@@ -6,6 +6,7 @@ import {
 } from '@angular/common/http';
 
 import { Auth } from '../../../core/services/auth';
+import { RecruiterInterviewsService } from '../../../core/services/recruiter-interviews';
 
 import {
     ComponentFixture,
@@ -74,6 +75,8 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
         return {
             statusVersion: 0,
             canScheduleInterview: false,
+            interviewId: null,
+            hasInterviewResult: false,
             applicationId: 'A1',
             jobId: 'J1',
             jobTitle: 'Backend Developer',
@@ -157,6 +160,7 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
 
             providers: [
                 provideRouter([]),
+                { provide: RecruiterInterviewsService, useValue: { create: vi.fn() } },
                 {
                     provide: ActivatedRoute,
                     useValue: {
@@ -179,7 +183,7 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
                 {
                     provide: Auth,
                     useValue: {
-                        clearSession, isAuthenticated: () => true, currentRole: () => 'RECRUITER', getDisplayName: () => "", logout: vi.fn()
+                        clearSession, getRecruiterSessionKey: () => "qa-recruiter-session", isAuthenticated: () => true, currentRole: () => 'RECRUITER', getDisplayName: () => "", logout: vi.fn()
                     }
                 },
 
@@ -914,6 +918,65 @@ describe('RecruiterApplicationDetail - SCRUM-187', () => {
         setApplicationStatus(status);
         const buttons = Array.from(fixture.nativeElement.querySelectorAll("[data-transition]")) as HTMLButtonElement[];
         expect(buttons.map(button => button.getAttribute("data-transition"))).toEqual(expected);
+    });
+
+    it.each(["ACCEPTED", "REJECTED"] as const)("should finalize interview as %s after result", target => {
+        component.application.set({ ...mockDetail(), status: "INTERVIEW", statusVersion: 7,
+            interviewId: "int-1", hasInterviewResult: true });
+        fixture.detectChanges();
+        const buttons = Array.from(fixture.nativeElement.querySelectorAll("[data-transition]")) as HTMLButtonElement[];
+        expect(buttons.map(button => button.getAttribute("data-transition"))).toEqual(["ACCEPTED", "REJECTED"]);
+        updateApplicationStatus.mockReturnValue(of({ ...statusResponse("INTERVIEW", target), statusVersion: 8 }));
+        getApplicationDetail.mockReturnValue(of({ ...mockDetail(), status: target, statusVersion: 8,
+            interviewId: "int-1", hasInterviewResult: true }));
+        component.requestStatusUpdate(target);
+        component.confirmStatusUpdate();
+        expect(updateApplicationStatus).toHaveBeenCalledWith("J1", "A1", {
+            expectedStatus: "INTERVIEW", targetStatus: target, expectedVersion: 7
+        });
+        expect(component.application()?.status).toBe(target);
+        expect(component.application()?.statusVersion).toBe(8);
+    });
+
+    it("should block final decisions without a recorded interview result", () => {
+        component.application.set({ ...mockDetail(), status: "INTERVIEW", interviewId: "int-1" });
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelectorAll("[data-transition]").length).toBe(0);
+        component.requestStatusUpdate("ACCEPTED");
+        component.requestStatusUpdate("REJECTED");
+        component.confirmStatusUpdate();
+        expect(component.pendingTransition()).toBeNull();
+        expect(updateApplicationStatus).not.toHaveBeenCalled();
+    });
+
+    it("should revalidate the interview result before confirming a final decision", () => {
+        const row = { ...mockDetail(), status: "INTERVIEW" as const, statusVersion: 7,
+            interviewId: "int-1", hasInterviewResult: true };
+        component.application.set(row);
+        component.requestStatusUpdate("ACCEPTED");
+        expect(component.pendingTransition()).not.toBeNull();
+        const latest = { ...row, hasInterviewResult: false };
+        component.application.set(latest);
+        getApplicationDetail.mockReturnValue(of(latest));
+        component.confirmStatusUpdate();
+        expect(updateApplicationStatus).not.toHaveBeenCalled();
+        expect(component.pendingTransition()).toBeNull();
+        expect(component.statusError()).not.toBe("");
+    });
+
+    it("should expose scheduling only for an eligible shortlisted application", () => {
+        const row = { ...mockDetail(), status: "SHORTLISTED" as const, statusVersion: 3,
+            canScheduleInterview: true, interviewId: null };
+        getApplicationDetail.mockReturnValue(of(row));
+        component.load();
+        fixture.detectChanges();
+        expect(component.scheduling()).toEqual({ jobId: "J1", applicationId: "A1", statusVersion: 3 });
+        expect(fixture.nativeElement.querySelector("app-interview-actions")).not.toBeNull();
+        expect(fixture.nativeElement.querySelector("[data-transition=INTERVIEW]")).toBeNull();
+        component.application.set({ ...row, canScheduleInterview: false });
+        fixture.detectChanges();
+        expect(component.scheduling()).toBeNull();
+        expect(fixture.nativeElement.querySelector("app-interview-actions")).toBeNull();
     });
 
     it("should request confirmation when review button is clicked", () => {

@@ -94,6 +94,8 @@ describe('Recruiter Applications Routing - SCRUM-187', () => {
         return {
             statusVersion: 0,
             canScheduleInterview: false,
+            interviewId: null,
+            hasInterviewResult: false,
             applicationId,
             jobId,
             jobTitle: `Job ${jobId}`,

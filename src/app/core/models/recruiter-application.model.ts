@@ -22,6 +22,8 @@ export interface RecruiterApplicationResponse {
 export interface RecruiterApplicationDetailResponse
     extends RecruiterApplicationResponse {
     canScheduleInterview: boolean;
+    interviewId: string | null;
+    hasInterviewResult: boolean;
 
     jobTitle: string;
     candidatePhoneNumber: string | null;
@@ -84,7 +86,8 @@ export interface UpdateApplicationStatusResponse {
 
 // SCRUM-32: Allowed recruiter actions for the current workflow.
 export function getAllowedApplicationTransitions(
-    status: ApplicationStatus
+    status: ApplicationStatus,
+    hasInterviewResult = false
 ): ApplicationStatus[] {
     switch (status) {
         case "APPLIED":
@@ -93,6 +96,8 @@ export function getAllowedApplicationTransitions(
             return ["SHORTLISTED", "REJECTED"];
         case "SHORTLISTED":
             return ["REJECTED"];
+        case "INTERVIEW":
+            return hasInterviewResult === true ? ["ACCEPTED", "REJECTED"] : [];
         default:
             return [];
     }
@@ -100,7 +105,8 @@ export function getAllowedApplicationTransitions(
 
 export function canTransitionApplicationStatus(
     current: ApplicationStatus,
-    target: ApplicationStatus
+    target: ApplicationStatus,
+    hasInterviewResult = false
 ): boolean {
-    return getAllowedApplicationTransitions(current).includes(target);
+    return getAllowedApplicationTransitions(current, hasInterviewResult).includes(target);
 }

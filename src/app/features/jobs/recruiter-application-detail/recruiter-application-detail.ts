@@ -1,5 +1,8 @@
 
 import { ApiDate } from '../../../shared/ui/api-date';
+import { computed } from '@angular/core';
+import { InterviewActions, scheduleContext } from '../interview-actions/interview-actions';
+import { RecruiterInterview } from '../../../core/services/recruiter-interviews';
 import {
     HttpErrorResponse,
     HttpResponse
@@ -43,7 +46,7 @@ import { UiDialog } from '../../../shared/ui/dialog/ui-dialog';
 @Component({
     selector: 'app-recruiter-application-detail',
     standalone: true,
-    imports: [RouterLink, ApiDate, WorkspaceLayout, RecruitlyButton, UiCard, PageState, UiDialog],
+    imports: [RouterLink, ApiDate, WorkspaceLayout, RecruitlyButton, UiCard, PageState, UiDialog, InterviewActions],
     templateUrl: './recruiter-application-detail.html',
     styleUrl: './recruiter-application-detail.css'
 })
@@ -76,6 +79,20 @@ export class RecruiterApplicationDetail {
     readonly application =
         signal<RecruiterApplicationDetailResponse | null>(null);
 
+    private readonly applicationSession = signal<string | null>(null);
+    readonly scheduling = computed(() => {
+        const key = this.auth.getRecruiterSessionKey?.();
+        const row = this.application();
+        return key && key === this.applicationSession() && row?.jobId === this.jobId && row?.applicationId === this.applicationId
+            ? scheduleContext(row) : null;
+    });
+
+    interviewCreated(row: RecruiterInterview): void {
+        if (this.scheduling()?.jobId !== row.jobId || this.scheduling()?.applicationId !== row.applicationId) return;
+        this.load();
+        void this.router.navigate(['/recruiter/interviews', row.interviewId]);
+    }
+
     constructor() {
         this.route.paramMap
             .pipe(takeUntilDestroyed(this.destroyRef))
@@ -98,6 +115,7 @@ export class RecruiterApplicationDetail {
     }
 
     load(): void {
+        this.applicationSession.set(this.auth.getRecruiterSessionKey?.() ?? null);
         this.activeRequest?.unsubscribe();
         this.activeDownloadRequest?.unsubscribe();
 
@@ -171,8 +189,8 @@ export class RecruiterApplicationDetail {
         return getApplicationStatusLabel(status);
     }
 
-    getAllowedTransitions(status: ApplicationStatus): ApplicationStatus[] {
-        return getAllowedApplicationTransitions(status);
+    getAllowedTransitions(status: ApplicationStatus, hasInterviewResult: boolean): ApplicationStatus[] {
+        return getAllowedApplicationTransitions(status, hasInterviewResult === true);
     }
 
     getActionLabel(target: ApplicationStatus): string {
@@ -180,6 +198,7 @@ export class RecruiterApplicationDetail {
             case "UNDER_REVIEW": return "Xem xét hồ sơ";
             case "SHORTLISTED": return "Sơ tuyển";
             case "REJECTED": return "Từ chối";
+            case "ACCEPTED": return "Chấp nhận";
             default: return this.getStatusLabel(target);
         }
     }
@@ -188,7 +207,7 @@ export class RecruiterApplicationDetail {
         const item = this.application();
         if (!item || this.loading() || this.updatingStatus() || this.pendingTransition() ||
             item.jobId !== this.jobId || item.applicationId !== this.applicationId ||
-            !canTransitionApplicationStatus(item.status, target)) return;
+            !canTransitionApplicationStatus(item.status, target, item.hasInterviewResult === true)) return;
 
         if (!Number.isSafeInteger(item.statusVersion) || item.statusVersion < 0) {
             this.statusError.set("Phi\u00ean b\u1ea3n h\u1ed3 s\u01a1 kh\u00f4ng h\u1ee3p l\u1ec7. Vui l\u00f2ng t\u1ea3i l\u1ea1i.");
@@ -214,7 +233,7 @@ export class RecruiterApplicationDetail {
         if (!Number.isSafeInteger(item.statusVersion) || item.statusVersion < 0 ||
             item.statusVersion !== transition.expectedVersion ||
             item.status !== transition.expectedStatus ||
-            !canTransitionApplicationStatus(item.status, transition.targetStatus)) {
+            !canTransitionApplicationStatus(item.status, transition.targetStatus, item.hasInterviewResult === true)) {
             this.pendingTransition.set(null);
             this.statusSuccess.set("");
             this.statusError.set("D\u1eef li\u1ec7u h\u1ed3 s\u01a1 \u0111\u00e3 thay \u0111\u1ed5i. Vui l\u00f2ng x\u00e1c nh\u1eadn l\u1ea1i.");

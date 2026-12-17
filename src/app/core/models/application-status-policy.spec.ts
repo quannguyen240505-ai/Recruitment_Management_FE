@@ -37,7 +37,28 @@ describe("Application Status Policy - SCRUM-32", () => {
         expect(canTransitionApplicationStatus("APPLIED", "SHORTLISTED")).toBe(false);
     });
 
-    it("blocks interview action until interview integration is ready", () => {
+    it("blocks direct status transition to interview even after integration", () => {
         expect(canTransitionApplicationStatus("SHORTLISTED", "INTERVIEW")).toBe(false);
+        expect(canTransitionApplicationStatus("SHORTLISTED", "INTERVIEW", true)).toBe(false);
+    });
+
+    it("allows only final decisions after a recorded interview result", () => {
+        expect(getAllowedApplicationTransitions("INTERVIEW", true)).toEqual(["ACCEPTED", "REJECTED"]);
+        for (const target of statuses) {
+            expect(canTransitionApplicationStatus("INTERVIEW", target, true))
+                .toBe(target === "ACCEPTED" || target === "REJECTED");
+        }
+    });
+
+    it("blocks final interview decisions when result is missing or false", () => {
+        expect(getAllowedApplicationTransitions("INTERVIEW", false)).toEqual([]);
+        expect(canTransitionApplicationStatus("INTERVIEW", "ACCEPTED")).toBe(false);
+        expect(canTransitionApplicationStatus("INTERVIEW", "REJECTED", false)).toBe(false);
+    });
+
+    it("does not reopen terminal applications when an interview result exists", () => {
+        for (const status of ["ACCEPTED", "REJECTED", "CANCELLED"] as const) {
+            expect(getAllowedApplicationTransitions(status, true)).toEqual([]);
+        }
     });
 });
