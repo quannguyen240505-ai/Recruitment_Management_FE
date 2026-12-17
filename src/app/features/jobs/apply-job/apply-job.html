@@ -1,0 +1,60 @@
+<section class="apply-area" aria-label="Ứng tuyển công việc">
+  @if (viewer() === 'GUEST') {
+    <a recruitlyButton="primary" class="apply-button" routerLink="/login">Đăng nhập để ứng tuyển</a>
+    <p class="apply-help">Bạn cần đăng nhập tài khoản Ứng viên để gửi hồ sơ.</p>
+  } @else if (viewer() === 'OTHER') {
+    <p class="apply-help">Chỉ tài khoản Ứng viên mới được nộp hồ sơ ứng tuyển.</p>
+  } @else {
+    @if (checking()) {
+      <button recruitlyButton="primary" class="apply-button" type="button" disabled>Đang kiểm tra ứng tuyển...</button>
+    } @else if (existing(); as application) {
+      <div class="applied-state" role="status" tabindex="-1">
+        <strong>✓ Đã ứng tuyển</strong>
+        <span>Trạng thái: {{ statusLabel(application.status) }} · {{ application.appliedAtUtc | apiDate:'dd/MM/yyyy' }}</span>
+      </div>
+    } @else if (!available()) {
+      <button recruitlyButton="primary" class="apply-button" type="button" disabled>Đã ngừng nhận hồ sơ</button>
+      <p class="apply-help">Công việc đã đóng hoặc hết hạn ứng tuyển.</p>
+    } @else {
+      <button recruitlyButton="primary" class="apply-button" type="button" [disabled]="!!checkError()" (click)="openDialog()">Ứng tuyển ngay</button>
+    }
+    @if (checkError()) {
+      <p class="apply-error" role="alert">{{ checkError() }}</p>
+      <button recruitlyButton="secondary" type="button" (click)="refreshStatus()">Kiểm tra lại</button>
+    }
+    @if (success()) { <p class="apply-success" role="status">{{ success() }}</p> }
+  }
+</section>
+
+<app-ui-dialog #modal dialogId="apply-job" title="Xác nhận ứng tuyển"
+  description="Chọn một CV để nộp cho công việc này."
+  [open]="dialogOpen()" [busy]="submitting()" [initialFocus]="cancelApply"
+  (dismissRequested)="closeDialog()">
+  @if (dialogOpen()) {
+    @if (loadingCvs()) {
+      <app-page-state kind="loading" title="Đang tải danh sách CV..." />
+    } @else if (cvError()) {
+      <app-page-state kind="error" title="Không thể tải danh sách CV" [description]="cvError()" actionLabel="Thử tải lại" (actionRequested)="loadCvs()" />
+    } @else if (cvs().length === 0) {
+      <app-page-state kind="empty" title="Bạn chưa có CV để ứng tuyển." description="Tải CV lên trong mục Quản lý CV, sau đó quay lại công việc này.">
+        <a pageStateAction recruitlyButton="secondary" routerLink="/candidate/cvs">Đến trang Quản lý CV</a>
+      </app-page-state>
+    } @else {
+      <fieldset class="cv-options" [disabled]="submitting()">
+        <legend>CV của bạn</legend>
+        @for (cv of cvs(); track cv.cvId) {
+          <label class="cv-option" [class.selected]="selectedCvId() === cv.cvId">
+            <input type="radio" name="applyCv" [value]="cv.cvId" [checked]="selectedCvId() === cv.cvId" (change)="selectCv(cv.cvId)" />
+            <span class="cv-info"><strong>{{ cv.originalFileName }}</strong><small>Tải lên {{ cv.uploadedAtUtc | apiDate:'dd/MM/yyyy' }}</small></span>
+          </label>
+        }
+      </fieldset>
+      <p class="confirmation-text">CV đã chọn sẽ được gắn với đơn ứng tuyển. Bạn chỉ có thể ứng tuyển mỗi công việc một lần.</p>
+    }
+    @if (applyError()) { <p role="alert" class="apply-error">{{ applyError() }}</p> }
+  }
+  <div dialogFooter class="apply-dialog-actions">
+    <button #cancelApply type="button" recruitlyButton="secondary" [disabled]="submitting()" (click)="modal.requestDismiss('cancel')">Hủy</button>
+    <button type="button" recruitlyButton="primary" [busy]="submitting()" [disabled]="loadingCvs() || checking() || !!checkError() || !!cvError() || !selectedCvId() || submitting() || !available()" (click)="submit()">{{ submitting() ? 'Đang gửi hồ sơ...' : 'Xác nhận ứng tuyển' }}</button>
+  </div>
+</app-ui-dialog>

@@ -1,0 +1,56 @@
+<header class="site-header">
+  <div class="header-inner">
+    <a #brand class="brand" routerLink="/" aria-label="Recruitly – Trang chủ">
+      <span class="brand-icon" aria-hidden="true">R</span>
+      <span>Recruitly<small>Recruitment Platform</small></span>
+    </a>
+
+    <button #menuButton class="menu-toggle" type="button" recruitlyButton="secondary"
+      aria-controls="recruitly-navigation" [attr.aria-expanded]="menuOpen()"
+      (click)="toggleMenu()">
+      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="toggle-icon">
+        <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+      </svg>
+      Menu
+    </button>
+
+    <div class="navigation" id="recruitly-navigation" [class.is-open]="menuOpen()">
+      <nav aria-label="Điều hướng chính">
+        @for (link of model().primaryLinks; track link.path) {
+          <a [routerLink]="link.path" [class.active]="link.active"
+            [attr.aria-current]="link.current ? 'page' : null">{{ link.label }}</a>
+        }
+      </nav>
+
+      @if (model().signedIn) {
+        <div class="account">
+          <button #accountButton type="button" recruitlyButton="secondary"
+            [class.active]="accountOpen()" aria-controls="recruitly-account"
+            [attr.aria-expanded]="accountOpen()" (click)="accountOpen.update(open => !open)">
+            Tài khoản
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="toggle-icon chevron">
+              <path d="m5 8 5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <div id="recruitly-account" class="account-panel" [hidden]="!accountOpen()">
+            <nav aria-label="Tài khoản">
+              @for (link of model().accountLinks; track link.path) {
+                <a [routerLink]="link.path" [class.active]="link.active"
+                  [attr.aria-current]="link.current ? 'page' : null">{{ link.label }}</a>
+              }
+            </nav>
+            <button type="button" recruitlyButton="text" [disabled]="logoutPending()" [busy]="logoutPending()"
+              (click)="logoutRequested.emit()">Đăng xuất</button>
+          </div>
+        </div>
+      }
+    </div>
+
+    @if (!model().signedIn) {
+      <div class="auth-actions">
+        <a routerLink="/login" recruitlyButton="primary" buttonSize="auth">Đăng nhập</a>
+        <a routerLink="/register" recruitlyButton="primary" buttonSize="auth">Đăng ký</a>
+      </div>
+    }
+  </div>
+</header>

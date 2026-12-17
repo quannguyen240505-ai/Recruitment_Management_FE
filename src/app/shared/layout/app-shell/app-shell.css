@@ -1,0 +1,25 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  color: var(--color-text);
+  background: var(--color-page);
+  font-family: var(--font-ui);
+  line-height: 1.5;
+}
+
+.content { flex: 1 0 auto; min-width: 0; }
+
+.skip-link {
+  position: absolute;
+  z-index: 2;
+  inset: var(--space-2) auto auto var(--layout-gutter);
+  transform: translateY(calc(-100% - var(--space-2)));
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.skip-link:focus { transform: none; }

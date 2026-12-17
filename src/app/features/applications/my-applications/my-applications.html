@@ -1,0 +1,141 @@
+<app-workspace-layout [contentOwnsSpacing]="true" pageTitle="Đơn ứng tuyển">
+<div class="applications-page">
+
+    <!-- Tiêu đề trang -->
+    <nav class="page-navigation" aria-label="Điều hướng">
+        <a routerLink="/">Trang chủ</a>
+        <span>/</span>
+        <span>Lịch sử ứng tuyển</span>
+    </nav>
+
+    <div class="page-header">
+        <div>
+            <h1>Lịch sử ứng tuyển</h1>
+            <p>
+                Theo dõi các công việc bạn đã ứng tuyển
+                và trạng thái xử lý hồ sơ.
+            </p>
+        </div>
+
+        <button type="button" class="btn-refresh" recruitlyButton="secondary" [busy]="loading()" (click)="refresh()" [disabled]="loading()">
+            Làm mới
+        </button>
+    </div>
+
+    <!-- Điều hướng -->
+
+
+    <!-- Trạng thái đang tải -->
+    @if (loading()) {
+    <app-page-state kind="loading" title="Đang tải lịch sử ứng tuyển..." />
+    }
+
+    <!-- Trạng thái lỗi -->
+    @else if (error()) {
+    <app-page-state kind="error" title="Không thể tải dữ liệu" [description]="error()" actionLabel="Thử lại" (actionRequested)="refresh()" />
+    }
+
+    <!-- Chưa có hồ sơ -->
+    @else if (applications().length === 0) {
+    <app-page-state kind="empty" title="Bạn chưa có hồ sơ ứng tuyển" description="Hãy tìm kiếm công việc phù hợp và ứng tuyển để theo dõi tiến trình tại đây.">
+        <a pageStateAction routerLink="/jobs/search" recruitlyButton="primary">Tìm kiếm việc làm</a>
+    </app-page-state>
+    }
+
+    <!-- Danh sách ứng tuyển -->
+    @else {
+    <section class="applications-content">
+
+        <div class="list-header">
+            <h2>Hồ sơ đã ứng tuyển</h2>
+            <span class="total-count">
+                Tổng cộng: {{ totalCount() }} hồ sơ
+            </span>
+        </div>
+
+        <div class="applications-list">
+
+            @for (
+            application of applications();
+            track application.applicationId
+            ) {
+            <article class="application-card">
+
+                <div class="application-info">
+                    <h3>{{ application.jobTitle }}</h3>
+
+                    <p class="company-name">
+                        {{ displayCompanyName(application.companyName) }}
+                    </p>
+
+                    <div class="application-meta">
+                        <span>
+                            Ngày ứng tuyển:
+                            {{ application.appliedAtUtc | apiDate:'dd/MM/yyyy HH:mm' }}
+                        </span>
+
+                        <span>
+                            Mã hồ sơ:
+                            {{ application.applicationId }}
+                        </span>
+                    </div>
+
+                    <!-- SCRUM-197: Submitted CV information -->
+                    <div class="submitted-cv">
+                        <div class="cv-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                <polyline points="14 2 14 8 20 8" />
+                                <line x1="8" y1="13" x2="16" y2="13" />
+                                <line x1="8" y1="17" x2="16" y2="17" />
+                            </svg>
+                        </div>
+
+                        <div class="cv-content">
+                            <strong class="cv-label">CV đã nộp</strong>
+
+                            @if (application.cvId) {
+                            <span class="cv-reference" [attr.title]="application.cvId">
+                                {{ application.cvId }}
+                            </span>
+                            } @else {
+                            <span class="cv-unavailable">
+                                Không có thông tin CV
+                            </span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="application-actions">
+
+                    <span class="status-badge" [class]="getStatusClass(application.status)">
+                        {{ getStatusLabel(application.status) }}
+                    </span>
+
+                    <a class="btn-detail" recruitlyButton="secondary" [routerLink]="[
+                  '/candidate/applications',
+                  application.applicationId
+                ]">
+                        Xem chi tiết
+                    </a>
+
+                </div>
+
+            </article>
+            }
+
+        </div>
+
+
+
+    </section>
+    }
+
+    <app-pagination class="applications-pagination" [page]="page()" [totalPages]="totalPages()"
+        [indexBase]="1" [busy]="loading()" [disabled]="!!error()"
+        (pageChange)="goToPage($event)" />
+</div>
+</app-workspace-layout>

@@ -1,0 +1,215 @@
+<app-workspace-layout [contentOwnsSpacing]="true" pageTitle="Ứng viên theo tin">
+
+    <div class="page-content">
+        <a routerLink="/recruiter/jobs" class="back-link">
+            ← Quay lại tin tuyển dụng
+        </a>
+
+        <section class="page-heading">
+            <div>
+                <p class="eyebrow">QUẢN LÝ TUYỂN DỤNG</p>
+                <h1>Danh sách ứng viên</h1>
+
+                @if (jobTitle()) {
+                <p>{{ jobTitle() }}</p>
+                }
+            </div>
+
+            <button type="button" recruitlyButton="secondary" [disabled]="loading()" (click)="loadApplications()">
+                Làm mới
+            </button>
+        </section>
+
+        <section class="summary-grid">
+            <app-ui-card class="summary-card"><div class="summary-inner">
+                <div class="summary-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                </div>
+
+                <div class="summary-content">
+                    <span>Tổng hồ sơ theo bộ lọc</span>
+                    <strong>{{ totalCount() }}</strong>
+                </div></div></app-ui-card>
+
+            <app-ui-card class="summary-card"><div class="summary-inner">
+                <div class="summary-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="3" width="16" height="18" rx="2" />
+                        <path d="M8 8h8M8 12h8M8 16h5" />
+                    </svg>
+                </div>
+
+                <div class="summary-content">
+                    <span>Trang hiện tại</span>
+                    <strong>{{ currentPage() }}</strong>
+                </div></div></app-ui-card>
+        </section>
+
+        <app-ui-card class="applications-card">
+            <div class="table-heading">
+                <h2>Hồ sơ ứng viên</h2>
+                <p>Tìm kiếm và theo dõi hồ sơ ứng tuyển.</p>
+            </div>
+            <form class="filters" (ngSubmit)="applyFilters()">
+                <app-form-field class="field" controlId="search" label="Tìm kiếm ứng viên">
+
+                    <input id="search" name="search" type="search" maxlength="200" placeholder="Nhập tên hoặc email..."
+                        [ngModel]="search()" (ngModelChange)="search.set($event)" />
+                </app-form-field>
+
+                <app-form-field class="field" controlId="status" label="Trạng thái">
+
+                    <select id="status" name="status" [ngModel]="selectedStatus()"
+                        (ngModelChange)="selectedStatus.set($event)">
+
+                        <option value="ALL">Tất cả trạng thái</option>
+
+                        @for (status of statuses; track status.value) {
+                        <option [value]="status.value">
+                            {{ status.label }}
+                        </option>
+                        }
+                    </select>
+                </app-form-field>
+
+                <button type="submit" recruitlyButton="primary" [disabled]="loading()">
+                    Tìm kiếm
+                </button>
+
+                <button type="button" recruitlyButton="secondary" [disabled]="loading()" (click)="resetFilters()">
+                    Đặt lại
+                </button>
+            </form>
+
+            @if (loading()) {
+    <app-page-state
+        kind="loading"
+        title="Đang tải danh sách ứng viên..."
+        description="Vui lòng chờ trong giây lát.">
+    </app-page-state>
+} @else if (error()) {
+    <app-page-state
+        kind="error"
+        title="Không thể tải dữ liệu"
+        [description]="error()"
+        actionLabel="Thử lại"
+        (actionRequested)="loadApplications()">
+    </app-page-state>
+} @else if (items().length === 0) {
+    <app-page-state
+        kind="empty"
+        title="Không tìm thấy hồ sơ ứng tuyển"
+        description="Chưa có hồ sơ phù hợp với bộ lọc hiện tại."
+        actionLabel="Xóa bộ lọc"
+        (actionRequested)="resetFilters()">
+    </app-page-state>
+} @else {
+            <app-table-frame label="Danh sách hồ sơ ứng viên" [busy]="loading()">
+                <table>
+<caption class="visually-hidden">Danh sách hồ sơ ứng viên</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Ứng viên</th>
+                            <th scope="col">CV đã nộp</th>
+                            <th scope="col">Trạng thái</th>
+                            <th scope="col">Ngày ứng tuyển</th>
+                            <th scope="col">Thao tác</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @for (item of items(); track item.applicationId) {
+                        <tr>
+                            <td>
+                                <div class="candidate-info">
+                                    <div class="candidate-avatar" aria-hidden="true">
+                                        {{ item.candidateName.charAt(0).toUpperCase() }}
+                                    </div>
+
+                                    <div class="candidate-identity">
+                                        <strong class="candidate-name">
+                                            {{ item.candidateName }}
+                                        </strong>
+
+                                        <span class="candidate-email">
+                                            {{ item.candidateEmail }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td class="cv-cell">
+                                @if (item.cvId) {
+                                <div class="submitted-cv">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                                        aria-hidden="true">
+                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                        <polyline points="14 2 14 8 20 8" />
+                                        <line x1="8" y1="13" x2="16" y2="13" />
+                                        <line x1="8" y1="17" x2="16" y2="17" />
+                                    </svg>
+
+                                    <div class="cv-content">
+                                        <span class="cv-label">CV đã nộp</span>
+                                        <span class="cv-reference">
+                                            {{ item.cvId }}
+                                        </span>
+                                    </div>
+                                </div>
+                                } @else {
+                                <span class="cv-unavailable">
+                                    Không có thông tin CV
+                                </span>
+                                }
+                            </td>
+
+                            <td>
+                                <span class="status-badge" [attr.data-status]="item.status">
+                                    {{ getStatusLabel(item.status) }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {{ item.appliedAtUtc | apiDate:'dd/MM/yyyy HH:mm' }}
+                            </td>
+
+                            <td>
+                                <a recruitlyButton="primary" class="detail-link" [routerLink]="[
+                                    '/recruiter/jobs',
+                                    jobId,
+                                    'applications',
+                                    item.applicationId
+                                ]" [queryParams]="detailQueryParams">
+                                    Xem chi tiết
+                                </a>
+                            </td>
+                        </tr>
+                        }
+                    </tbody>
+                </table>
+</app-table-frame>
+            }
+
+            <app-pagination
+    [indexBase]="1"
+    [page]="currentPage()"
+    [totalPages]="totalPages()"
+    [pageSize]="pageSize()"
+    [pageSizeOptions]="[1, 5, 10, 20, 50]"
+    [busy]="loading()"
+    [disabled]="!!error()"
+    [rangeLabel]="'Hiển thị ' + startItem() + '–' + endItem() + ' trong ' + totalCount() + ' hồ sơ'"
+    (pageChange)="goToPage($event)"
+    (pageSizeChange)="changePageSize($event)">
+</app-pagination>
+        </app-ui-card>
+</div>
+</app-workspace-layout>

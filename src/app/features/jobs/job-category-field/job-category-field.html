@@ -1,0 +1,24 @@
+﻿<app-form-field [controlId]="controlId()" label="Danh mục công việc" [required]="true"
+  [error]="error()" #field="recruitlyField">
+  <select #categorySelect [id]="controlId()" required [disabled]="!canSelect()"
+    (change)="selectCategory(categorySelect.value)" (blur)="control().markAsTouched()"
+    [attr.aria-invalid]="field.invalid() ? 'true' : null"
+    [attr.aria-describedby]="field.describedBy()">
+    <option value="" [selected]="!control().value">Chọn danh mục</option>
+    @if (control().value && !hasCategory(control().value)) {
+      <option [value]="control().value" selected disabled>Danh mục đã lưu</option>
+    }
+    @for (category of categories(); track category.categoryId) {
+      <option [value]="category.categoryId" [selected]="control().value === category.categoryId">{{ category.name }}</option>
+    }
+  </select>
+  @if (state() === 'loading') {
+    <p role="status">Đang tải danh mục…</p>
+  } @else if (state() === 'error') {
+    <p class="field-error" role="alert">Không thể tải danh mục công việc.</p>
+    <button recruitlyButton="secondary" type="button" (click)="load()">Thử lại danh mục</button>
+  } @else if (!categories().length) {
+    <p role="status">Chưa có danh mục công việc.</p>
+    <button recruitlyButton="secondary" type="button" (click)="load()">Tải lại danh mục</button>
+  }
+</app-form-field>

@@ -1,0 +1,43 @@
+﻿<app-form-field [controlId]="controlId()" label="Kỹ năng yêu cầu" [required]="true"
+  hint="Tìm trong danh mục và chọn ít nhất một kỹ năng."
+  [error]="error() ? 'Vui lòng chọn ít nhất một kỹ năng.' : null" #field="recruitlyField">
+  @if (selection().length) {
+    <ul class="selection" aria-label="Kỹ năng đã chọn">
+      @for (skill of selection(); track skill.skillId) {
+        <li>
+          <button recruitlyButton="secondary" type="button"
+            [attr.aria-label]="'Bỏ kỹ năng ' + (skill.skillName || skill.skillId)" (click)="remove(skill, query)">
+            {{ skill.skillName || skill.skillId }} <span aria-hidden="true">×</span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
+  <div class="search">
+    <input #query [id]="controlId()" type="search" placeholder="Tên kỹ năng"
+      [attr.aria-invalid]="field.invalid() ? 'true' : null" [attr.aria-describedby]="field.describedBy()"
+      (input)="resetSearch()" (keydown.enter)="$event.preventDefault(); search(query.value)">
+    <button recruitlyButton="secondary" type="button" (click)="search(query.value)">Tìm kỹ năng</button>
+  </div>
+
+  <p class="status" role="status" aria-atomic="true">
+    @switch (state()) {
+      @case ('loading') { Đang tìm kỹ năng… }
+      @case ('ready') {
+        @if (available().length) { Tìm thấy {{ available().length }} kỹ năng có thể thêm. }
+        @else { Không có kỹ năng phù hợp để thêm. }
+      }
+    }
+  </p>
+  @if (state() === 'error') {
+    <p class="field-error" role="alert">Không thể tải kỹ năng. Hãy bấm Tìm kỹ năng để thử lại.</p>
+  }
+  @if (available().length) {
+    <ul class="results" aria-label="Kết quả tìm kỹ năng">
+      @for (skill of available(); track skill.skillId) {
+        <li><button recruitlyButton="text" type="button" (click)="add(skill, query)">{{ skill.skillName }}</button></li>
+      }
+    </ul>
+  }
+</app-form-field>

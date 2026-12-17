@@ -1,0 +1,23 @@
+:host {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  box-sizing: border-box;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  overflow-wrap: anywhere;
+}
+
+:host(.outlined) { background: transparent; }
+h2 { margin: 0; font-size: var(--type-heading); line-height: 1.25; }
+.card-content { min-inline-size: 0; }
+.card-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); min-inline-size: 0; }
+.card-actions:empty { display: none; }
+
+@media (min-width: 768px) {
+  :host { padding: var(--space-6); }
+}

@@ -1,0 +1,27 @@
+<nav aria-label="Phân trang" [attr.aria-busy]="busy() ? 'true' : null">
+  <p class="page-summary" role="status">
+    @if (pageCount()) {
+      Trang {{ visiblePage() }} / {{ pageCount() }}
+      @if (rangeLabel()) { <span>{{ rangeLabel() }}</span> }
+    } @else { Không có trang kết quả }
+  </p>
+  <div class="controls">
+    @if (pageSize() !== undefined && sizeOptions().length) {
+      <label>
+        Số mục mỗi trang
+        <select [attr.aria-disabled]="blocked() ? 'true' : null"
+          (pointerdown)="blocked() && $event.preventDefault()"
+          (keydown)="blocked() && $event.key !== 'Tab' && $event.preventDefault()"
+          (change)="changeSize($event)">
+          @for (size of sizeOptions(); track size) { <option [value]="size" [selected]="size === pageSize()">{{ size }}</option> }
+        </select>
+      </label>
+    }
+    <div class="page-buttons">
+      <button type="button" recruitlyButton="secondary" [attr.aria-disabled]="!canGo(page() - 1)"
+        (click)="goTo(page() - 1)">Trước</button>
+      <button type="button" recruitlyButton="secondary" [attr.aria-disabled]="!canGo(page() + 1)"
+        (click)="goTo(page() + 1)">Tiếp</button>
+    </div>
+  </div>
+</nav>

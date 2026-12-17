@@ -1,0 +1,111 @@
+<app-public-workspace-layout #layout pageTitle="Tìm việc">
+  <div class="content">
+    @if (layout.publicView()) {    <nav class="breadcrumb" aria-label="Đường dẫn">
+      <a routerLink="/">Trang chủ</a><span aria-hidden="true">/</span>
+      <span aria-current="page">Việc làm</span>
+    </nav>
+    }
+    <div class="page-heading">
+      <h1>Tìm kiếm việc làm phù hợp</h1>
+      <p>Tìm vị trí tuyển dụng theo nhu cầu của bạn.</p>
+    </div>
+
+    <div class="layout">
+      <aside class="filter-card" aria-labelledby="filter-heading">
+        <app-ui-card>
+          <div class="section-heading">
+            <h2 id="filter-heading">Bộ lọc tìm kiếm</h2>
+            <button type="button" recruitlyButton="text" (click)="clearFilters()">Xóa lọc</button>
+          </div>
+          <form (ngSubmit)="search()" class="filter-form">
+            <app-form-field controlId="keyword" label="Từ khóa">
+              <input id="keyword" name="keyword" type="search" placeholder="Tên công việc, công ty..."
+                [(ngModel)]="filters.keyword" />
+            </app-form-field>
+            <app-form-field controlId="location" label="Địa điểm">
+              <input id="location" name="location" placeholder="Ví dụ: Quy Nhơn" [(ngModel)]="filters.location" />
+            </app-form-field>
+            <app-form-field controlId="jobType" label="Hình thức làm việc">
+              <select id="jobType" name="jobType" [(ngModel)]="filters.jobType">
+                <option value="">Tất cả hình thức</option>
+                <option value="FULL_TIME">Toàn thời gian</option>
+                <option value="PART_TIME">Bán thời gian</option>
+                <option value="INTERNSHIP">Thực tập</option>
+                <option value="CONTRACT">Hợp đồng</option>
+                <option value="FREELANCE">Freelance</option>
+              </select>
+            </app-form-field>
+            <app-form-field #experienceField="recruitlyField" controlId="experience" label="Kinh nghiệm của bạn (năm)"
+              hint="Hiển thị công việc yêu cầu số năm kinh nghiệm không vượt quá bạn.">
+              <input id="experience" name="experience" type="text" inputmode="numeric" maxlength="2"
+                placeholder="Ví dụ: 10 năm" [(ngModel)]="filters.experience"
+                [attr.aria-describedby]="experienceField.describedBy()" />
+            </app-form-field>
+            <app-form-field controlId="salaryMin" label="Mức lương tối thiểu mong muốn (VNĐ)">
+              <input id="salaryMin" name="salaryMin" type="text" inputmode="numeric" autocomplete="off"
+                placeholder="Ví dụ: 10.000.000" [value]="salaryDisplay" (input)="onSalaryInput($event)" />
+            </app-form-field>
+            <button type="submit" recruitlyButton="primary" [disabled]="loading()" [busy]="loading()">Tìm kiếm công việc</button>
+          </form>
+        </app-ui-card>
+      </aside>
+
+      <section class="results" aria-label="Kết quả tìm kiếm">
+        <div class="results-header">
+          <div>
+            <h2>Việc làm đang tuyển</h2>
+            @if (!loading() && !error()) {
+              <p>Tìm thấy {{ totalItems() }} công việc</p>
+            }
+          </div>
+          <button type="button" recruitlyButton="secondary" (click)="loadJobs()" [disabled]="loading()">Làm mới</button>
+        </div>
+
+        @if (loading() || error() || jobs().length === 0) {
+          <app-page-state
+            [kind]="loading() ? 'loading' : error() ? 'error' : 'empty'"
+            [title]="loading() ? 'Đang tìm kiếm công việc...' : error() ? 'Không thể tải dữ liệu' : 'Không tìm thấy công việc phù hợp'"
+            [description]="loading() ? 'Hệ thống đang tải dữ liệu tuyển dụng.' : error() || 'Hãy thử thay đổi từ khóa hoặc bộ lọc.'"
+            [actionLabel]="loading() ? undefined : error() ? 'Thử lại' : 'Xóa bộ lọc'"
+            (actionRequested)="error() ? loadJobs() : clearFilters()" />
+        } @else {
+          <div class="job-list">
+            @for (job of jobs(); track job.jobId) {
+              <article class="job-card">
+                <app-ui-card>
+                  <div class="job-top">
+                    <div class="company-icon" aria-hidden="true">{{ job.companyName.charAt(0).toUpperCase() }}</div>
+                    <div class="job-info">
+                      <h3><a [routerLink]="['/jobs', job.jobId]" [queryParams]="detailQueryParams">{{ job.title }}</a></h3>
+                      <p class="company-name">{{ displayCompanyName(job.companyName) }}</p>
+                      <p class="company-address">{{ companySubtitle(job) }}</p>
+                    </div>
+                  </div>
+                  <div class="job-tags">
+                    <span>{{ jobTypeLabel(job.jobType) }}</span>
+                    <span>{{ experienceLabel(job.experience) }}</span>
+                  </div>
+                  <div class="job-bottom" cardActions>
+                    <div class="compensation">
+                      <strong>{{ formatSalary(job.salaryMin, job.salaryMax) }}</strong>
+                      <p>Hạn nộp: {{ job.deadline | apiDate:'dd/MM/yyyy':'calendar' }}</p>
+                    </div>
+                    <div class="job-actions">
+                      <app-favorite-toggle [jobId]="job.jobId" />
+                      <a class="detail-link" recruitlyButton="primary" [routerLink]="['/jobs', job.jobId]" [queryParams]="detailQueryParams">Xem chi tiết</a>
+                    </div>
+                  </div>
+                </app-ui-card>
+              </article>
+            }
+          </div>
+        }
+
+        <!-- Keep the same shared component and its buttons mounted across all states. -->
+        <app-pagination [indexBase]="0" [page]="page()" [totalPages]="totalPages()"
+          [busy]="loading()" [disabled]="!!error() || jobs().length === 0"
+          (pageChange)="goToPage($event)" />
+      </section>
+    </div>
+  </div>
+</app-public-workspace-layout>

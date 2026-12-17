@@ -1,0 +1,11 @@
+:host{display:block}*{box-sizing:border-box}
+.container{width:min(var(--layout-max),calc(100% - 2 * var(--layout-gutter)));margin:auto;padding:var(--space-6) 0 var(--space-12)}
+.breadcrumb{display:flex;gap:var(--space-2);flex-wrap:wrap;color:var(--color-text-muted);font-size:var(--type-label)}.breadcrumb a{color:var(--color-primary-hover)}
+.intro{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);flex-wrap:wrap;margin:var(--space-6) 0}h1{font-size:var(--type-heading);margin:0}.sub{margin:var(--space-1) 0 0;color:var(--color-text-muted)}
+.list-summary{display:flex;justify-content:space-between;flex-wrap:wrap;gap:var(--space-2);margin-bottom:var(--space-4);font-size:var(--type-label);font-weight:600}.hint{color:var(--color-text-muted);font-weight:400}
+.saved-list{display:grid;gap:var(--space-3)}.saved-card{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4)}
+.identity{display:flex;align-items:flex-start;gap:var(--space-3);min-width:0}.identity-text{min-width:0;overflow-wrap:anywhere}.company-mark{display:grid;place-items:center;background:var(--color-selected-surface);color:var(--color-primary-hover);width:44px;height:44px;border-radius:var(--radius-control);flex:none;font-weight:700}.company{color:var(--color-text-muted);font-size:var(--type-label)}
+h2{font-size:1.125rem;margin:var(--space-1) 0 var(--space-2);line-height:1.4}.meta{display:flex;flex-wrap:wrap;gap:var(--space-2)}.meta span{background:var(--color-selected-surface);color:var(--color-primary-hover);padding:var(--space-1) var(--space-2);border-radius:var(--radius-control);font-size:var(--type-caption)}
+.actions{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;justify-content:flex-end}.status{padding:var(--space-1) var(--space-2);background:#ecfdf5;color:#166534;border-radius:var(--radius-control);font-size:var(--type-label)}.status.closed{background:var(--color-disabled-surface);color:var(--color-text-muted)}.inactive-note{color:var(--color-text-muted);font-size:var(--type-label)}
+@media(max-width:900px){.saved-card{flex-direction:column;align-items:stretch}.actions{justify-content:flex-start;border-top:1px solid var(--color-border);padding-top:var(--space-3)}}
+@media(max-width:390px){.actions{align-items:flex-start}.intro>button{width:100%}}
