@@ -15,6 +15,7 @@ describe("AdminJobDetailPage - SCRUM-20", () => {
   const getJobDetail = vi.fn();
   const closeJob = vi.fn();
   const clearSession = vi.fn();
+  const getAdminSessionKey = vi.fn();
 
   const openJob: AdminJobDetail = {
     jobId: "JOB-01", categoryId: "CAT-01", title: "Backend Developer",
@@ -32,6 +33,7 @@ describe("AdminJobDetailPage - SCRUM-20", () => {
 
   beforeEach(async () => {
     vi.resetAllMocks();
+    getAdminSessionKey.mockReturnValue('admin-session-A');
     params = new BehaviorSubject(convertToParamMap({ jobId: "JOB-01" }));
     getJobDetail.mockReturnValue(of(openJob));
     closeJob.mockReturnValue(of({ jobId: "JOB-01", status: "CLOSED", alreadyClosed: false }));
@@ -41,7 +43,7 @@ describe("AdminJobDetailPage - SCRUM-20", () => {
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { paramMap: params.asObservable() } },
         { provide: AdminJobService, useValue: { getJobDetail, closeJob } },
-        { provide: Auth, useValue: { clearSession, isAuthenticated: () => true, currentRole: () => "ADMIN", getDisplayName: () => "Admin", logout: vi.fn() } }
+        { provide: Auth, useValue: { clearSession, getAdminSessionKey, hasAccessToken: () => getAdminSessionKey() !== null, isAuthenticated: () => true, currentRole: () => "ADMIN", getDisplayName: () => "Admin", logout: vi.fn() } }
       ]
     }).compileComponents();
     vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
@@ -358,6 +360,87 @@ describe("AdminJobDetailPage - SCRUM-20", () => {
     expect(fixture.nativeElement.querySelector(".job-heading")).toBeNull();
     pending.next(openJob);
     pending.complete();
+  });
+
+
+  it.each([200, 401])("Session isolation: ignores old GET response %s after account change", status => {
+    const pending = new Subject<AdminJobDetail>();
+    getJobDetail.mockReturnValueOnce(pending);
+    component.loadJob();
+    expect(pending.observed).toBe(true);
+    getAdminSessionKey.mockReturnValue("admin-session-B");
+    if (status === 200) { pending.next(openJob); pending.complete(); }
+    else pending.error(new HttpErrorResponse({ status: 401 }));
+    expect(component.job()).toBeNull();
+    expect(component.loading()).toBe(false);
+    expect(clearSession).not.toHaveBeenCalled();
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(["/dashboard"], { replaceUrl: true });
+  });
+
+  it.each([200, 401])("Session isolation: ignores old PATCH response %s after account change", status => {
+    const pending = new Subject<AdminCloseJobResponse>();
+    closeJob.mockReturnValueOnce(pending);
+    component.openCloseModal();
+    component.confirmClose();
+    expect(pending.observed).toBe(true);
+    const calls = getJobDetail.mock.calls.length;
+    getAdminSessionKey.mockReturnValue("admin-session-B");
+    if (status === 200) { pending.next({ jobId: openJob.jobId, status: "CLOSED", alreadyClosed: false }); pending.complete(); }
+    else pending.error(new HttpErrorResponse({ status: 401 }));
+    expect(component.job()).toBeNull();
+    expect(component.selectedJob()).toBeNull();
+    expect(component.closing()).toBe(false);
+    expect(component.closeSuccess()).toBe("");
+    expect(getJobDetail).toHaveBeenCalledTimes(calls);
+    expect(clearSession).not.toHaveBeenCalled();
+  });
+
+  it("Session isolation: blocks stale close confirmation", () => {
+    component.openCloseModal();
+    getAdminSessionKey.mockReturnValue("admin-session-B");
+    component.confirmClose();
+    expect(closeJob).not.toHaveBeenCalled();
+    expect(component.selectedJob()).toBeNull();
+    expect(component.job()).toBeNull();
+  });
+
+  it("Session isolation: cancels GET after logout", () => {
+    fixture.detectChanges();
+    const pending = new Subject<AdminJobDetail>();
+    getJobDetail.mockReturnValueOnce(pending);
+    component.loadJob();
+    expect(pending.observed).toBe(true);
+    getAdminSessionKey.mockReturnValue(null);
+    window.dispatchEvent(new Event("storage"));
+    expect(pending.observed).toBe(false);
+    expect(component.job()).toBeNull();
+    expect(component.loading()).toBe(false);
+    expect(clearSession).not.toHaveBeenCalled();
+  });
+
+  it("Session isolation: cancels PATCH after logout", () => {
+    fixture.detectChanges();
+    const pending = new Subject<AdminCloseJobResponse>();
+    closeJob.mockReturnValueOnce(pending);
+    component.openCloseModal();
+    component.confirmClose();
+    expect(pending.observed).toBe(true);
+    getAdminSessionKey.mockReturnValue(null);
+    window.dispatchEvent(new Event("storage"));
+    expect(pending.observed).toBe(false);
+    expect(component.selectedJob()).toBeNull();
+    expect(component.closing()).toBe(false);
+    expect(clearSession).not.toHaveBeenCalled();
+  });
+
+  it("Session isolation: clears loaded detail after account change", () => {
+    fixture.detectChanges();
+    expect(component.job()).toEqual(openJob);
+    getAdminSessionKey.mockReturnValue("admin-session-B");
+    window.dispatchEvent(new Event("storage"));
+    expect(component.job()).toBeNull();
+    expect(component.selectedJob()).toBeNull();
+    expect(clearSession).not.toHaveBeenCalled();
   });
 
 });

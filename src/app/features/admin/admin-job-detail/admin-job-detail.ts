@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, signal } from "@angular/core";
+import { Component, DestroyRef, computed, effect, inject, signal } from "@angular/core";
 import { DecimalPipe } from "@angular/common";
 import { HttpErrorResponse } from "@angular/common/http";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
@@ -18,6 +18,7 @@ import { CloseJobDialog } from "../../jobs/recruiter-jobs/close-job-dialog/close
   selector: "app-admin-job-detail",
   standalone: true,
   imports: [RouterLink, DecimalPipe, WorkspaceLayout, RecruitlyButton, UiCard, PageState, ApiDate, CloseJobDialog],
+  host: { "(window:storage)": "checkSession()" },
   templateUrl: "./admin-job-detail.html",
   styleUrl: "./admin-job-detail.css"
 })
@@ -27,6 +28,8 @@ export class AdminJobDetailPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly sessionKey = this.auth.getAdminSessionKey();
+  private sessionEnded = false;
   private activeRequest?: Subscription;
   private closeRequest?: Subscription;
 
@@ -42,6 +45,7 @@ export class AdminJobDetailPage {
   readonly statusLabel = getAdminJobStatusLabel;
 
   constructor() {
+    effect(() => { this.checkSession(); });
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       this.closeRequest?.unsubscribe();
       this.closeRequest = undefined;
@@ -52,6 +56,26 @@ export class AdminJobDetailPage {
       this.jobId.set(params.get("jobId") ?? "");
       this.loadJob();
     });
+  }
+
+  protected checkSession(): boolean {
+    const current = this.auth.getAdminSessionKey();
+    if (this.sessionEnded) return false;
+    if (current !== null && current === this.sessionKey) return true;
+    this.sessionEnded = true;
+    this.activeRequest?.unsubscribe();
+    this.closeRequest?.unsubscribe();
+    this.activeRequest = undefined;
+    this.closeRequest = undefined;
+    this.job.set(null);
+    this.selectedJob.set(null);
+    this.loading.set(false);
+    this.closing.set(false);
+    this.error.set("");
+    this.closeError.set("");
+    this.closeSuccess.set("");
+    void this.router.navigate([this.auth.hasAccessToken() ? "/dashboard" : "/login"], { replaceUrl: true });
+    return false;
   }
 
   private redirectToLogin(): void {
@@ -71,6 +95,7 @@ export class AdminJobDetailPage {
   }
 
   loadJob(): void {
+    if (!this.checkSession()) return;
     const request = new Subscription();
     const previous = this.activeRequest;
     this.activeRequest = request;
@@ -95,6 +120,7 @@ export class AdminJobDetailPage {
       })
     ).subscribe({
       next: result => {
+        if (!this.checkSession()) return;
         if (this.activeRequest !== request) return;
         if (result.jobId !== id) {
           this.error.set("Phản hồi tin tuyển dụng không hợp lệ.");
@@ -103,6 +129,7 @@ export class AdminJobDetailPage {
         this.job.set(result);
       },
       error: (error: HttpErrorResponse) => {
+        if (!this.checkSession()) return;
         if (this.activeRequest !== request) return;
         this.error.set(this.errorMessage(error));
         if (error.status === 401) this.redirectToLogin();
@@ -118,6 +145,7 @@ export class AdminJobDetailPage {
   }
 
   openCloseModal(): void {
+    if (!this.checkSession()) return;
     const job = this.job();
     if (!job || this.loading() || this.closing() || this.selectedJob() || !this.canClose()) return;
     this.selectedJob.set(job);
@@ -132,6 +160,7 @@ export class AdminJobDetailPage {
   }
 
   confirmClose(): void {
+    if (!this.checkSession()) return;
     const job = this.selectedJob();
     if (!job || job.jobId !== this.jobId() || this.closing() || !canAdminCloseJob(job.status)) return;
     this.closing.set(true);
@@ -149,6 +178,7 @@ export class AdminJobDetailPage {
       })
     ).subscribe({
       next: response => {
+        if (!this.checkSession()) return;
         if (this.closeRequest !== request || this.jobId() !== job.jobId) return;
         this.selectedJob.set(null);
         if (response.jobId !== job.jobId || response.status !== "CLOSED") {
@@ -159,6 +189,7 @@ export class AdminJobDetailPage {
         this.loadJob();
       },
       error: (error: HttpErrorResponse) => {
+        if (!this.checkSession()) return;
         if (this.closeRequest !== request || this.jobId() !== job.jobId) return;
         this.closeError.set(this.errorMessage(error));
         if (error.status === 401) {

@@ -1,8 +1,8 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, Subscription } from 'rxjs';
 import { Auth } from '../../../core/services/auth';
 import { AdminDashboardService } from '../../../core/services/admin-dashboard.service';
 import { AdminDashboardStatistics } from '../../../core/models/admin-dashboard.model';
@@ -13,6 +13,7 @@ import { WorkspaceIcon } from '../../../shared/layout/workspace-layout/workspace
 
 @Component({
   selector: 'app-admin-dashboard',
+  host: { "(window:storage)": "checkSession()" },
   imports: [DecimalPipe, RecruitlyButton, UiCard, PageState, WorkspaceIcon],
   templateUrl: './admin-dashboard.html',
   styleUrl: './admin-dashboard.css',
@@ -22,6 +23,9 @@ export class AdminDashboard implements OnInit {
   private readonly service = inject(AdminDashboardService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly sessionKey = this.auth.getAdminSessionKey();
+  private sessionEnded = false;
+  private activeRequest?: Subscription;
 
   readonly statistics = signal<AdminDashboardStatistics | null>(null);
   readonly loading = signal(false);
@@ -39,11 +43,33 @@ export class AdminDashboard implements OnInit {
 
   get displayName(): string { return this.auth.getDisplayName(); }
 
+  constructor() {
+    effect(() => { this.checkSession(); });
+  }
+
+  protected checkSession(): boolean {
+    const current = this.auth.getAdminSessionKey();
+    if (this.sessionEnded) return false;
+    if (current !== null && current === this.sessionKey) return true;
+    this.sessionEnded = true;
+    this.activeRequest?.unsubscribe();
+    this.activeRequest = undefined;
+    this.statistics.set(null);
+    this.loading.set(false);
+    this.canRetry.set(false);
+    this.loadError.set("Phiên đăng nhập đã thay đổi.");
+    if (this.sessionKey !== null) {
+      void this.router.navigate([this.auth.hasAccessToken() ? "/dashboard" : "/login"], { replaceUrl: true });
+    }
+    return false;
+  }
+
   ngOnInit(): void {
     this.loadStatistics();
   }
 
   loadStatistics(): void {
+    if (!this.checkSession()) return;
     if (this.loading()) return;
     if (!this.auth.hasAccessToken() || this.auth.getCurrentRole() !== 'ADMIN') {
       this.statistics.set(null);
@@ -57,11 +83,12 @@ export class AdminDashboard implements OnInit {
     this.loadError.set('');
     this.canRetry.set(true);
 
-    this.service.getStatistics().pipe(
+    this.activeRequest = this.service.getStatistics().pipe(
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.loading.set(false)),
     ).subscribe({
       next: data => {
+        if (!this.checkSession()) return;
         if (this.auth.hasAccessToken() && this.auth.getCurrentRole() === 'ADMIN') {
           this.statistics.set(data);
         } else {
@@ -71,6 +98,7 @@ export class AdminDashboard implements OnInit {
         }
       },
       error: error => {
+        if (!this.checkSession()) return;
         this.statistics.set(null);
         if (error.status === 401) {
           this.canRetry.set(false);

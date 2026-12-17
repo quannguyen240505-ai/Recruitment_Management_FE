@@ -16,6 +16,7 @@ describe('AdminDashboard - SCRUM-75', () => {
   const getStatistics = vi.fn();
   const authMock = {
     hasAccessToken: vi.fn(),
+    getAdminSessionKey: vi.fn(),
     getCurrentRole: vi.fn(),
     getDisplayName: vi.fn(),
     clearSession: vi.fn(),
@@ -33,6 +34,7 @@ describe('AdminDashboard - SCRUM-75', () => {
   beforeEach(async () => {
     vi.resetAllMocks();
     authMock.hasAccessToken.mockReturnValue(true);
+    authMock.getAdminSessionKey.mockImplementation(() => authMock.hasAccessToken() && authMock.getCurrentRole() === 'ADMIN' ? 'admin-session-A' : null);
     authMock.getCurrentRole.mockReturnValue('ADMIN');
     authMock.getDisplayName.mockReturnValue('Admin QA');
     getStatistics.mockReturnValue(of(data));
@@ -47,6 +49,7 @@ describe('AdminDashboard - SCRUM-75', () => {
     }).compileComponents();
 
     router = TestBed.inject(Router);
+    vi.spyOn(router, "navigate").mockResolvedValue(true);
     fixture = TestBed.createComponent(AdminDashboard);
     component = fixture.componentInstance;
     root = fixture.nativeElement as HTMLElement;
@@ -287,4 +290,79 @@ describe('AdminDashboard - SCRUM-75', () => {
   });
 
   // TEST_METHODS
+
+  it.each([200, 401])("Session isolation: ignores old statistics response %s after account change", status => {
+    const navigate = vi.spyOn(router, "navigate").mockResolvedValue(true);
+    const pending = new Subject<AdminDashboardStatistics>();
+    getStatistics.mockReturnValue(pending);
+    fixture.detectChanges();
+    expect(pending.observed).toBe(true);
+    authMock.getAdminSessionKey.mockReturnValue("admin-session-B");
+    if (status === 200) { pending.next(data); pending.complete(); }
+    else pending.error({ status: 401 });
+    fixture.detectChanges();
+    expect(component.statistics()).toBeNull();
+    expect(component.loading()).toBe(false);
+    expect(component.canRetry()).toBe(false);
+    expect(authMock.clearSession).not.toHaveBeenCalled();
+    expect(root.querySelectorAll(".statistic-card")).toHaveLength(0);
+    expect(navigate).toHaveBeenCalledWith(["/dashboard"], { replaceUrl: true });
+  });
+
+  it("Session isolation: cancels pending statistics after logout", () => {
+    const navigate = vi.spyOn(router, "navigate").mockResolvedValue(true);
+    const pending = new Subject<AdminDashboardStatistics>();
+    getStatistics.mockReturnValue(pending);
+    fixture.detectChanges();
+    expect(pending.observed).toBe(true);
+    authMock.hasAccessToken.mockReturnValue(false);
+    authMock.getAdminSessionKey.mockReturnValue(null);
+    window.dispatchEvent(new Event("storage"));
+    expect(pending.observed).toBe(false);
+    expect(component.statistics()).toBeNull();
+    expect(component.loading()).toBe(false);
+    expect(component.canRetry()).toBe(false);
+    expect(authMock.clearSession).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(["/login"], { replaceUrl: true });
+  });
+
+  it("Session isolation: cancels pending statistics after account change", () => {
+    vi.spyOn(router, "navigate").mockResolvedValue(true);
+    const pending = new Subject<AdminDashboardStatistics>();
+    getStatistics.mockReturnValue(pending);
+    fixture.detectChanges();
+    expect(pending.observed).toBe(true);
+    authMock.getAdminSessionKey.mockReturnValue("admin-session-B");
+    window.dispatchEvent(new Event("storage"));
+    expect(pending.observed).toBe(false);
+    expect(component.statistics()).toBeNull();
+    expect(component.loading()).toBe(false);
+    expect(authMock.clearSession).not.toHaveBeenCalled();
+  });
+
+  it("Session isolation: clears loaded statistics after account change", () => {
+    vi.spyOn(router, "navigate").mockResolvedValue(true);
+    fixture.detectChanges();
+    expect(component.statistics()).toEqual(data);
+    authMock.getAdminSessionKey.mockReturnValue("admin-session-B");
+    window.dispatchEvent(new Event("storage"));
+    fixture.detectChanges();
+    expect(component.statistics()).toBeNull();
+    expect(root.querySelectorAll(".statistic-card")).toHaveLength(0);
+    expect(component.canRetry()).toBe(false);
+    expect(authMock.clearSession).not.toHaveBeenCalled();
+  });
+
+  it("Session isolation: blocks refresh from an obsolete session", () => {
+    vi.spyOn(router, "navigate").mockResolvedValue(true);
+    fixture.detectChanges();
+    const calls = getStatistics.mock.calls.length;
+    authMock.getAdminSessionKey.mockReturnValue("admin-session-B");
+    component.loadStatistics();
+    component.loadStatistics();
+    expect(getStatistics).toHaveBeenCalledTimes(calls);
+    expect(component.statistics()).toBeNull();
+    expect(authMock.clearSession).not.toHaveBeenCalled();
+  });
+
 });
