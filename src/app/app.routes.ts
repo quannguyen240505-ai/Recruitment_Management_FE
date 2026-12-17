@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth-guard';
 import { roleGuard } from './core/guards/role-guard';
+import { adminGuard } from './core/guards/admin-guard';
 import { candidateGuard } from './core/guards/candidate-guard';
 
 export const routes: Routes = [
@@ -67,6 +68,13 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/dashboard/dashboard/dashboard')
         .then(m => m.Dashboard)
+  },
+
+  {
+    path: 'admin/companies',
+    canActivate: [authGuard, adminGuard],
+    loadComponent: () =>
+      import('./features/admin/manage-companies/manage-companies').then(m => m.ManageCompanies)
   },
 
   // SCRUM-154: Recruiter - Create Job

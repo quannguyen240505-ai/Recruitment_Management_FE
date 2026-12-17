@@ -22,6 +22,7 @@ interface LinkConfig {
 const home: LinkConfig = { label: 'Trang chủ', path: '/' };
 const jobs: LinkConfig = { label: 'Tìm việc', path: '/jobs/search', groups: ['/jobs'] };
 const dashboard: LinkConfig = { label: 'Tổng quan', path: '/dashboard' };
+const adminCompanies: LinkConfig = { label: 'Quản lý doanh nghiệp', path: '/admin/companies' };
 const changePassword: LinkConfig = { label: 'Đổi mật khẩu', path: '/change-password' };
 const candidatePrimary: readonly LinkConfig[] = [
   { label: 'Việc làm đã lưu', path: '/candidate/favorites' },
@@ -59,6 +60,7 @@ export function createNavigationModel(
       account.push(...candidateAccount);
     }
     if (role === 'RECRUITER') primary.push(recruiterJobs);
+    if (role === 'ADMIN') primary.push(adminCompanies);
     account.push(changePassword);
   }
 
@@ -91,7 +93,7 @@ export function createWorkspaceNavigationModel(
   const select = (links: readonly LinkConfig[]) => links.flatMap(link => byPath.get(link.path) ?? []);
   if (!signedIn || role !== 'RECRUITER') {
     const links = signedIn && role === 'CANDIDATE'
-      ? [dashboard, ...candidateAccount, jobs, ...candidatePrimary, home] : [dashboard, jobs, home];
+      ? [dashboard, ...candidateAccount, jobs, ...candidatePrimary, home] : [dashboard, adminCompanies, jobs, home];
     return { ...navigation, primaryLinks: select(links), accountLinks: select([changePassword]) };
   }
 
