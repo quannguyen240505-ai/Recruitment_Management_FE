@@ -1,0 +1,82 @@
+<app-workspace-layout pageTitle="Quản lý tài khoản" [contentOwnsSpacing]="true">
+  <div class="users-page">
+    <div class="heading">
+      <div><h1>Quản lý tài khoản</h1><p>Tra cứu và quản lý quyền truy cập của người dùng Recruitly.</p></div>
+      <button type="button" recruitlyButton="secondary" [disabled]="busy()" (click)="refresh()">Làm mới</button>
+    </div>
+    @if (!current()) { <app-page-state kind="loading" title="Đang xác minh phiên đăng nhập..." /> }
+    @else {
+      @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+      @if (!selectedId()) {
+        <form class="filters" (submit)="$event.preventDefault(); applyFilters()">
+          <label>Tìm kiếm<input type="search" maxlength="200" placeholder="Tên, email, tên đăng nhập" [value]="draft().search" (input)="setFilter('search', $any($event.target).value)" /></label>
+          <label>Vai trò<select [value]="draft().role" (change)="setFilter('role', $any($event.target).value)">
+            <option value="">Tất cả</option><option value="ADMIN">Quản trị viên</option><option value="CANDIDATE">Ứng viên</option><option value="RECRUITER">Nhà tuyển dụng</option>
+          </select></label>
+          <label>Trạng thái<select [value]="draft().accountStatus" (change)="setFilter('accountStatus', $any($event.target).value)">
+            <option value="">Tất cả</option><option value="ACTIVE">Hoạt động</option><option value="LOCKED">Đã khóa</option><option value="DISABLED">Vô hiệu hóa</option>
+          </select></label>
+          <div class="actions"><button type="submit" recruitlyButton="primary" [disabled]="busy()">Tìm kiếm</button><button type="button" recruitlyButton="secondary" [disabled]="busy()" (click)="clearFilters()">Xóa lọc</button></div>
+        </form>
+        @if (busy()) { <app-page-state kind="loading" title="Đang tải tài khoản..." /> }
+        @else if (error()) { <app-page-state kind="error" title="Không thể tải danh sách" actionLabel="Thử lại" (actionRequested)="refresh()" /> }
+        @else if (items().length === 0) { <app-page-state kind="empty" title="Không tìm thấy tài khoản" description="Thử thay đổi bộ lọc." /> }
+        @else {
+          <section class="panel"><div class="heading"><h2>Danh sách tài khoản</h2><span>{{ total() }} tài khoản</span></div>
+            <div class="table-scroll" aria-label="Danh sách tài khoản"><table role="table" aria-label="Danh sách tài khoản">
+              <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Người dùng</th><th role="columnheader" scope="col">Vai trò</th><th role="columnheader" scope="col">Trạng thái</th><th role="columnheader" scope="col">Công ty</th><th role="columnheader" scope="col">Thao tác</th></tr></thead>
+              <tbody role="rowgroup">
+                @for (row of items(); track row.userId) {
+                  <tr role="row">
+                    <td role="cell" class="identity-cell"><strong>{{ row.fullName }}</strong><small>{{ row.email }}</small><small>{{ row.username }}</small></td>
+                    <td role="cell" class="role-cell"><span class="mobile-label" aria-hidden="true">Vai trò</span><span>{{ roleLabel(row.role) }}</span></td>
+                    <td role="cell" class="status-cell"><span class="mobile-label" aria-hidden="true">Trạng thái</span><span class="status" [class.locked]="row.accountStatus !== 'ACTIVE'">{{ statusLabel(row.accountStatus) }}</span></td>
+                    <td role="cell" class="company-cell"><span class="mobile-label" aria-hidden="true">Công ty</span><span>{{ row.companyName || '—' }}</span></td>
+                    <td role="cell" class="action-cell"><button type="button" recruitlyButton="secondary" (click)="openDetail(row.userId)" [attr.aria-label]="'Xem chi tiết ' + row.fullName">Chi tiết</button></td>
+                  </tr>
+                }
+              </tbody>
+            </table></div>
+          </section>
+        }
+        <app-pagination [page]="page()" [totalPages]="totalPages()" [busy]="busy()" [disabled]="!!error()" (pageChange)="goToPage($event)" />
+      } @else {
+        <button type="button" recruitlyButton="text" [disabled]="busy()" (click)="back()">← Danh sách tài khoản</button>
+        @if (detail(); as row) {
+          <section class="panel detail"><h2>{{ row.fullName }}</h2><dl>
+            <div><dt>Tên đăng nhập</dt><dd>{{ row.username }}</dd></div><div><dt>Email</dt><dd>{{ row.email }}</dd></div>
+            <div><dt>Vai trò</dt><dd>{{ roleLabel(row.role) }}</dd></div><div><dt>Trạng thái</dt><dd>{{ statusLabel(row.accountStatus) }}</dd></div>
+            <div><dt>Công ty</dt><dd>{{ row.companyName || '—' }}</dd></div><div><dt>Ngày tạo</dt><dd>{{ row.createdAtUtc | apiDate:'dd/MM/yyyy HH:mm' }}</dd></div>
+            <div><dt>Cập nhật</dt><dd>{{ (row.updatedAtUtc | apiDate:'dd/MM/yyyy HH:mm') || '—' }}</dd></div>
+          </dl>
+          @if (needsRefresh()) { <p>Cần làm mới tài khoản trước khi tiếp tục cập nhật.</p> }
+          @else if (!canManage()) { <p>Tài khoản này không hỗ trợ thao tác thay đổi.</p> }
+          @if (!editor()) {
+            <div class="actions">
+              @if (canManage()) { <button type="button" [recruitlyButton]="row.accountStatus === 'ACTIVE' ? 'danger' : 'primary'" [disabled]="busy()" (click)="beginStatus()">{{ row.accountStatus === 'ACTIVE' ? 'Khóa tài khoản' : 'Mở khóa tài khoản' }}</button> }
+              @if (canChangeRole()) { <button type="button" recruitlyButton="secondary" [disabled]="busy()" (click)="beginRole()">Đổi vai trò</button> }
+            </div>
+          } @else if (editor() === 'status') {
+            <section class="editor" aria-label="Xác nhận trạng thái"><h3>Xác nhận {{ row.accountStatus === 'ACTIVE' ? 'khóa' : 'mở khóa' }} tài khoản</h3><p>Thay đổi trạng thái có thể vô hiệu hóa phiên đăng nhập hiện tại của người dùng.</p>
+              <div class="actions"><button type="button" recruitlyButton="secondary" [disabled]="busy()" (click)="cancel()">Hủy</button><button type="button" recruitlyButton="primary" [disabled]="busy() || !canManage()" (click)="confirmStatus()">Xác nhận</button></div>
+            </section>
+          } @else {
+            <section class="editor" aria-label="Đổi vai trò"><h3>Đổi vai trò</h3><p>Không thể chuyển vai trò nếu tài khoản có dữ liệu nghiệp vụ không tương thích. Backend quyết định điều kiện cuối cùng.</p>
+              <label>Vai trò mới<select [disabled]="busy()" [value]="desiredRole()" (change)="selectRole($any($event.target).value)"><option value="">Chọn vai trò</option>@for (role of roles(); track role) { @if (role !== row.role) { <option [value]="role">{{ roleLabel(role) }}</option> } }</select></label>
+              @if (desiredRole() === 'RECRUITER') {
+                <label>Tìm công ty<input maxlength="200" [value]="companySearch()" (input)="companySearch.set($any($event.target).value)" /></label><button type="button" recruitlyButton="secondary" [disabled]="busy()" (click)="loadCompanies()">Tìm công ty</button>
+                <label>Công ty<select [disabled]="busy()" [value]="companyId()" (change)="companyId.set($any($event.target).value)"><option value="">Chọn công ty</option>@for (company of companies(); track company.companyId) { <option [value]="company.companyId">{{ company.name }}</option> }</select></label>
+                <app-pagination [page]="companyPage()" [totalPages]="companyPageCount()" [busy]="busy()" (pageChange)="loadCompanies($event)" />
+                @if (!busy() && !companies().length) { <p>Không có công ty khả dụng. Không thể chuyển sang Nhà tuyển dụng.</p> }
+              }
+              <div class="actions"><button type="button" recruitlyButton="secondary" [disabled]="busy()" (click)="cancel()">Hủy</button><button type="button" recruitlyButton="primary" [disabled]="busy() || !canConfirmRole()" (click)="confirmRole()">Xác nhận đổi vai trò</button></div>
+            </section>
+          }
+          </section>
+        } @else if (busy()) { <app-page-state kind="loading" title="Đang tải chi tiết..." /> }
+        @else { <app-page-state kind="error" title="Không thể tải chi tiết" actionLabel="Thử lại" (actionRequested)="refresh()" /> }
+      }
+    }
+  </div>
+</app-workspace-layout>

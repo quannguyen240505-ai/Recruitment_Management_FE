@@ -49,7 +49,7 @@ export class WorkspaceLayout {
       '/': 'home', '/dashboard': 'overview', '/jobs/search': 'search',
       '/candidate/profile': 'profile', '/candidate/cvs': 'document',
       '/candidate/favorites': 'bookmark', '/candidate/applications': 'applications',
-      '/recruiter/jobs': 'jobs', '/recruiter/jobs/create': 'add',
+      '/recruiter/jobs': 'jobs', '/recruiter/jobs/create': 'add', '/notifications': 'notification', '/admin/users': 'users',
     };
     return icons[path] ?? 'overview';
   }

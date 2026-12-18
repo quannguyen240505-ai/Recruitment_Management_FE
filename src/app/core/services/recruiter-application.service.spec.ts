@@ -48,6 +48,10 @@ describe('RecruiterApplicationService - SCRUM-187', () => {
         `${listUrl}/A1`;
 
     const mockDetail: RecruiterApplicationDetailResponse = {
+        statusVersion: 0,
+        canScheduleInterview: false,
+        interviewId: null,
+        hasInterviewResult: false,
         applicationId: 'A1',
         jobId: 'J1',
         jobTitle: 'Backend Developer',
@@ -522,4 +526,83 @@ describe('RecruiterApplicationService - SCRUM-187', () => {
             )
         );
     });
+
+    // SCRUM-32 - Application status update
+    it("should PATCH application status with the expected request body", () => {
+        const body = {
+            expectedStatus: "APPLIED",
+            targetStatus: "UNDER_REVIEW",
+            expectedVersion: 0
+        } as const;
+        const response = {
+            applicationId: "A1",
+            jobId: "J1",
+            previousStatus: "APPLIED",
+            statusVersion: 1,
+            status: "UNDER_REVIEW",
+            changedByUserId: "R1",
+            changedAtUtc: "2026-12-09T10:30:00Z"
+        };
+        let result: unknown;
+        service.updateApplicationStatus("J1", "A1", body)
+            .subscribe(value => result = value);
+        const req = http.expectOne(`${detailUrl}/status`);
+        expect(req.request.method).toBe("PATCH");
+        expect(req.request.body).toEqual(body);
+        req.flush(response);
+        expect(result).toEqual(response);
+    });
+
+    it("should encode identifiers in status update URL", () => {
+        service.updateApplicationStatus("job/001", "app/002", {
+            expectedStatus: "APPLIED",
+            targetStatus: "UNDER_REVIEW",
+            expectedVersion: 0
+        }).subscribe();
+        const req = http.expectOne(`${baseUrl}/job%2F001/applications/app%2F002/status`);
+        expect(req.request.method).toBe("PATCH");
+        req.flush({});
+    });
+
+    it("should attach Bearer JWT to status update request", () => {
+        service.updateApplicationStatus("J1", "A1", {
+            expectedStatus: "APPLIED",
+            targetStatus: "UNDER_REVIEW",
+            expectedVersion: 0
+        }).subscribe();
+        const req = http.expectOne(`${detailUrl}/status`);
+        expect(req.request.headers.get("Authorization")).toBe("Bearer test-access-token");
+        req.flush({});
+    });
+
+    it.each([400, 401, 403, 404, 409, 500])(
+        "should propagate status update HTTP %s error", status => {
+            let receivedStatus = -1;
+            service.updateApplicationStatus("J1", "A1", {
+                expectedStatus: "APPLIED",
+                targetStatus: "UNDER_REVIEW",
+                expectedVersion: 0
+            }).subscribe({
+                error: (error: HttpErrorResponse) => receivedStatus = error.status
+            });
+            const req = http.expectOne(`${detailUrl}/status`);
+            req.flush({ title: "Request failed" }, { status, statusText: "Request failed" });
+            expect(receivedStatus).toBe(status);
+        }
+    );
+
+    it("should propagate network errors during status update", () => {
+        let receivedStatus = -1;
+        service.updateApplicationStatus("J1", "A1", {
+            expectedStatus: "APPLIED",
+            targetStatus: "UNDER_REVIEW",
+            expectedVersion: 0
+        }).subscribe({
+            error: (error: HttpErrorResponse) => receivedStatus = error.status
+        });
+        const req = http.expectOne(`${detailUrl}/status`);
+        req.error(new ProgressEvent("error"));
+        expect(receivedStatus).toBe(0);
+    });
+
 });
