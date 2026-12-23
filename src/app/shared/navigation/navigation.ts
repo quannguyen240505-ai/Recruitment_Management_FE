@@ -24,6 +24,7 @@ const jobs: LinkConfig = { label: 'Tìm việc', path: '/jobs/search', groups: [
 const dashboard: LinkConfig = { label: 'Tổng quan', path: '/dashboard' };
 const notifications: LinkConfig = { label: 'Thông báo', path: '/notifications', groups: ['/notifications'] };
 const adminUsers: LinkConfig = { label: 'Quản lý tài khoản', path: '/admin/users' };
+const adminJobs: LinkConfig = { label: 'Quản lý tin tuyển dụng', path: '/admin/jobs', groups: ['/admin/jobs'] };
 const adminCompanies: LinkConfig = { label: 'Quản lý doanh nghiệp', path: '/admin/companies' };
 const changePassword: LinkConfig = { label: 'Đổi mật khẩu', path: '/change-password' };
 const candidatePrimary: readonly LinkConfig[] = [
@@ -59,7 +60,7 @@ export function createNavigationModel(
 
   if (signedIn) {
     primary.push(dashboard, notifications);
-    if (role === 'ADMIN') primary.push(adminUsers, adminCompanies);
+    if (role === 'ADMIN') primary.push(adminUsers, adminJobs, adminCompanies);
     if (role === 'CANDIDATE') {
       primary.push(...candidatePrimary);
       account.push(...candidateAccount);
@@ -97,7 +98,7 @@ export function createWorkspaceNavigationModel(
   const select = (links: readonly LinkConfig[]) => links.flatMap(link => byPath.get(link.path) ?? []);
   if (!signedIn || role !== 'RECRUITER') {
     const links = signedIn && role === 'CANDIDATE'
-      ? [dashboard, ...candidateAccount, jobs, ...candidatePrimary, notifications, home] : role === 'ADMIN' ? [dashboard, adminUsers, adminCompanies, notifications, jobs, home] : [dashboard, notifications, jobs, home];
+      ? [dashboard, ...candidateAccount, jobs, ...candidatePrimary, notifications, home] : role === 'ADMIN' ? [dashboard, adminUsers, adminJobs, adminCompanies, notifications, jobs, home] : [dashboard, notifications, jobs, home];
     return { ...navigation, primaryLinks: select(links), accountLinks: select([changePassword]) };
   }
 
