@@ -289,12 +289,12 @@ describe('AdminDashboard - SCRUM-75', () => {
     expect(root.querySelectorAll('.statistic-card')).toHaveLength(0);
   });
 
-  // TEST_METHODS
+
 
   it.each([200, 401])("Session isolation: ignores old statistics response %s after account change", status => {
-    const navigate = vi.spyOn(router, "navigate").mockResolvedValue(true);
     const pending = new Subject<AdminDashboardStatistics>();
-    getStatistics.mockReturnValue(pending);
+    const replacement = new Subject<AdminDashboardStatistics>();
+    getStatistics.mockReturnValueOnce(pending).mockReturnValue(replacement);
     fixture.detectChanges();
     expect(pending.observed).toBe(true);
     authMock.getAdminSessionKey.mockReturnValue("admin-session-B");
@@ -302,11 +302,13 @@ describe('AdminDashboard - SCRUM-75', () => {
     else pending.error({ status: 401 });
     fixture.detectChanges();
     expect(component.statistics()).toBeNull();
-    expect(component.loading()).toBe(false);
-    expect(component.canRetry()).toBe(false);
+    expect(component.loading()).toBe(true);
+    expect(component.canRetry()).toBe(true);
     expect(authMock.clearSession).not.toHaveBeenCalled();
     expect(root.querySelectorAll(".statistic-card")).toHaveLength(0);
-    expect(navigate).toHaveBeenCalledWith(["/dashboard"], { replaceUrl: true });
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(pending.observed).toBe(false);
+    expect(replacement.observed).toBe(true);
   });
 
   it("Session isolation: cancels pending statistics after logout", () => {
@@ -327,42 +329,49 @@ describe('AdminDashboard - SCRUM-75', () => {
   });
 
   it("Session isolation: cancels pending statistics after account change", () => {
-    vi.spyOn(router, "navigate").mockResolvedValue(true);
     const pending = new Subject<AdminDashboardStatistics>();
-    getStatistics.mockReturnValue(pending);
+    const replacement = new Subject<AdminDashboardStatistics>();
+    getStatistics.mockReturnValueOnce(pending).mockReturnValue(replacement);
     fixture.detectChanges();
     expect(pending.observed).toBe(true);
     authMock.getAdminSessionKey.mockReturnValue("admin-session-B");
     window.dispatchEvent(new Event("storage"));
     expect(pending.observed).toBe(false);
     expect(component.statistics()).toBeNull();
-    expect(component.loading()).toBe(false);
+    expect(component.loading()).toBe(true);
     expect(authMock.clearSession).not.toHaveBeenCalled();
+    expect(replacement.observed).toBe(true);
   });
 
   it("Session isolation: clears loaded statistics after account change", () => {
-    vi.spyOn(router, "navigate").mockResolvedValue(true);
     fixture.detectChanges();
     expect(component.statistics()).toEqual(data);
+    const replacement = new Subject<AdminDashboardStatistics>();
+    getStatistics.mockReturnValue(replacement);
     authMock.getAdminSessionKey.mockReturnValue("admin-session-B");
     window.dispatchEvent(new Event("storage"));
     fixture.detectChanges();
     expect(component.statistics()).toBeNull();
     expect(root.querySelectorAll(".statistic-card")).toHaveLength(0);
-    expect(component.canRetry()).toBe(false);
+    expect(component.canRetry()).toBe(true);
     expect(authMock.clearSession).not.toHaveBeenCalled();
+    const newData = { ...data, totalJobs: 23 };
+    replacement.next(newData);
+    replacement.complete();
+    fixture.detectChanges();
+    expect(component.statistics()).toEqual(newData);
+    expect(metric("totalJobs")).toBe("23");
   });
 
-  it("Session isolation: blocks refresh from an obsolete session", () => {
-    vi.spyOn(router, "navigate").mockResolvedValue(true);
+  it("Session isolation: starts only one refresh under the replacement session", () => {
     fixture.detectChanges();
     const calls = getStatistics.mock.calls.length;
+    getStatistics.mockReturnValue(new Subject<AdminDashboardStatistics>());
     authMock.getAdminSessionKey.mockReturnValue("admin-session-B");
     component.loadStatistics();
     component.loadStatistics();
-    expect(getStatistics).toHaveBeenCalledTimes(calls);
+    expect(getStatistics).toHaveBeenCalledTimes(calls + 1);
     expect(component.statistics()).toBeNull();
     expect(authMock.clearSession).not.toHaveBeenCalled();
   });
-
 });
