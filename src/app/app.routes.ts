@@ -4,7 +4,19 @@ import { roleGuard } from './core/guards/role-guard';
 import { adminGuard } from './core/guards/admin-guard';
 import { candidateGuard } from './core/guards/candidate-guard';
 
+
 export const routes: Routes = [
+  // SCRUM-20: Admin Job Management
+  {
+    path: "admin/jobs",
+    canActivate: [adminGuard],
+    loadComponent: () => import("./features/admin/admin-jobs/admin-jobs").then(m => m.AdminJobs)
+  },
+  {
+    path: "admin/jobs/:jobId",
+    canActivate: [adminGuard],
+    loadComponent: () => import("./features/admin/admin-job-detail/admin-job-detail").then(m => m.AdminJobDetailPage)
+  },
   // SCRUM-174: Candidate favorites
   {
     path: 'candidate/favorites',
