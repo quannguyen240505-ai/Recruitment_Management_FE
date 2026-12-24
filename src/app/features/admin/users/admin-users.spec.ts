@@ -24,7 +24,7 @@ describe('SCRUM-244 Admin Users', () => {
     list.mockReturnValue(of(page)); detail.mockReturnValue(of(user)); roles.mockReturnValue(of(['CANDIDATE','RECRUITER'])); companies.mockReturnValue(of({items:[company],page:1,pageSize:20,totalCount:1}));
     changeStatus.mockReturnValue(of({...user,accountStatus:'LOCKED',authVersion:4})); changeRole.mockReturnValue(of({...user,role:'RECRUITER',companyId:'co1',authVersion:4})); clearSession.mockImplementation(() => session.set(null));
     TestBed.configureTestingModule({ providers:[provideRouter([{path:'admin/users',component:AdminUsers,canActivate:[adminGuard]},{path:'login',component:OtherPage},{path:'dashboard',component:OtherPage}]),
-      {provide:Auth,useValue:{getAuthenticatedSessionKey:session,currentRole:role,isAuthenticated:()=>!!session(),hasAccessToken:()=>!!session(),getDisplayName:()=> 'Admin',clearSession,logout:clearSession}},
+      {provide:Auth,useValue:{getAuthenticatedSessionKey:session,currentRole:role,getCurrentRole:()=>role(),isAuthenticated:()=>!!session(),hasAccessToken:()=>!!session(),getDisplayName:()=> 'Admin',clearSession,logout:clearSession}},
       {provide:AdminUsersService,useValue:{list,detail,roles,companies,changeStatus,changeRole}}] });
   });
   async function open() { const h=await RouterTestingHarness.create(); const c=await h.navigateByUrl('/admin/users',AdminUsers); h.detectChanges(); await h.fixture.whenStable(); h.detectChanges(); return {h,c,root:h.routeNativeElement!}; }
