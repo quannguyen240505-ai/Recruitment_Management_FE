@@ -1,0 +1,57 @@
+<section class="admin-dashboard" aria-labelledby="admin-dashboard-title">
+  <div class="overview">
+    <div>
+      <p class="context">Quản trị viên</p>
+      <h1 id="admin-dashboard-title">Tổng quan hệ thống</h1>
+      @if (displayName) {
+        <p class="greeting">Xin chào, {{ displayName }}.</p>
+      }
+      <p class="description">Theo dõi số liệu tuyển dụng trên toàn hệ thống.</p>
+    </div>
+    <button type="button" recruitlyButton="secondary"
+      [disabled]="loading() || !canRetry()" [busy]="loading()"
+      (click)="loadStatistics()">
+      {{ loading() ? "Đang tải..." : "Làm mới" }}
+    </button>
+  </div>
+
+  <section aria-labelledby="statistics-title" [attr.aria-busy]="loading()">
+    <h2 id="statistics-title">Thống kê tuyển dụng</h2>
+
+    @if (loading()) {
+      <app-ui-card>
+        <app-page-state kind="loading" title="Đang tải thống kê hệ thống..." />
+      </app-ui-card>
+    } @else if (loadError()) {
+      <app-ui-card>
+        <app-page-state kind="error" [title]="loadError()"
+          [actionLabel]="canRetry() ? 'Thử lại' : undefined"
+          (actionRequested)="loadStatistics()" />
+      </app-ui-card>
+    } @else if (statistics(); as data) {
+      <div class="statistics-grid" aria-live="polite">
+        @for (metric of metrics; track metric.key) {
+          <app-ui-card class="statistic-card">
+            <div class="statistic-heading">
+              <span class="statistic-icon">
+                <app-workspace-icon [name]="metric.icon" />
+              </span>
+              <h3>{{ metric.label }}</h3>
+            </div>
+            <p class="statistic-value" [attr.data-statistic]="metric.key">
+              {{ data[metric.key] | number:'1.0-0' }}
+            </p>
+            <p class="statistic-description">{{ metric.description }}</p>
+          </app-ui-card>
+        }
+      </div>
+      <app-ui-card class="definition-card">
+        <h2>Định nghĩa thống kê</h2>
+        <p>Tổng người dùng bao gồm các tài khoản chưa bị xóa mềm, kể cả tài khoản bị khóa hoặc vô hiệu hóa.</p>
+        <p>Ứng viên và nhà tuyển dụng là các nhóm người dùng theo vai trò tương ứng, chưa bị xóa mềm.</p>
+        <p>Công ty và hồ sơ ứng tuyển được tính theo các bản ghi hiện có trong cơ sở dữ liệu.</p>
+        <p>Tổng tin tuyển dụng bao gồm tất cả bản ghi tin tuyển dụng, kể cả tin đã đóng hoặc xóa mềm.</p>
+      </app-ui-card>
+    }
+  </section>
+</section>

@@ -1,0 +1,32 @@
+@if (sameSession()) {
+  <section class="interview-action-panel" aria-label="Thao tác phỏng vấn">
+    @if (!action()) {
+      <div class="actions">
+        @if (canOpen('create')) { <button type="button" recruitlyButton="primary" (click)="open('create')">Đặt lịch phỏng vấn</button> }
+        @if (canOpen('schedule')) { <button type="button" recruitlyButton="secondary" (click)="open('schedule')">Đổi lịch phỏng vấn</button> }
+        @if (canOpen('result')) { <button type="button" recruitlyButton="primary" (click)="open('result')">{{ interview()?.hasResult ? 'Cập nhật kết quả' : 'Ghi nhận kết quả' }}</button> }
+      </div>
+    } @else {
+      <form (submit)="$event.preventDefault(); submit()">
+        <h3>{{ action() === 'create' ? 'Đặt lịch phỏng vấn' : action() === 'schedule' ? 'Đổi lịch phỏng vấn' : 'Ghi nhận kết quả' }}</h3>
+        @if (action() === 'result') {
+          <label>Ghi chú kết quả<textarea #noteInput rows="4" maxlength="2000" [value]="note()" (input)="note.set(noteInput.value)" [disabled]="busy() || needsRefresh()"></textarea></label>
+        } @else {
+          <label>Thời gian phỏng vấn (giờ địa phương)<input #timeInput type="datetime-local" step="0.001" [value]="time()" (input)="time.set(timeInput.value)" [disabled]="busy() || needsRefresh()" /></label>
+          <label>Hình thức<select #modeInput [value]="mode()" (change)="setMode(modeInput.value)" [disabled]="busy() || needsRefresh()"><option value="ONLINE">Trực tuyến</option><option value="OFFLINE">Trực tiếp</option></select></label>
+          @if (mode() === 'ONLINE') {
+            <label>Liên kết phỏng vấn<input #linkInput type="url" maxlength="2048" [value]="meetingLink()" (input)="meetingLink.set(linkInput.value)" [disabled]="busy() || needsRefresh()" /></label>
+          } @else {
+            <label>Địa điểm phỏng vấn<input #locationInput type="text" maxlength="500" [value]="location()" (input)="location.set(locationInput.value)" [disabled]="busy() || needsRefresh()" /></label>
+          }
+          @if (action() === 'schedule') { <p>Thay đổi lịch sẽ yêu cầu ứng viên xác nhận lại.</p> }
+        }
+        @if (error()) { <p role="alert">{{ error() }}</p> }
+        <div class="actions">
+          @if (needsRefresh()) { <button type="button" recruitlyButton="secondary" (click)="refresh()">Tải lại dữ liệu</button> }
+          @else { <button type="button" recruitlyButton="secondary" [disabled]="busy()" (click)="cancel()">Hủy</button><button type="submit" recruitlyButton="primary" [busy]="busy()" [disabled]="busy()">Lưu</button> }
+        </div>
+      </form>
+    }
+  </section>
+}

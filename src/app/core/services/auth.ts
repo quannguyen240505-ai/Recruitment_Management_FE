@@ -35,6 +35,23 @@ export class Auth {
       ? JSON.stringify([revision, id]) : null;
   }
 
+  /** Opaque, reactive identity of the current credential session, for all roles. */
+  getAuthenticatedSessionKey(): string | null {
+    const revision = this.credentialRevision();
+    const user = this.readSessionUser();
+    const id = user?.['userId'];
+    return this.isAuthenticated() && this.hasAccessToken() && typeof id === 'string' && id.trim()
+      ? JSON.stringify([revision, id]) : null;
+  }
+
+  /** Identity of the authenticated Recruiter session, including credential changes. */
+  getRecruiterSessionKey(): string | null {
+    const revision = this.credentialRevision();
+    const id = this.getRecruiterUserId();
+    return id ? JSON.stringify([revision, id]) : null;
+  }
+
+  /** Identity of the current Admin credential, including cross-tab token changes. */
   getAdminSessionKey(): string | null {
     const revision = this.credentialRevision();
     const user = this.readSessionUser();
