@@ -37,15 +37,15 @@ export class Dashboard implements OnInit {
   ] as const;
 
   get isAdmin(): boolean {
-    return this.auth.hasAccessToken() && this.auth.getCurrentRole() === 'ADMIN';
+    return this.auth.isAuthenticated() && this.auth.currentRole() === 'ADMIN';
   }
 
   get isRecruiter(): boolean {
-    return this.auth.hasAccessToken() && this.auth.getCurrentRole() === 'RECRUITER';
+    return this.auth.isAuthenticated() && this.auth.currentRole() === 'RECRUITER';
   }
 
   get isCandidate(): boolean {
-    return this.auth.hasAccessToken() && this.auth.getCurrentRole() === 'CANDIDATE';
+    return this.auth.isAuthenticated() && this.auth.currentRole() === 'CANDIDATE';
   }
 
   get displayName(): string { return this.auth.getDisplayName(); }
