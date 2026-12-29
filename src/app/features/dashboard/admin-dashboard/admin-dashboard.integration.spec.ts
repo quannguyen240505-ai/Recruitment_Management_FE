@@ -20,7 +20,7 @@ describe('Admin Dashboard Integration - SCRUM-75', () => {
   const getRecruiterJobs = vi.fn();
   const authMock = {
     hasAccessToken: vi.fn(),
-    getAdminSessionKey: vi.fn(),
+    getAdminDashboardSessionKey: vi.fn(),
     getAccessToken: vi.fn(),
     getCurrentRole: vi.fn(),
     getDisplayName: vi.fn(),
@@ -38,7 +38,7 @@ describe('Admin Dashboard Integration - SCRUM-75', () => {
   beforeEach(async () => {
     vi.resetAllMocks();
     authMock.hasAccessToken.mockReturnValue(true);
-    authMock.getAdminSessionKey.mockImplementation(() => authMock.hasAccessToken() && authMock.getCurrentRole() === 'ADMIN' ? 'admin-session-A' : null);
+    authMock.getAdminDashboardSessionKey.mockImplementation(() => authMock.hasAccessToken() && authMock.getCurrentRole() === 'ADMIN' ? 'admin-session-A' : null);
     authMock.getAccessToken.mockReturnValue('qa-admin-token');
     authMock.getCurrentRole.mockReturnValue('ADMIN');
     authMock.getDisplayName.mockReturnValue('Admin QA');
