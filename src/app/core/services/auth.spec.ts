@@ -537,6 +537,23 @@ describe('Auth', () => {
             expect(auth.getAdminSessionKey()).toBe(nextAdmin);
         });
 
+
+        it('keeps the live Admin credential key stable when the matching external storage event arrives', () => {
+            localLogin('admin-a', 'ADMIN', 'Admin A', 'jwt-a');
+            const oldKey = auth.getAdminSessionKey();
+            localStorage.setItem('auth_user', user('admin-b', 'ADMIN', 'Admin B'));
+            localStorage.setItem('access_token', 'jwt-b');
+            // A response guard can read the new credential before its storage event.
+            const liveKey = auth.getAdminSessionKey();
+            expect(liveKey).not.toBe(oldKey);
+            storageEvent('auth_user');
+            storageEvent('access_token');
+            expect(auth.getAdminSessionKey()).toBe(liveKey);
+            // A deliberate local re-login with the same token still rotates the key.
+            auth.setAccessToken('jwt-b');
+            expect(auth.getAdminSessionKey()).not.toBe(liveKey);
+        });
+
         it('changes the reactive role and invalidates old role-specific session keys', () => {
             localLogin('one', 'CANDIDATE', 'Candidate', 'jwt-a');
             const candidate = computed(() => auth.getCandidateSessionKey());
