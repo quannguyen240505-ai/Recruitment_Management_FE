@@ -23,7 +23,7 @@ export class AdminDashboard implements OnInit {
   private readonly service = inject(AdminDashboardService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  private sessionKey = this.auth.getAdminSessionKey();
+  private sessionKey = this.auth.getAdminDashboardSessionKey();
   private activeRequest?: Subscription;
 
   readonly statistics = signal<AdminDashboardStatistics | null>(null);
@@ -47,7 +47,7 @@ export class AdminDashboard implements OnInit {
   }
 
   protected checkSession(): boolean {
-    const current = this.auth.getAdminSessionKey();
+    const current = this.auth.getAdminDashboardSessionKey();
     if (current === this.sessionKey) return current !== null;
 
     this.sessionKey = current;
