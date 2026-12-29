@@ -63,7 +63,7 @@ export class CreateJob {
   readonly minDeadline = this.utcDateAfter(1);
 
   readonly form = this.fb.group({
-    title: this.fb.nonNullable.control('', [Validators.required]),
+    title: this.fb.nonNullable.control('', [Validators.required, Validators.maxLength(255)]),
     categoryId: this.fb.nonNullable.control('', [Validators.required]),
     jobType: this.fb.nonNullable.control<JobType | ''>('', [Validators.required]),
     location: this.fb.nonNullable.control('', [Validators.required]),
