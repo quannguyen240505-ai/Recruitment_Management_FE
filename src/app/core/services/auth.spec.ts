@@ -558,7 +558,7 @@ describe('Auth', () => {
         it('does not expose or refresh a replacement identity until the matching JWT arrives', () => {
             localLogin('admin-a', 'ADMIN', 'Admin A', 'jwt-a');
             const name = computed(() => auth.getDisplayName());
-            const adminSession = computed(() => auth.getAdminSessionKey());
+            const adminSession = computed(() => auth.getAdminDashboardSessionKey());
             const generalSession = computed(() => auth.getAuthenticatedSessionKey());
             expect(name()).toBe('Admin A');
             const oldAdminKey = adminSession();
@@ -570,7 +570,9 @@ describe('Auth', () => {
             expect(auth.getDisplayName()).toBe('Admin A');
             expect(name()).toBe('Admin A');
             expect(adminSession()).toBe(oldAdminKey);
-            expect(generalSession()).toBe(oldKey);
+            // Mutation/ownership guards still see the raw identity change immediately.
+            expect(auth.getAdminSessionKey()).not.toBe(oldAdminKey);
+            expect(auth.getAuthenticatedSessionKey()).not.toBe(oldKey);
             expect(auth.getAccessToken()).toBe('jwt-a');
 
             localStorage.setItem('access_token', 'jwt-b');
@@ -582,14 +584,14 @@ describe('Auth', () => {
 
         it('keeps the previous role until a cross-role login commits its new token', () => {
             localLogin('admin-a', 'ADMIN', 'Admin A', 'jwt-a');
-            const oldAdminKey = auth.getAdminSessionKey();
+            const oldAdminKey = auth.getAdminDashboardSessionKey();
             expect(auth.currentRole()).toBe('ADMIN');
             localStorage.setItem('auth_user', user('candidate-b', 'CANDIDATE', 'Candidate B'));
             storageEvent('auth_user');
             expect(auth.currentRole()).toBe('ADMIN');
-            expect(auth.getCurrentRole()).toBe('ADMIN');
-            expect(auth.getAdminSessionKey()).toBe(oldAdminKey);
-            expect(auth.getCandidateSessionKey()).toBeNull();
+            expect(auth.getCurrentRole()).toBe('CANDIDATE');
+            expect(auth.getAdminDashboardSessionKey()).toBe(oldAdminKey);
+            expect(auth.getAdminSessionKey()).toBeNull();
 
             localStorage.setItem('access_token', 'jwt-b');
             storageEvent('access_token');
