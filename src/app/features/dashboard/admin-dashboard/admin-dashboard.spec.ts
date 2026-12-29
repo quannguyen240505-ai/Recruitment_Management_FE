@@ -110,7 +110,7 @@ describe('AdminDashboard - SCRUM-75', () => {
     fixture.detectChanges();
     const definition = root.querySelector('.definition-card')?.textContent;
     expect(definition).toContain('Định nghĩa thống kê');
-    expect(definition).toContain('xóa mềm');
+    expect(definition).toContain('Tổng tin tuyển dụng bao gồm các tin chưa bị xóa mềm, kể cả tin đã đóng.');
     expect(definition).toContain('bị khóa hoặc vô hiệu hóa');
   });
 

@@ -36,7 +36,7 @@ export class AdminDashboard implements OnInit {
     { key: 'totalCandidates', label: 'Tổng ứng viên', icon: 'profile', description: 'Người dùng có vai trò ứng viên' },
     { key: 'totalRecruiters', label: 'Tổng nhà tuyển dụng', icon: 'jobs', description: 'Người dùng có vai trò nhà tuyển dụng' },
     { key: 'totalCompanies', label: 'Tổng công ty', icon: 'home', description: 'Công ty hiện có trong hệ thống' },
-    { key: 'totalJobs', label: 'Tổng tin tuyển dụng', icon: 'document', description: 'Tất cả bản ghi tin tuyển dụng' },
+    { key: 'totalJobs', label: 'Tổng tin tuyển dụng', icon: 'document', description: 'Tin chưa bị xóa mềm, kể cả tin đã đóng' },
     { key: 'totalApplications', label: 'Tổng hồ sơ ứng tuyển', icon: 'applications', description: 'Tất cả hồ sơ ứng tuyển' },
   ] as const;
 
