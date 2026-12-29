@@ -23,14 +23,13 @@ export class AdminDashboard implements OnInit {
   private readonly service = inject(AdminDashboardService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly sessionKey = this.auth.getAdminSessionKey();
-  private sessionEnded = false;
+  private sessionKey = this.auth.getAdminSessionKey();
   private activeRequest?: Subscription;
 
   readonly statistics = signal<AdminDashboardStatistics | null>(null);
   readonly loading = signal(false);
-  readonly loadError = signal('');
-  readonly canRetry = signal(true);
+  readonly loadError = signal(this.sessionKey === null ? 'Phiên đăng nhập đã thay đổi.' : '');
+  readonly canRetry = signal(this.sessionKey !== null);
 
   readonly metrics = [
     { key: 'totalUsers', label: 'Tổng người dùng', icon: 'profile', description: 'Tài khoản chưa bị xóa mềm' },
@@ -49,17 +48,20 @@ export class AdminDashboard implements OnInit {
 
   protected checkSession(): boolean {
     const current = this.auth.getAdminSessionKey();
-    if (this.sessionEnded) return false;
-    if (current !== null && current === this.sessionKey) return true;
-    this.sessionEnded = true;
+    if (current === this.sessionKey) return current !== null;
+
+    this.sessionKey = current;
     this.activeRequest?.unsubscribe();
     this.activeRequest = undefined;
     this.statistics.set(null);
     this.loading.set(false);
-    this.canRetry.set(false);
-    this.loadError.set("Phiên đăng nhập đã thay đổi.");
-    if (this.sessionKey !== null) {
-      void this.router.navigate([this.auth.hasAccessToken() ? "/dashboard" : "/login"], { replaceUrl: true });
+
+    if (current !== null) {
+      this.requestStatistics();
+    } else {
+      this.canRetry.set(false);
+      this.loadError.set('Phiên đăng nhập đã thay đổi.');
+      void this.router.navigate([this.auth.hasAccessToken() ? '/dashboard' : '/login'], { replaceUrl: true });
     }
     return false;
   }
@@ -69,8 +71,11 @@ export class AdminDashboard implements OnInit {
   }
 
   loadStatistics(): void {
-    if (!this.checkSession()) return;
-    if (this.loading()) return;
+    if (!this.checkSession() || this.loading()) return;
+    this.requestStatistics();
+  }
+
+  private requestStatistics(): void {
     if (!this.auth.hasAccessToken() || this.auth.getCurrentRole() !== 'ADMIN') {
       this.statistics.set(null);
       this.canRetry.set(false);
@@ -83,12 +88,19 @@ export class AdminDashboard implements OnInit {
     this.loadError.set('');
     this.canRetry.set(true);
 
-    this.activeRequest = this.service.getStatistics().pipe(
+    const request = new Subscription();
+    this.activeRequest = request;
+    request.add(this.service.getStatistics().pipe(
       takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.loading.set(false)),
+      finalize(() => {
+        if (this.activeRequest === request) {
+          this.activeRequest = undefined;
+          this.loading.set(false);
+        }
+      }),
     ).subscribe({
       next: data => {
-        if (!this.checkSession()) return;
+        if (this.activeRequest !== request || !this.checkSession()) return;
         if (this.auth.hasAccessToken() && this.auth.getCurrentRole() === 'ADMIN') {
           this.statistics.set(data);
         } else {
@@ -98,7 +110,7 @@ export class AdminDashboard implements OnInit {
         }
       },
       error: error => {
-        if (!this.checkSession()) return;
+        if (this.activeRequest !== request || !this.checkSession()) return;
         this.statistics.set(null);
         if (error.status === 401) {
           this.canRetry.set(false);
@@ -112,6 +124,6 @@ export class AdminDashboard implements OnInit {
           this.loadError.set('Không thể tải thống kê hệ thống. Vui lòng thử lại.');
         }
       },
-    });
+    }));
   }
 }

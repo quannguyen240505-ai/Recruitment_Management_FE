@@ -79,7 +79,11 @@ describe("AdminDashboard - real Auth session isolation", () => {
     expect(auth.getAccessToken()).toBe("token-B");
     expect(auth.getDisplayName()).toBe("ADMIN-B");
     expect(fixture.componentInstance.statistics()).toBeNull();
-    expect(router.navigate).toHaveBeenCalledWith(["/dashboard"], { replaceUrl: true });
+    const next = http.expectOne(url);
+    expect(next.request.headers.get("Authorization")).toBe("Bearer token-B");
+    next.flush({ ...data, totalJobs: 23 });
+    expect(fixture.componentInstance.statistics()?.totalJobs).toBe(23);
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 
   it.each(["token-new", "token-A"])("AUTH-05/06: detects renewed credentials with %s", token => {
@@ -93,6 +97,10 @@ describe("AdminDashboard - real Auth session isolation", () => {
     expect(req.cancelled).toBe(true);
     expect(auth.getAccessToken()).toBe(token);
     expect(fixture.componentInstance.statistics()).toBeNull();
+    const next = http.expectOne(url);
+    expect(next.request.headers.get("Authorization")).toBe(`Bearer ${token}`);
+    next.flush(data);
+    expect(fixture.componentInstance.statistics()).toEqual(data);
   });
 
   it("AUTH-07: detects credentials replaced by another tab", () => {
@@ -104,8 +112,103 @@ describe("AdminDashboard - real Auth session isolation", () => {
     expect(req.cancelled).toBe(true);
     expect(auth.getAccessToken()).toBe("token-B");
     expect(fixture.componentInstance.statistics()).toBeNull();
+    const next = http.expectOne(url);
+    expect(next.request.headers.get("Authorization")).toBe("Bearer token-B");
+    next.flush(data);
   });
 
+  it("loads fresh statistics after another tab replaces the admin session", () => {
+    mount();
+    const previous = http.expectOne(url);
+    previous.flush(data);
+    expect(fixture.componentInstance.statistics()).toEqual(data);
+
+    localStorage.setItem("auth_user", JSON.stringify({ userId: "ADMIN-B", role: "ADMIN" }));
+    localStorage.setItem("access_token", "token-B");
+    window.dispatchEvent(new Event("storage"));
+
+    expect(fixture.componentInstance.statistics()).toBeNull();
+    const next = http.expectOne(url);
+    expect(next.request.headers.get("Authorization")).toBe("Bearer token-B");
+    const freshData = { ...data, totalJobs: 23 };
+    next.flush(freshData);
+    expect(fixture.componentInstance.statistics()).toEqual(freshData);
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+
+  it.each([
+    [200, 401],
+    [401, 200],
+  ])("keeps Admin C active after stale Admin A HTTP %s and Admin B HTTP %s", (aStatus, bStatus) => {
+    mount();
+    const dashboard = fixture.componentInstance;
+    const first = http.expectOne(url);
+    expect(first.request.headers.get("Authorization")).toBe("Bearer token-A");
+
+    signIn("ADMIN-B", "token-B");
+    first.flush(data, { status: aStatus, statusText: aStatus === 200 ? "OK" : "Unauthorized" });
+
+    const second = http.expectOne(url);
+    expect(second.request.headers.get("Authorization")).toBe("Bearer token-B");
+    expect(dashboard.statistics()).toBeNull();
+    expect(dashboard.loading()).toBe(true);
+
+    signIn("ADMIN-C", "token-C");
+    const currentKey = auth.getAdminSessionKey();
+    second.flush({ ...data, totalJobs: 23 }, {
+      status: bStatus,
+      statusText: bStatus === 200 ? "OK" : "Unauthorized",
+    });
+
+    const third = http.expectOne(url);
+    expect(third.request.headers.get("Authorization")).toBe("Bearer token-C");
+    fixture.detectChanges();
+    expect(auth.getAdminSessionKey()).toBe(currentKey);
+    expect(auth.getAccessToken()).toBe("token-C");
+    expect(dashboard.displayName).toBe("ADMIN-C");
+    expect(dashboard.statistics()).toBeNull();
+    expect(dashboard.loading()).toBe(true);
+    expect(dashboard.loadError()).toBe("");
+    expect(router.navigate).not.toHaveBeenCalled();
+
+    const currentData = { ...data, totalJobs: 37 };
+    third.flush(currentData);
+    fixture.detectChanges();
+    expect(dashboard.statistics()).toEqual(currentData);
+    expect(dashboard.loading()).toBe(false);
+    http.expectNone(url);
+  });
+
+  it("clears loaded statistics on logout and cancels the next login's request on destroy", () => {
+    mount();
+    const dashboard = fixture.componentInstance;
+    http.expectOne(url).flush(data);
+    expect(dashboard.statistics()).toEqual(data);
+
+    auth.logout();
+    fixture.detectChanges();
+    expect(dashboard.statistics()).toBeNull();
+    expect(dashboard.canRetry()).toBe(false);
+    expect(router.navigate).toHaveBeenCalledWith(["/login"], { replaceUrl: true });
+
+    signIn("ADMIN-B", "token-B");
+    fixture.detectChanges();
+    const pending = http.expectOne(url);
+    expect(pending.request.headers.get("Authorization")).toBe("Bearer token-B");
+    expect(dashboard.loading()).toBe(true);
+
+    fixture.destroy();
+    expect(pending.cancelled).toBe(true);
+    expect(dashboard.loading()).toBe(false);
+    expect(dashboard.statistics()).toBeNull();
+
+    signIn("ADMIN-C", "token-C");
+    window.dispatchEvent(new Event("storage"));
+    TestBed.tick();
+    http.expectNone(url);
+    expect(auth.getAccessToken()).toBe("token-C");
+  });
   it("AUTH-08: clears the current session on genuine HTTP 401", () => {
     mount();
     http.expectOne(url).flush({}, { status: 401, statusText: "Unauthorized" });
