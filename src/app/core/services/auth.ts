@@ -1,5 +1,6 @@
+import { DOCUMENT } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
@@ -25,6 +26,8 @@ export class Auth {
   private readonly userKey = 'auth_user';
   private readonly sessionRevision = signal(0);
   private readonly credentialRevision = signal(0);
+  private storedToken = this.getAccessToken();
+  private storedUser = localStorage.getItem(this.userKey);
 
   /** Identity of the current authenticated Candidate session, not just the user ID. */
   getCandidateSessionKey(): string | null {
@@ -79,6 +82,46 @@ export class Auth {
     return this.isAuthenticated() ? this.getCurrentRole() : null;
   });
 
+
+  constructor() {
+    const view = inject(DOCUMENT).defaultView;
+    const destroy = inject(DestroyRef);
+    if (!view) return;
+
+    const onStorage = (event: StorageEvent) => {
+      if (event.storageArea !== view.localStorage ||
+          (event.key !== null && event.key !== this.accessTokenKey && event.key !== this.userKey)) return;
+      this.syncExternalSession();
+    };
+    // Reconcile once before component listeners process the same storage event.
+    view.addEventListener('storage', onStorage, true);
+    destroy.onDestroy(() => view.removeEventListener('storage', onStorage, true));
+  }
+
+  /** Track the actual storage pair, not individual events from a single login/logout. */
+  private rememberStoredSession(): void {
+    this.storedToken = this.getAccessToken();
+    this.storedUser = localStorage.getItem(this.userKey);
+  }
+
+  private syncExternalSession(): void {
+    const token = this.getAccessToken();
+    const user = localStorage.getItem(this.userKey);
+    const userChanged = user !== this.storedUser;
+    const credentialChanged = token !== this.storedToken ||
+      (userChanged && this.identityKey(user) !== this.identityKey(this.storedUser));
+
+    this.storedToken = token;
+    this.storedUser = user;
+    if (credentialChanged) this.credentialRevision.update(n => n + 1);
+    if (userChanged) this.sessionRevision.update(n => n + 1);
+    this.isAuthenticated.set(!!token);
+  }
+
+  private identityKey(raw: string | null): string | null {
+    const user = this.parseSessionUser(raw);
+    return user ? JSON.stringify([user['userId'], user['role']]) : null;
+  }
 
   // 1. Login bằng Username/Password
   login(request: LoginRequest): Observable<LoginResponse> {
@@ -164,6 +207,7 @@ export class Auth {
   // 6. Quản lý Access Token
   setAccessToken(token: string): void {
     localStorage.setItem(this.accessTokenKey, token);
+    this.rememberStoredSession();
     this.credentialRevision.update(n => n + 1);
     this.isAuthenticated.set(true);
   }
@@ -205,8 +249,12 @@ export class Auth {
 
   private readSessionUser(): Record<string, unknown> | null {
     this.sessionRevision();
+    return this.parseSessionUser(localStorage.getItem(this.userKey));
+  }
+
+  private parseSessionUser(raw: string | null): Record<string, unknown> | null {
     try {
-      const user: unknown = JSON.parse(localStorage.getItem(this.userKey) ?? 'null');
+      const user: unknown = JSON.parse(raw ?? 'null');
       return user !== null && typeof user === 'object' && !Array.isArray(user)
         ? user as Record<string, unknown> : null;
     } catch { return null; }
@@ -216,6 +264,7 @@ export class Auth {
     const user = this.readSessionUser();
     if (!this.hasAccessToken() || !user || user['role'] !== 'CANDIDATE') return;
     localStorage.setItem(this.userKey, JSON.stringify({ ...user, fullName, phone }));
+    this.rememberStoredSession();
     this.sessionRevision.update(n => n + 1);
   }
 
@@ -230,8 +279,9 @@ export class Auth {
   // 8. Xóa phiên đăng nhập
   clearSession(): void {
     localStorage.removeItem(this.accessTokenKey);
-    this.credentialRevision.update(n => n + 1);
     localStorage.removeItem(this.userKey);
+    this.rememberStoredSession();
+    this.credentialRevision.update(n => n + 1);
     this.isAuthenticated.set(false);
     this.sessionRevision.update(n => n + 1);
   }
