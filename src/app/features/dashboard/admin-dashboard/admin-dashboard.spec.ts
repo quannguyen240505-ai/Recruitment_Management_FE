@@ -16,7 +16,7 @@ describe('AdminDashboard - SCRUM-75', () => {
   const getStatistics = vi.fn();
   const authMock = {
     hasAccessToken: vi.fn(),
-    getAdminSessionKey: vi.fn(),
+    getAdminDashboardSessionKey: vi.fn(),
     getCurrentRole: vi.fn(),
     getDisplayName: vi.fn(),
     clearSession: vi.fn(),
@@ -34,7 +34,7 @@ describe('AdminDashboard - SCRUM-75', () => {
   beforeEach(async () => {
     vi.resetAllMocks();
     authMock.hasAccessToken.mockReturnValue(true);
-    authMock.getAdminSessionKey.mockImplementation(() => authMock.hasAccessToken() && authMock.getCurrentRole() === 'ADMIN' ? 'admin-session-A' : null);
+    authMock.getAdminDashboardSessionKey.mockImplementation(() => authMock.hasAccessToken() && authMock.getCurrentRole() === 'ADMIN' ? 'admin-session-A' : null);
     authMock.getCurrentRole.mockReturnValue('ADMIN');
     authMock.getDisplayName.mockReturnValue('Admin QA');
     getStatistics.mockReturnValue(of(data));
@@ -297,7 +297,7 @@ describe('AdminDashboard - SCRUM-75', () => {
     getStatistics.mockReturnValueOnce(pending).mockReturnValue(replacement);
     fixture.detectChanges();
     expect(pending.observed).toBe(true);
-    authMock.getAdminSessionKey.mockReturnValue("admin-session-B");
+    authMock.getAdminDashboardSessionKey.mockReturnValue("admin-session-B");
     if (status === 200) { pending.next(data); pending.complete(); }
     else pending.error({ status: 401 });
     fixture.detectChanges();
@@ -318,7 +318,7 @@ describe('AdminDashboard - SCRUM-75', () => {
     fixture.detectChanges();
     expect(pending.observed).toBe(true);
     authMock.hasAccessToken.mockReturnValue(false);
-    authMock.getAdminSessionKey.mockReturnValue(null);
+    authMock.getAdminDashboardSessionKey.mockReturnValue(null);
     window.dispatchEvent(new Event("storage"));
     expect(pending.observed).toBe(false);
     expect(component.statistics()).toBeNull();
@@ -334,7 +334,7 @@ describe('AdminDashboard - SCRUM-75', () => {
     getStatistics.mockReturnValueOnce(pending).mockReturnValue(replacement);
     fixture.detectChanges();
     expect(pending.observed).toBe(true);
-    authMock.getAdminSessionKey.mockReturnValue("admin-session-B");
+    authMock.getAdminDashboardSessionKey.mockReturnValue("admin-session-B");
     window.dispatchEvent(new Event("storage"));
     expect(pending.observed).toBe(false);
     expect(component.statistics()).toBeNull();
@@ -348,7 +348,7 @@ describe('AdminDashboard - SCRUM-75', () => {
     expect(component.statistics()).toEqual(data);
     const replacement = new Subject<AdminDashboardStatistics>();
     getStatistics.mockReturnValue(replacement);
-    authMock.getAdminSessionKey.mockReturnValue("admin-session-B");
+    authMock.getAdminDashboardSessionKey.mockReturnValue("admin-session-B");
     window.dispatchEvent(new Event("storage"));
     fixture.detectChanges();
     expect(component.statistics()).toBeNull();
@@ -367,7 +367,7 @@ describe('AdminDashboard - SCRUM-75', () => {
     fixture.detectChanges();
     const calls = getStatistics.mock.calls.length;
     getStatistics.mockReturnValue(new Subject<AdminDashboardStatistics>());
-    authMock.getAdminSessionKey.mockReturnValue("admin-session-B");
+    authMock.getAdminDashboardSessionKey.mockReturnValue("admin-session-B");
     component.loadStatistics();
     component.loadStatistics();
     expect(getStatistics).toHaveBeenCalledTimes(calls + 1);
