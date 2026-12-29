@@ -26,6 +26,7 @@ export class Auth {
   private readonly userKey = 'auth_user';
   private readonly sessionRevision = signal(0);
   private readonly credentialRevision = signal(0);
+  private localCredentialRevision = 0;
   private storedToken = this.getAccessToken();
   private storedUser = localStorage.getItem(this.userKey);
 
@@ -54,14 +55,16 @@ export class Auth {
     return id ? JSON.stringify([revision, id]) : null;
   }
 
-  /** Identity of the current Admin credential, including cross-tab token changes. */
+  /** Admin requests also compare live credentials before storage events are delivered. */
   getAdminSessionKey(): string | null {
-    const revision = this.credentialRevision();
+    // Observe external changes reactively, but do not include their notification revision
+    // in the key: the live token and user already identify that credential exactly.
+    this.credentialRevision();
     const user = this.readSessionUser();
     const token = this.getAccessToken();
     const id = user?.['userId'];
     return token && user?.['role'] === 'ADMIN' && typeof id === 'string' && id.trim()
-      ? JSON.stringify([revision, id, token]) : null;
+      ? JSON.stringify([this.localCredentialRevision, id, token]) : null;
   }
 
   /** Stable account identity for recruiter-owned local drafts. */
@@ -208,6 +211,7 @@ export class Auth {
   setAccessToken(token: string): void {
     localStorage.setItem(this.accessTokenKey, token);
     this.rememberStoredSession();
+    this.localCredentialRevision++;
     this.credentialRevision.update(n => n + 1);
     this.isAuthenticated.set(true);
   }
@@ -281,6 +285,7 @@ export class Auth {
     localStorage.removeItem(this.accessTokenKey);
     localStorage.removeItem(this.userKey);
     this.rememberStoredSession();
+    this.localCredentialRevision++;
     this.credentialRevision.update(n => n + 1);
     this.isAuthenticated.set(false);
     this.sessionRevision.update(n => n + 1);
