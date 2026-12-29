@@ -109,7 +109,7 @@ export class Auth {
 
   private syncExternalSession(): void {
     const token = this.getAccessToken();
-    const user = localStorage.getItem(this.userKey);
+    const user = this.coherentStoredUser(token);
     const userChanged = user !== this.storedUser;
     const credentialChanged = token !== this.storedToken ||
       (userChanged && this.identityKey(user) !== this.identityKey(this.storedUser));
@@ -123,7 +123,27 @@ export class Auth {
 
   private identityKey(raw: string | null): string | null {
     const user = this.parseSessionUser(raw);
-    return user ? JSON.stringify([user['userId'], user['role']]) : null;
+    const id = user?.['userId'];
+    const role = user?.['role'];
+    return typeof id === 'string' && id.trim() && typeof role === 'string' && role.trim()
+      ? JSON.stringify([id, role]) : null;
+  }
+
+  /**
+   * Login writes user metadata first and then its JWT. Other tabs can observe
+   * the intermediate write. Keep the identity bound to the previous token
+   * until the new token arrives; profile edits for the same identity are live.
+   */
+  private coherentStoredUser(token: string | null): string | null {
+    const nextUser = localStorage.getItem(this.userKey);
+    if (token && token === this.storedToken && nextUser !== this.storedUser) {
+      const previousIdentity = this.identityKey(this.storedUser);
+      const nextIdentity = this.identityKey(nextUser);
+      if (previousIdentity !== null && nextIdentity !== null && previousIdentity !== nextIdentity) {
+        return this.storedUser;
+      }
+    }
+    return nextUser;
   }
 
   // 1. Login bằng Username/Password
@@ -227,33 +247,13 @@ export class Auth {
   // 7. Đọc Role của người dùng
   // SCRUM-154: Dùng cho giao diện và Role Guard
   getCurrentRole(): string | null {
-    try {
-      const storedUser = localStorage.getItem(this.userKey);
-
-      if (!storedUser) {
-        return null;
-      }
-
-      const user: unknown = JSON.parse(storedUser);
-
-      if (
-        typeof user === 'object' &&
-        user !== null &&
-        'role' in user &&
-        typeof user.role === 'string'
-      ) {
-        return user.role;
-      }
-
-      return null;
-    } catch {
-      return null;
-    }
+    const role = this.readSessionUser()?.['role'];
+    return typeof role === 'string' ? role : null;
   }
 
   private readSessionUser(): Record<string, unknown> | null {
     this.sessionRevision();
-    return this.parseSessionUser(localStorage.getItem(this.userKey));
+    return this.parseSessionUser(this.coherentStoredUser(this.getAccessToken()));
   }
 
   private parseSessionUser(raw: string | null): Record<string, unknown> | null {
