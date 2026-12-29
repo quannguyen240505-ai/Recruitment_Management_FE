@@ -55,14 +55,23 @@ export class Auth {
     return id ? JSON.stringify([revision, id]) : null;
   }
 
-  /** Admin requests also compare live credentials before storage events are delivered. */
+  /** Strict live credential key for Admin request/mutation isolation. */
   getAdminSessionKey(): string | null {
-    // Observe external changes reactively, but do not include their notification revision
-    // in the key: the live token and user already identify that credential exactly.
     this.credentialRevision();
-    const user = this.readSessionUser();
+    return this.adminSessionKey(this.readSessionUser(), this.getAccessToken());
+  }
+
+  /** Only for read-only dashboard refresh/presentation, never for mutation guards. */
+  getAdminDashboardSessionKey(): string | null {
+    this.credentialRevision();
     const token = this.getAccessToken();
+    return this.adminSessionKey(this.readPresentationUser(token), token);
+  }
+
+  private adminSessionKey(user: Record<string, unknown> | null, token: string | null): string | null {
     const id = user?.['userId'];
+    // The token and user identify the credential; a delayed external notification
+    // must not rotate a key that has already observed the replacement token.
     return token && user?.['role'] === 'ADMIN' && typeof id === 'string' && id.trim()
       ? JSON.stringify([this.localCredentialRevision, id, token]) : null;
   }
@@ -82,7 +91,8 @@ export class Auth {
   readonly currentRole = computed(() => {
     this.sessionRevision();
     this.credentialRevision();
-    return this.isAuthenticated() ? this.getCurrentRole() : null;
+    const role = this.isAuthenticated() ? this.readPresentationUser()?.['role'] : null;
+    return typeof role === 'string' ? role : null;
   });
 
 
@@ -253,7 +263,12 @@ export class Auth {
 
   private readSessionUser(): Record<string, unknown> | null {
     this.sessionRevision();
-    return this.parseSessionUser(this.coherentStoredUser(this.getAccessToken()));
+    return this.parseSessionUser(localStorage.getItem(this.userKey));
+  }
+
+  private readPresentationUser(token = this.getAccessToken()): Record<string, unknown> | null {
+    this.sessionRevision();
+    return this.parseSessionUser(this.coherentStoredUser(token));
   }
 
   private parseSessionUser(raw: string | null): Record<string, unknown> | null {
@@ -274,7 +289,7 @@ export class Auth {
 
   getDisplayName(): string {
     if (!this.hasAccessToken()) return '';
-    const user = this.readSessionUser();
+    const user = this.readPresentationUser();
     const name = user?.['fullName'];
     const username = user?.['username'];
     return typeof name === 'string' && name.trim() ? name : typeof username === 'string' ? username : '';
