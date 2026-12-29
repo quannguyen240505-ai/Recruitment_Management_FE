@@ -94,7 +94,7 @@ export class EditJob {
   readonly form = this.fb.group({
     title: this.fb.nonNullable.control(
       '',
-      Validators.required
+      [Validators.required, Validators.maxLength(255)]
     ),
 
     categoryId: this.fb.nonNullable.control(

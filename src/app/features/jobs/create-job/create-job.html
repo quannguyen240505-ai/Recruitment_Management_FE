@@ -61,7 +61,7 @@
 
               <!-- TITLE -->
               <app-form-field class="full-width" controlId="job-title" label="Chức danh công việc" [required]="true"
-                [error]="invalid('title') ? 'Vui lòng nhập chức danh công việc.' : ''" #titleField="recruitlyField">
+                [error]="invalid('title') ? (form.controls.title.hasError('maxlength') ? 'Chức danh tối đa 255 ký tự.' : 'Vui lòng nhập chức danh công việc.') : ''" #titleField="recruitlyField">
 
                 <input id="job-title" formControlName="title" required type="text" placeholder="Ví dụ: Backend Developer"
                   [class.field-invalid]="invalid('title')" [attr.aria-invalid]="titleField.invalid()"
