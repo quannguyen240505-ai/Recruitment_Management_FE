@@ -3,6 +3,7 @@ import {
     HttpTestingController,
     provideHttpClientTesting
 } from '@angular/common/http/testing';
+import { computed } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { environment } from '../../../environments/environment';
@@ -495,6 +496,140 @@ describe('Auth', () => {
 
         auth.logout();
         expect(auth.currentRole()).toBeNull();
+    });
+
+    describe('cross-tab session synchronization', () => {
+        function storageEvent(key: string | null, storageArea: Storage = localStorage): void {
+            window.dispatchEvent(new StorageEvent('storage', { key, storageArea }));
+        }
+
+        function user(id: string, role: string, fullName: string): string {
+            return JSON.stringify({ userId: id, username: id, role, fullName });
+        }
+
+        function localLogin(id: string, role: string, name: string, token: string): void {
+            localStorage.setItem('auth_user', user(id, role, name));
+            auth.setAccessToken(token);
+        }
+
+        it('updates a cached layout display name and credential key after another admin logs in', () => {
+            localLogin('admin-a', 'ADMIN', 'Admin A', 'jwt-a');
+            const layoutName = computed(() => auth.isAuthenticated() ? auth.getDisplayName() : '');
+            const session = computed(() => auth.getAuthenticatedSessionKey());
+            expect(layoutName()).toBe('Admin A');
+            const previous = session();
+            const previousAdmin = auth.getAdminSessionKey();
+
+            localStorage.setItem('auth_user', user('admin-b', 'ADMIN', 'Admin B'));
+            localStorage.setItem('access_token', 'jwt-b');
+            storageEvent('auth_user');
+
+            expect(layoutName()).toBe('Admin B');
+            expect(auth.currentRole()).toBe('ADMIN');
+            expect(session()).not.toBe(previous);
+            expect(auth.getAdminSessionKey()).not.toBe(previousAdmin);
+            const next = session();
+            const nextAdmin = auth.getAdminSessionKey();
+
+            // Both storage events may describe the same final login pair.
+            storageEvent('access_token');
+            expect(session()).toBe(next);
+            expect(auth.getAdminSessionKey()).toBe(nextAdmin);
+        });
+
+        it('changes the reactive role and invalidates old role-specific session keys', () => {
+            localLogin('one', 'CANDIDATE', 'Candidate', 'jwt-a');
+            const candidate = computed(() => auth.getCandidateSessionKey());
+            const recruiter = computed(() => auth.getRecruiterSessionKey());
+            expect(candidate()).not.toBeNull();
+            expect(recruiter()).toBeNull();
+            expect(auth.currentRole()).toBe('CANDIDATE');
+
+            localStorage.setItem('auth_user', user('two', 'RECRUITER', 'Recruiter'));
+            localStorage.setItem('access_token', 'jwt-b');
+            storageEvent('access_token');
+
+            expect(candidate()).toBeNull();
+            expect(recruiter()).not.toBeNull();
+            expect(auth.currentRole()).toBe('RECRUITER');
+        });
+
+        it('clears the cached identity, role and session after a cross-tab logout and restores on login', () => {
+            localLogin('admin-a', 'ADMIN', 'Admin A', 'jwt-a');
+            const name = computed(() => auth.isAuthenticated() ? auth.getDisplayName() : '');
+            const session = computed(() => auth.getAuthenticatedSessionKey());
+            expect(name()).toBe('Admin A');
+            expect(session()).not.toBeNull();
+            expect(auth.currentRole()).toBe('ADMIN');
+
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('auth_user');
+            storageEvent('access_token');
+            storageEvent('auth_user');
+            expect(auth.isAuthenticated()).toBe(false);
+            expect(name()).toBe('');
+            expect(auth.currentRole()).toBeNull();
+            expect(session()).toBeNull();
+
+            localStorage.setItem('auth_user', user('candidate-b', 'CANDIDATE', 'Candidate B'));
+            localStorage.setItem('access_token', 'jwt-b');
+            storageEvent('auth_user');
+            expect(auth.isAuthenticated()).toBe(true);
+            expect(name()).toBe('Candidate B');
+            expect(auth.currentRole()).toBe('CANDIDATE');
+            expect(session()).not.toBeNull();
+
+            localStorage.clear();
+            storageEvent(null);
+            expect(auth.isAuthenticated()).toBe(false);
+            expect(name()).toBe('');
+            expect(session()).toBeNull();
+        });
+
+        it('invalidates credential keys for a new token even when the account and role stay the same', () => {
+            localLogin('candidate-a', 'CANDIDATE', 'Candidate A', 'jwt-a');
+            const key = computed(() => auth.getCandidateSessionKey());
+            const previous = key();
+            localStorage.setItem('access_token', 'jwt-renewed');
+            storageEvent('access_token');
+            expect(key()).not.toBe(previous);
+            const renewed = key();
+            storageEvent('access_token');
+            expect(key()).toBe(renewed);
+        });
+
+        it('refreshes the display name for profile-only changes without rotating the credential key', () => {
+            localLogin('candidate-a', 'CANDIDATE', 'Old Name', 'jwt-a');
+            const name = computed(() => auth.getDisplayName());
+            const key = computed(() => auth.getCandidateSessionKey());
+            const previous = key();
+            expect(name()).toBe('Old Name');
+
+            localStorage.setItem('auth_user', user('candidate-a', 'CANDIDATE', 'New Name'));
+            storageEvent('auth_user');
+            expect(name()).toBe('New Name');
+            expect(key()).toBe(previous);
+            expect(auth.getAccessToken()).toBe('jwt-a');
+        });
+
+        it('ignores unrelated keys and sessionStorage events and safely handles invalid stored identities', () => {
+            localLogin('admin-a', 'ADMIN', 'Admin A', 'jwt-a');
+            const name = computed(() => auth.getDisplayName());
+            const key = computed(() => auth.getAuthenticatedSessionKey());
+            expect(name()).toBe('Admin A');
+            const previous = key();
+
+            localStorage.setItem('auth_user', 'invalid-json');
+            storageEvent('other-setting');
+            storageEvent('auth_user', sessionStorage);
+            expect(name()).toBe('Admin A');
+            expect(key()).toBe(previous);
+
+            storageEvent('auth_user');
+            expect(name()).toBe('');
+            expect(auth.currentRole()).toBeNull();
+            expect(key()).toBeNull();
+        });
     });
 
 });
