@@ -37,7 +37,7 @@ export class WorkspaceLayout {
   protected readonly role = computed(() => this.auth.isAuthenticated() ? this.auth.currentRole() : null);
   protected readonly name = computed(() => this.auth.isAuthenticated() ? this.auth.getDisplayName() : '');
   protected readonly roleLabel = computed(() => this.role() === 'RECRUITER' ? 'Nhà tuyển dụng'
-    : this.role() === 'CANDIDATE' ? 'Ứng viên' : 'Tài khoản');
+    : this.role() === 'CANDIDATE' ? 'Ứng viên' : this.role() === 'ADMIN' ? 'Quản trị viên' : 'Tài khoản');
   protected readonly initials = computed(() => this.name().trim().split(/\s+/).filter(Boolean).slice(-2)
     .map(part => Array.from(part)[0]).join('').toLocaleUpperCase('vi') || 'R');
   protected readonly navigation = computed(() =>
@@ -50,6 +50,7 @@ export class WorkspaceLayout {
       '/candidate/profile': 'profile', '/candidate/cvs': 'document',
       '/candidate/favorites': 'bookmark', '/candidate/applications': 'applications',
       '/recruiter/jobs': 'jobs', '/recruiter/jobs/create': 'add',
+      '/admin/jobs': 'jobs',
     };
     return icons[path] ?? 'overview';
   }
