@@ -554,6 +554,50 @@ describe('Auth', () => {
             expect(auth.getAdminSessionKey()).not.toBe(liveKey);
         });
 
+
+        it('does not expose or refresh a replacement identity until the matching JWT arrives', () => {
+            localLogin('admin-a', 'ADMIN', 'Admin A', 'jwt-a');
+            const name = computed(() => auth.getDisplayName());
+            const adminSession = computed(() => auth.getAdminSessionKey());
+            const generalSession = computed(() => auth.getAuthenticatedSessionKey());
+            expect(name()).toBe('Admin A');
+            const oldAdminKey = adminSession();
+            const oldKey = generalSession();
+
+            // Real Chromium delivers the user write before the token write.
+            localStorage.setItem('auth_user', user('admin-b', 'ADMIN', 'Admin B'));
+            storageEvent('auth_user');
+            expect(auth.getDisplayName()).toBe('Admin A');
+            expect(name()).toBe('Admin A');
+            expect(adminSession()).toBe(oldAdminKey);
+            expect(generalSession()).toBe(oldKey);
+            expect(auth.getAccessToken()).toBe('jwt-a');
+
+            localStorage.setItem('access_token', 'jwt-b');
+            storageEvent('access_token');
+            expect(name()).toBe('Admin B');
+            expect(adminSession()).not.toBe(oldAdminKey);
+            expect(generalSession()).not.toBe(oldKey);
+        });
+
+        it('keeps the previous role until a cross-role login commits its new token', () => {
+            localLogin('admin-a', 'ADMIN', 'Admin A', 'jwt-a');
+            const oldAdminKey = auth.getAdminSessionKey();
+            expect(auth.currentRole()).toBe('ADMIN');
+            localStorage.setItem('auth_user', user('candidate-b', 'CANDIDATE', 'Candidate B'));
+            storageEvent('auth_user');
+            expect(auth.currentRole()).toBe('ADMIN');
+            expect(auth.getCurrentRole()).toBe('ADMIN');
+            expect(auth.getAdminSessionKey()).toBe(oldAdminKey);
+            expect(auth.getCandidateSessionKey()).toBeNull();
+
+            localStorage.setItem('access_token', 'jwt-b');
+            storageEvent('access_token');
+            expect(auth.currentRole()).toBe('CANDIDATE');
+            expect(auth.getAdminSessionKey()).toBeNull();
+            expect(auth.getCandidateSessionKey()).not.toBeNull();
+        });
+
         it('changes the reactive role and invalidates old role-specific session keys', () => {
             localLogin('one', 'CANDIDATE', 'Candidate', 'jwt-a');
             const candidate = computed(() => auth.getCandidateSessionKey());
