@@ -68,6 +68,35 @@ describe('CreateJob (SCRUM-138)', () => {
   });
 
 
+  it.each([[255, true], [256, false]] as const)('TC117: handles title length %i', (length, valid) => {
+    const fixture = TestBed.createComponent(CreateJob);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    fillValid(component);
+    createJob.mockReturnValue(NEVER);
+    component.form.controls.title.setValue('T'.repeat(length));
+    component.submit();
+    expect(createJob).toHaveBeenCalledTimes(valid ? 1 : 0);
+    expect(component.form.controls.title.hasError('maxlength')).toBe(!valid);
+  });
+
+  it.each([
+    ['empty', '', false],
+    ['whitespace', ' \t ', false],
+    ['long', 'D'.repeat(1024), true],
+  ] as const)('TC117: handles %s description', (_scenario, description, valid) => {
+    const fixture = TestBed.createComponent(CreateJob);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    fillValid(component);
+    createJob.mockReturnValue(NEVER);
+    component.form.controls.description.setValue(description);
+    component.submit();
+    expect(createJob).toHaveBeenCalledTimes(valid ? 1 : 0);
+    if (valid) expect(createJob.mock.calls[0].at(-1).description).toBe(description);
+    else expect(component.errorMessage()).not.toBe('');
+  });
+
   it('không gửi API nếu thiếu trường bắt buộc', () => {
     const fixture = TestBed.createComponent(CreateJob);
     fixture.componentInstance.submit();

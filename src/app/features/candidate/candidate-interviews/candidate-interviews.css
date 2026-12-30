@@ -1,0 +1,21 @@
+:host { display: block; }
+.interviews-page { max-width: 1050px; margin: 0 auto; padding: 24px; display: grid; gap: 20px; }
+.breadcrumbs, .actions, .card-heading, .page-header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.breadcrumbs { font-size: .875rem; }
+.card-heading, .page-header { justify-content: space-between; align-items: flex-start; }
+h1, h2, p { margin: 0; }
+h2 { font-size: 1.125rem; overflow-wrap: anywhere; }
+.page-header p, .card-heading p, .count { color: #64748b; margin-top: 6px; }
+.interview-list { display: grid; gap: 12px; }
+.interview-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; display: grid; gap: 16px; min-width: 0; }
+.card-heading > div { min-width: 0; }
+.actions { justify-content: flex-end; }
+.status { font-size: .875rem; color: #92400e; background: #fffbeb; border-radius: 20px; padding: 5px 10px; }
+.status.confirmed, .success { color: #166534; background: #f0fdf4; }
+.notice { color: #92400e; background: #fffbeb; }
+.notice, .success, .confirm-panel { padding: 12px; border-radius: 8px; overflow-wrap: anywhere; }
+.confirm-panel { border: 1px solid #e2e8f0; display: grid; gap: 12px; }
+dl { display: grid; grid-template-columns: minmax(110px, 1fr) 2fr; gap: 10px; margin: 0; }
+dt { color: #475569; } dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.back { justify-self: start; }
+@media (max-width: 600px) { .interviews-page { padding: 14px; gap: 16px; } .interview-card { padding: 14px; } dl { grid-template-columns: 1fr; gap: 6px; } dd { margin-bottom: 8px; } }

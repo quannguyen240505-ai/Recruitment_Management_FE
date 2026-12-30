@@ -1,10 +1,52 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth-guard';
-import { roleGuard } from './core/guards/role-guard';
 import { adminGuard } from './core/guards/admin-guard';
+import { roleGuard } from './core/guards/role-guard';
 import { candidateGuard } from './core/guards/candidate-guard';
 
 export const routes: Routes = [
+  // SCRUM-20: Admin Job Management
+  { path: 'admin/jobs', canActivate: [adminGuard],
+    loadComponent: () => import('./features/admin/admin-jobs/admin-jobs').then(m => m.AdminJobs) },
+  { path: 'admin/jobs/:jobId', canActivate: [adminGuard],
+    loadComponent: () => import('./features/admin/admin-job-detail/admin-job-detail').then(m => m.AdminJobDetailPage) },
+  // SCRUM-229: admin company management
+  { path: 'admin/companies', canActivate: [adminGuard],
+    loadComponent: () => import('./features/admin/manage-companies/manage-companies').then(m => m.ManageCompanies) },
+  // SCRUM-244: admin user management
+  { path: 'admin/users', canActivate: [adminGuard],
+    loadComponent: () => import('./features/admin/users/admin-users').then(m => m.AdminUsers) },
+  // SCRUM-232/235/238/241: notifications belong to the authenticated recipient.
+  {
+    path: 'notifications', canActivate: [authGuard],
+    loadComponent: () => import('./features/notifications/notification-center').then(m => m.NotificationCenter)
+  },
+  {
+    path: 'notifications/:notificationId', canActivate: [authGuard],
+    loadComponent: () => import('./features/notifications/notification-center').then(m => m.NotificationCenter)
+  },
+  // SCRUM-226: Recruiter interview list and detail
+  {
+    path: 'recruiter/interviews',
+    canActivate: [roleGuard],
+    loadComponent: () => import('./features/jobs/recruiter-interviews/recruiter-interviews').then(m => m.RecruiterInterviews)
+  },
+  {
+    path: 'recruiter/interviews/:interviewId',
+    canActivate: [roleGuard],
+    loadComponent: () => import('./features/jobs/recruiter-interviews/recruiter-interviews').then(m => m.RecruiterInterviews)
+  },
+  // SCRUM-223: Candidate interview list and detail
+  {
+    path: 'candidate/interviews',
+    canActivate: [candidateGuard],
+    loadComponent: () => import('./features/candidate/candidate-interviews/candidate-interviews').then(m => m.CandidateInterviews)
+  },
+  {
+    path: 'candidate/interviews/:interviewId',
+    canActivate: [candidateGuard],
+    loadComponent: () => import('./features/candidate/candidate-interviews/candidate-interviews').then(m => m.CandidateInterviews)
+  },
   // SCRUM-174: Candidate favorites
   {
     path: 'candidate/favorites',
@@ -68,13 +110,6 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/dashboard/dashboard/dashboard')
         .then(m => m.Dashboard)
-  },
-
-  {
-    path: 'admin/companies',
-    canActivate: [authGuard, adminGuard],
-    loadComponent: () =>
-      import('./features/admin/manage-companies/manage-companies').then(m => m.ManageCompanies)
   },
 
   // SCRUM-154: Recruiter - Create Job

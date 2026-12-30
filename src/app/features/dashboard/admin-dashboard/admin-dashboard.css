@@ -1,0 +1,52 @@
+:host { display: block; min-width: 0; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(1.625rem, 3.5vw, 2rem); line-height: 1.25; letter-spacing: -.02em; }
+h2 { font-size: 1.125rem; line-height: 1.45; margin-bottom: var(--space-3); }
+h3 { font-size: var(--type-label); line-height: 1.45; font-weight: 600; }
+.overview { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: var(--space-4); margin-bottom: var(--space-8); overflow-wrap: anywhere; }
+.context { color: var(--color-primary-hover); font-weight: 600; font-size: var(--type-label); margin-bottom: var(--space-2); }
+.greeting { margin-top: var(--space-2); color: var(--color-text); }
+.description { margin-top: var(--space-1); color: var(--color-text-muted); font-size: var(--type-label); }
+.statistics-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.statistic-card { min-width: 0; }
+.statistic-heading { display: flex; align-items: center; gap: var(--space-3); }
+.statistic-icon { display: inline-grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; color: var(--color-primary-hover); background: var(--color-selected-surface); border-radius: var(--radius-control); }
+.statistic-value { margin-top: var(--space-3); font-size: clamp(1.875rem, 4vw, 2.5rem); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; color: var(--color-text); }
+.statistic-description { margin-top: var(--space-2); font-size: var(--type-caption); color: var(--color-text-muted); line-height: 1.5; }
+.definition-card { display: block; margin-top: var(--space-6); }
+.definition-card p { font-size: var(--type-label); color: var(--color-text-muted); line-height: 1.6; }
+.definition-card p + p { margin-top: var(--space-2); }
+@media (min-width: 610px) {
+  .statistics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1200px) {
+  .statistics-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* SCRUM-75 Visual Refresh */
+.admin-dashboard { gap: 28px; }
+.admin-dashboard .overview { position: relative; isolation: isolate; overflow: hidden; padding: clamp(20px, 4vw, 36px); border-radius: 20px; background: linear-gradient(120deg, #0f172a 0%, #1e3a8a 65%, #2563eb 100%); box-shadow: 0 12px 30px rgba(30, 58, 138, .14); color: #fff; }
+.admin-dashboard .overview::after { content: ""; position: absolute; z-index: -1; right: -65px; top: -110px; width: 320px; height: 320px; border: 42px solid rgba(255,255,255,.06); border-radius: 50%; pointer-events: none; }
+.admin-dashboard .overview h1 { color: #fff; font-size: clamp(25px, 3vw, 36px); font-weight: 750; letter-spacing: -.035em; line-height: 1.2; }
+.admin-dashboard .overview p, .admin-dashboard .overview span { color: #dbeafe; }
+.admin-dashboard .overview button { background: #fff; color: #1d4ed8; border-color: transparent; border-radius: 11px; min-height: 44px; padding: 10px 20px; font-weight: 600; box-shadow: 0 4px 12px rgba(15,23,42,.12); }
+.admin-dashboard .overview button:hover:not(:disabled) { background: #eff6ff; }
+.admin-dashboard .overview button:disabled { opacity: .65; cursor: wait; }
+
+/* SCRUM-75 Metric Cards */
+.statistics-grid { gap: 18px; }
+.statistic-card { --metric-color: #2563eb; --metric-surface: #eff6ff; display: block; min-width: 0; height: 100%; border-radius: 16px; transition: transform .2s ease, box-shadow .2s ease; }
+.statistic-card:nth-child(2) { --metric-color: #0891b2; --metric-surface: #ecfeff; }
+.statistic-card:nth-child(3) { --metric-color: #7c3aed; --metric-surface: #f3e8ff; }
+.statistic-card:nth-child(4) { --metric-color: #059669; --metric-surface: #ecfdf5; }
+.statistic-card:nth-child(5) { --metric-color: #b45309; --metric-surface: #fff7ed; }
+.statistic-card:nth-child(6) { --metric-color: #be185d; --metric-surface: #fdf2f8; }
+.statistic-card app-workspace-icon { background: var(--metric-surface); color: var(--metric-color); border-radius: 12px; padding: 10px; }
+.statistic-card h3 { font-weight: 650; line-height: 1.5; }
+.statistic-card .statistic-value { color: var(--metric-color); font-size: clamp(34px, 4vw, 44px); font-weight: 750; letter-spacing: -.04em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+@media (hover: hover) { .statistic-card:hover { transform: translateY(-3px); box-shadow: 0 12px 25px rgba(15,23,42,.08); } }
+.definition-card { display: block; border-radius: 16px; box-shadow: 0 4px 14px rgba(15,23,42,.035); }
+.definition-card p { line-height: 1.7; }
+.admin-dashboard h2 { letter-spacing: -.02em; font-weight: 700; }
+@media (max-width: 609px) { .admin-dashboard { gap: 22px; } .admin-dashboard .overview { border-radius: 16px; padding: 20px; } .statistics-grid { gap: 14px; } }
+@media (prefers-reduced-motion: reduce) { .statistic-card { transition: none; } .statistic-card:hover { transform: none; } }

@@ -23,6 +23,13 @@
             </p>
         </div>
 
+        @if (statusSuccess()) {
+            <p class="status-feedback status-feedback-success" role="status">{{ statusSuccess() }}</p>
+        }
+        @if (statusError()) {
+            <p class="status-feedback status-feedback-error" role="alert">{{ statusError() }}</p>
+        }
+
         @if (loading()) {
     <app-page-state
         kind="loading"
@@ -96,6 +103,47 @@
                 </dl>
             </div>
         </app-ui-card>
+
+        <!-- SCRUM-32: Application status workflow -->
+        <app-ui-card class="card">
+            <div class="section-heading">
+                <div>
+                    <h2>Xử lý hồ sơ</h2>
+                    <p>Cập nhật trạng thái ứng tuyển của ứng viên.</p>
+                </div>
+            </div>
+            <div class="application-status-actions">
+                @for (target of getAllowedTransitions(item.status, item.hasInterviewResult); track target) {
+                    <button type="button"
+                        [recruitlyButton]="target === 'REJECTED' ? 'danger' : 'primary'"
+                        [disabled]="updatingStatus() || loading() || pendingTransition() !== null"
+                        [attr.data-transition]="target"
+                        (click)="requestStatusUpdate(target)">
+                        {{ getActionLabel(target) }}
+                    </button>
+                } @empty {
+                    <p class="notice">Hiện không có thao tác chuyển trạng thái khả dụng.</p>
+                }
+            </div>
+        </app-ui-card>
+
+        @if (scheduling(); as context) {
+            <app-ui-card class="card">
+                <app-interview-actions [application]="context" (saved)="interviewCreated($event)" (refreshRequested)="load()" />
+            </app-ui-card>
+        }
+
+        @if (item.interviewId) {
+            <app-ui-card class="card">
+                <div class="section-heading">
+                    <div>
+                        <h2>Lịch phỏng vấn</h2>
+                        <p>{{ item.hasInterviewResult ? 'Đã ghi nhận kết quả phỏng vấn.' : 'Chưa ghi nhận kết quả phỏng vấn.' }}</p>
+                    </div>
+                </div>
+                <a recruitlyButton="secondary" [routerLink]="['/recruiter/interviews', item.interviewId]">Xem lịch phỏng vấn</a>
+            </app-ui-card>
+        }
 
         <!-- Application information -->
         <app-ui-card class="card">
@@ -267,4 +315,35 @@
         }
 
     </div>
+    <app-ui-dialog #statusDialog
+        dialogId="application-status-dialog"
+        title="Xác nhận cập nhật hồ sơ"
+        [open]="pendingTransition() !== null"
+        [busy]="updatingStatus()"
+        [initialFocus]="cancelStatusButton"
+        (dismissRequested)="cancelStatusUpdate()">
+        @if (pendingTransition(); as transition) {
+            <div class="status-dialog-content">
+                <p>Bạn có chắc chắn muốn {{ getActionLabel(transition.targetStatus).toLowerCase() }}?</p>
+                <p>Trạng thái hiện tại: <strong>{{ getStatusLabel(transition.expectedStatus) }}</strong></p>
+                <p>Trạng thái mới: <strong>{{ getStatusLabel(transition.targetStatus) }}</strong></p>
+                @if (transition.targetStatus === "REJECTED") {
+                    <p class="status-reject-warning">Hồ sơ sau khi bị từ chối không thể mở lại.</p>
+                }
+            </div>
+        }
+        <div dialogFooter class="status-dialog-actions">
+            <button #cancelStatusButton type="button" recruitlyButton="secondary"
+                [disabled]="updatingStatus()"
+                (click)="statusDialog.requestDismiss('cancel')">Hủy</button>
+            <button type="button"
+                [recruitlyButton]="pendingTransition()?.targetStatus === 'REJECTED' ? 'danger' : 'primary'"
+                [disabled]="updatingStatus() || pendingTransition() === null"
+                [busy]="updatingStatus()"
+                (click)="confirmStatusUpdate()">
+                {{ updatingStatus() ? "Đang cập nhật..." : "Xác nhận" }}
+            </button>
+        </div>
+    </app-ui-dialog>
+
 </app-workspace-layout>

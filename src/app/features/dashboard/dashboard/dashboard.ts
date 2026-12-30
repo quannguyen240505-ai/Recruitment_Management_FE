@@ -12,10 +12,11 @@ import { WorkspaceLayout } from '../../../shared/layout/workspace-layout/workspa
 import { RecruitlyButton } from '../../../shared/ui/recruitly-button';
 import { UiCard } from '../../../shared/ui/card/ui-card';
 import { PageState } from '../../../shared/ui/page-state/page-state';
+import { AdminDashboard } from '../admin-dashboard/admin-dashboard';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, DatePipe, WorkspaceLayout, RecruitlyButton, UiCard, PageState, WorkspaceIcon],
+  imports: [RouterLink, DatePipe, WorkspaceLayout, RecruitlyButton, UiCard, PageState, WorkspaceIcon, AdminDashboard],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
@@ -35,12 +36,16 @@ export class Dashboard implements OnInit {
     { title: 'Quản lý CV', detail: 'Tải lên và cập nhật CV ứng tuyển.', link: '/candidate/cvs', action: 'Mở danh sách CV', icon: 'document' },
   ] as const;
 
+  get isAdmin(): boolean {
+    return this.auth.isAuthenticated() && this.auth.currentRole() === 'ADMIN';
+  }
+
   get isRecruiter(): boolean {
-    return this.auth.hasAccessToken() && this.auth.getCurrentRole() === 'RECRUITER';
+    return this.auth.isAuthenticated() && this.auth.currentRole() === 'RECRUITER';
   }
 
   get isCandidate(): boolean {
-    return this.auth.hasAccessToken() && this.auth.getCurrentRole() === 'CANDIDATE';
+    return this.auth.isAuthenticated() && this.auth.currentRole() === 'CANDIDATE';
   }
 
   get displayName(): string { return this.auth.getDisplayName(); }

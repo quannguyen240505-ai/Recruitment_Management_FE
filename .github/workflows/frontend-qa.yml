@@ -1,0 +1,47 @@
+name: Frontend QA
+
+on:
+  pull_request:
+    branches: [ main, develop ]
+  push:
+    branches: [ main, develop ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Full frontend regression
+        shell: bash
+        run: |
+          set -o pipefail
+          npm test -- --watch=false 2>&1 | tee frontend-tests.log
+      - name: TypeScript check
+        run: npx --no-install tsc --noEmit -p tsconfig.spec.json
+      - name: Production build
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run build -- --configuration production 2>&1 | tee frontend-build.log
+      - name: Upload QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-qa-results
+          path: |
+            frontend-tests.log
+            frontend-build.log
+          if-no-files-found: warn

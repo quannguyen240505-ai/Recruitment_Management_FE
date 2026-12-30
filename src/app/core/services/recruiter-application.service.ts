@@ -19,7 +19,9 @@ import {
 import {
     RecruiterApplicationFilters,
     RecruiterApplicationsResponse,
-    RecruiterApplicationDetailResponse
+    RecruiterApplicationDetailResponse,
+    UpdateApplicationStatusRequest,
+    UpdateApplicationStatusResponse
 } from '../models/recruiter-application.model';
 
 @Injectable({
@@ -68,6 +70,18 @@ export class RecruiterApplicationService {
 
         return this.http.get<RecruiterApplicationDetailResponse>(
             `${this.apiUrl}/${encodeURIComponent(jobId)}/applications/${encodeURIComponent(applicationId)}`
+        );
+    }
+
+    // SCRUM-32 - Update application status.
+    updateApplicationStatus(
+        jobId: string,
+        applicationId: string,
+        request: UpdateApplicationStatusRequest
+    ): Observable<UpdateApplicationStatusResponse> {
+        return this.http.patch<UpdateApplicationStatusResponse>(
+            `${this.apiUrl}/${encodeURIComponent(jobId)}/applications/${encodeURIComponent(applicationId)}/status`,
+            request
         );
     }
 

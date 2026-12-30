@@ -122,7 +122,7 @@
               <div class="form-grid">
 
                 <!-- TITLE -->
-                <app-form-field controlId="edit-title" label="Chức danh công việc" class="full-width" [required]="true" [error]="invalid('title') ? 'Vui lòng nhập chức danh công việc.' : ''" #titleField="recruitlyField">
+                <app-form-field controlId="edit-title" label="Chức danh công việc" class="full-width" [required]="true" [error]="invalid('title') ? (form.controls.title.hasError('maxlength') ? 'Chức danh tối đa 255 ký tự.' : 'Vui lòng nhập chức danh công việc.') : ''" #titleField="recruitlyField">
 <input id="edit-title" type="text" formControlName="title" required placeholder="Ví dụ: Backend Developer"
                     [class.field-invalid]="invalid('title')" [attr.aria-invalid]="titleField.invalid()" [attr.aria-describedby]="titleField.describedBy()" />
 </app-form-field>
